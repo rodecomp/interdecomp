@@ -1,0 +1,15 @@
+{
+ "image": {
+  "id": "2020-03-23-ep171",
+  "sha256": "e3ff8db281e167fee5ffb3a59658142a81278a1477f263113d9b24ef56819d11",
+  "bytes": 924672,
+  "what": "InterServer.exe, Inter Release Overseas, EPISODE171, linked 2020-03-23: the linker's own output."
+ },
+ "sections": [
+  {
+   "name": ".rsrc",
+   "class": "resources",
+   "note": "built from resource files, not from this tree"
+  }
+ ]
+}
