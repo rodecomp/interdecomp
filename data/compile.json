@@ -25,5 +25,7 @@
    "/I${SRC}/Source"
   ]
  ],
- "units": {}
+ "units": {
+  "Source/RagnarokServer/InterServer/CNpcProvideExpInfoMgr.cpp": 0
+ }
 }
