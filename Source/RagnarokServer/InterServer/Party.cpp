@@ -90,6 +90,15 @@ struct PACKET_ZS_PARTY_RELAY_VARIABLE {
   /* 0008 */ unsigned long AID;
 };
 
+struct PACKET_IZ_PARTY_OPTION {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long partyID;
+  /* 000A */ int expOption;
+  /* 000E */ unsigned char itemPickupRule;
+  /* 000F */ unsigned char itemDivideRule;
+};
+
 struct PACKET_IZ_ENTRY_QUEUE_PARTY {
   /* 0000 */ short header;
   /* 0002 */ unsigned short length;
@@ -108,6 +117,7 @@ static_assert(sizeof(PACKET_ZS_PARTY_EXP_OPTION) == 0xE, "");
 static_assert(sizeof(PACKET_ZS_PARTY_CHAT) == 0xC, "");
 static_assert(sizeof(PACKET_ZS_PARTY_MASTER) == 0xE, "");
 static_assert(sizeof(PACKET_IZ_ENTRY_QUEUE_PARTY) == 0x26, "");
+static_assert(sizeof(PACKET_IZ_PARTY_OPTION) == 0x10, "");
 
 namespace std {
 // OFFSET: 0x00408C88
@@ -204,6 +214,57 @@ BOOL CParty::AddMember(const CHARINFO_IN_GROUP* memberInfo, int unknown2) {
     return TRUE;
   }
   return FALSE;
+}
+
+// OFFSET: 0x0040910E
+// FUNCTION: fn_00425
+void CParty::fn_00425(short length, char* data) {
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if ((*it)->m_state == 0) {
+      memcpy(data + 2, &(*it)->m_AID, sizeof((*it)->m_AID));
+      g_userMgr.SendToZoneServer((*it)->m_AID, length, data);
+    }
+  }
+}
+
+// OFFSET: 0x00409159
+// FUNCTION: fn_00426
+void CParty::fn_00426(PARTY_OPTION option) {
+  m_expOption = option.expOption;
+  m_itemPickupRule = option.itemRule.pickup;
+  m_itemDivideRule = option.itemRule.divide;
+
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if ((*it)->m_state == 0) {
+      PACKET_IZ_PARTY_OPTION packet;
+      packet.PacketType = 0x29E9;
+      packet.AID = (*it)->m_AID;
+      packet.partyID = fn_00433();
+      packet.expOption = option.expOption;
+      packet.itemPickupRule = option.itemRule.pickup;
+      packet.itemDivideRule = option.itemRule.divide;
+      g_userMgr.SendToZoneServer((*it)->m_AID, sizeof(packet), (const char*)&packet);
+    }
+  }
+}
+
+// OFFSET: 0x004091E4
+// FUNCTION: fn_00427
+void CParty::fn_00427() {
+  if (m_expOption == 1 && !fn_00444()) {
+    fn_00456(0, 1);
+  }
+}
+
+// OFFSET: 0x00409202
+// FUNCTION: fn_00428
+void CParty::fn_00428() {
+  std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin();
+  while (it != m_members.end()) {
+    memset(*it, 0, sizeof(CHARINFO_IN_GROUP));
+    m_memberPool.Free(*it);
+    it = m_members.erase(it);
+  }
 }
 
 // OFFSET: 0x00409241
