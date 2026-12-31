@@ -41,13 +41,11 @@ public:
   int GetGuildMPosition(unsigned long guildId, int* size, GUILDMPOSITION* positions);
   int GetGuildNotice(unsigned long guildId, GUILDNOTICE* notice);
   std::pair<bool, unsigned long> GetGuildStorePermission(unsigned long guildId);
-  int GetGuildSkill(unsigned long guildId, unsigned char* skillInfo, int* skillPoint);
   int InsertGuildAllyInfo(GUILDALLYINFO* ally);
   int InsertGuildBanishInfo(GUILDBANISHINFO* banish);
   int InsertGuildMPosition(GUILDMPOSITION* position);
   int InsertGuildMInfo(GUILDMINFO* member);
   int InsertGuildNotice(unsigned long guildId);
-  void InsertGuildSkill(unsigned long guildId, int skillPoint);
   int InsertGuild(unsigned long masterId, const char* guildName);
   int UpdateGuildInfo(CIGuildInfo* guild);
   int UpdateGuildMember(unsigned long guildId, unsigned long characterId, int service, int memberExp, int memberExpLevel, int memberExpPoint);
@@ -55,9 +53,18 @@ public:
   bool UpdateGuildStorePermission(unsigned long guildId, unsigned long characterId, int permission);
   int UpdateGuildMInfoPosition(unsigned long guildId, unsigned long characterId, int positionId);
   bool UpdateGuildMPosition(unsigned long guildId, GuildPositionUpdate* position, int value1, int value2, int value3);
-  int UpdateGuildSkill(unsigned long guildId, const unsigned char* skillInfo, int size, int skillPoint);
 };
 
 static_assert(sizeof(CIGuildInfoDB) == 4, "");
 
+class CIGuildSkillDB : public CGuildDB {
+public:
+  int GetGuildSkill(unsigned long guildId, unsigned char* skillInfo, int* skillPoint);
+  void InsertGuildSkill(unsigned long guildId, int skillPoint);
+  int UpdateGuildSkill(unsigned long guildId, const unsigned char* skillInfo, int size, int skillPoint);
+};
+
+static_assert(sizeof(CIGuildSkillDB) == 4, "");
+
 extern CIGuildInfoDB g_guildInfoDB;
+extern CIGuildSkillDB g_guildSkillDB;

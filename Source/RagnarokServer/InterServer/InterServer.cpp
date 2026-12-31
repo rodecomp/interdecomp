@@ -97,6 +97,9 @@ int g_maxUserCount;
 // GLOBAL: gl_00125
 CIGuildInfoDB g_guildInfoDB;
 
+// GLOBAL: gl_00262
+CIGuildSkillDB g_guildSkillDB;
+
 // GLOBAL: gl_00123
 CPartyMgr g_partyMgr;
 

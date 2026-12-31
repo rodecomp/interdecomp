@@ -589,6 +589,34 @@ struct PACKET_IZ_GUILD_MEMBER_MAP_CHANGE {
 };
 #pragma pack(pop)
 
+struct GUILD_SKILL {
+  /* 0000 */ short SKID;
+  /* 0002 */ short Level;
+};
+
+// GLOBAL: gl_00263
+GUILD_SKILL g_guildSkillTable[19] = {
+    {10000, 0},
+    {10001, 0},
+    {10002, 0},
+    {10003, 0},
+    {10004, 0},
+    {10005, 0},
+    {10006, 0},
+    {10007, 0},
+    {10008, 0},
+    {10009, 0},
+    {10014, 0},
+    {10010, 0},
+    {10011, 0},
+    {10012, 0},
+    {10013, 0},
+    {10016, 0},
+    {10017, 0},
+    {10018, 0},
+    {10019, 0},
+};
+
 int GetGuildWarEnabled(int in_Type);
 
 int CompareMemberPosition(const void* left, const void* right);
@@ -1658,4 +1686,47 @@ void CIGuildInfo::fn_00993(int AID, const char* mapName) {
 // OFFSET: 0x0040F6F4
 // FUNCTION: fn_00679
 void CIGuildInfo::fn_00679(int unused) {
+}
+
+// OFFSET: 0x0041A884
+// FUNCTION: fn_00971
+BOOL CIGuildInfo::fn_00971(BOOL isBroadcast) {
+  m_skillDataLength = g_guildSkillDB.GetGuildSkill(m_GDID, m_skillData, &m_skillPoint);
+  if (m_skillDataLength != 0 && m_skillDataLength != sizeof(g_guildSkillTable)) {
+    int length = 5 * sizeof(GUILD_SKILL);
+    for (int i = 5; i < 19; i++) {
+      memcpy(m_skillData + length, &g_guildSkillTable[i], sizeof(GUILD_SKILL));
+      length += sizeof(GUILD_SKILL);
+    }
+    m_skillDataLength = length;
+    fn_00987();
+  }
+
+  if (m_skillDataLength == 0) {
+    m_skillPoint = m_level - 1;
+    g_guildSkillDB.InsertGuildSkill(m_GDID, m_skillPoint);
+    int length = 0;
+    for (int i = 0; i < 19; i++) {
+      memcpy(m_skillData + length, &g_guildSkillTable[i], sizeof(GUILD_SKILL));
+      length += sizeof(GUILD_SKILL);
+    }
+    m_skillDataLength = length;
+    fn_00987();
+  }
+
+  int level = 0;
+  memcpy(&level, m_skillData + 4 * sizeof(GUILD_SKILL) + 2, sizeof(short));
+  m_maxUserNum = level * 6 + 16;
+  if (isBroadcast) {
+    SendSkillInfo(-1);
+  }
+  return TRUE;
+}
+
+// OFFSET: 0x0041B8C6
+// FUNCTION: fn_00987
+void CIGuildInfo::fn_00987() {
+  if (m_GDID > 0 && m_skillPoint < 100) {
+    unknown_0384 = g_guildSkillDB.UpdateGuildSkill(m_GDID, m_skillData, m_skillDataLength, m_skillPoint);
+  }
 }

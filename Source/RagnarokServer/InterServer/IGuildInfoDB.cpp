@@ -656,7 +656,7 @@ std::pair<bool, unsigned long> CIGuildInfoDB::GetGuildStorePermission(unsigned l
 
 // OFFSET: 0x0041D584
 // FUNCTION: fn_01025
-int CIGuildInfoDB::GetGuildSkill(unsigned long guildId, unsigned char* skillInfo, int* skillPoint) {
+int CIGuildSkillDB::GetGuildSkill(unsigned long guildId, unsigned char* skillInfo, int* skillPoint) {
   NODBCSessionHandler handler(g_characterDSN);
   unsigned long id = guildId;
   SQLLEN indicator = 0;
@@ -812,7 +812,7 @@ int CIGuildInfoDB::InsertGuildNotice(unsigned long guildId) {
 
 // OFFSET: 0x0041DCC1
 // FUNCTION: fn_01031
-void CIGuildInfoDB::InsertGuildSkill(unsigned long guildId, int skillPoint) {
+void CIGuildSkillDB::InsertGuildSkill(unsigned long guildId, int skillPoint) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
   handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
@@ -1032,7 +1032,7 @@ bool CIGuildInfoDB::UpdateGuildMPosition(unsigned long guildId, GuildPositionUpd
 
 // OFFSET: 0x0041E7CA
 // FUNCTION: fn_01039
-int CIGuildInfoDB::UpdateGuildSkill(unsigned long guildId, const unsigned char* skillInfo, int size, int skillPoint) {
+int CIGuildSkillDB::UpdateGuildSkill(unsigned long guildId, const unsigned char* skillInfo, int size, int skillPoint) {
   NODBCSessionHandler handler(g_characterDSN);
 
   if (size > 0) {
