@@ -1,5 +1,7 @@
 #include <winsock2.h>
 #include <windows.h>
+#include <sql.h>
+#include <sqlext.h>
 #include <malloc.h>
 #include <string.h>
 #include <new>
@@ -13,8 +15,27 @@
 #include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CRequestCharacterDBWorkMessage.h"
 #include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CUpdateClanMemberADBWork.h"
 #include "RagnarokServer/InterServer/CClanMgr.h"
+#include "RagnarokServer/InterServer/PartyDB.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 #include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
+
+class NODBCSessionHandler {
+public:
+  /* 0004 */ bool m_ready;
+  /* 0008 */ void* m_session;
+  /* 000C */ SQLHSTMT m_statement;
+
+  NODBCSessionHandler(std::string databaseName);
+  virtual ~NODBCSessionHandler();
+
+  SQLRETURN fn_01920(SQLUSMALLINT column, SQLSMALLINT targetType, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
+  SQLRETURN fn_01921(SQLUSMALLINT parameter, SQLSMALLINT inputOutputType, SQLSMALLINT valueType, SQLSMALLINT parameterType, SQLULEN columnSize,
+                     SQLSMALLINT decimalDigits, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
+  SQLRETURN fn_01922(std::string query);
+  SQLRETURN fn_01923();
+  void OutputErrorString(const char* file, int line, const char* message);
+  void Disconnect();
+};
 
 class CCharacterDBManager {
 private:
@@ -839,6 +860,40 @@ unsigned short CClanMgr::fn_01223(unsigned long clanID, int AID, int GID) {
 
   m_ClanMembers[clanID].push_back(std::pair<int, int>(AID, GID));
   return m_ClanMembers[clanID].size();
+}
+
+// OFFSET: 0x00423ED3
+// FUNCTION: fn_01224
+bool CClanMgr::fn_01224() {
+  NODBCSessionHandler handler(g_characterDSN);
+  std::string query = "{call usp_get_ClanMemberInfo}";
+  bool success = false;
+  SQLRETURN result = handler.fn_01922(query);
+  if (SQL_SUCCESS == result || SQL_SUCCESS_WITH_INFO == result) {
+    SQLLEN indicator = 0;
+    int clanID = 0;
+    int AID = 0;
+    int GID = 0;
+    handler.fn_01920(1, SQL_C_SLONG, &clanID, 0, &indicator);
+    handler.fn_01920(2, SQL_C_SLONG, &AID, 0, &indicator);
+    handler.fn_01920(3, SQL_C_SLONG, &GID, 0, &indicator);
+
+    result = handler.fn_01923();
+    while (SQL_NO_DATA != result) {
+      if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
+        handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\cclanmgr.cpp", 76, NULL);
+        handler.Disconnect();
+        return success;
+      }
+      m_ClanMembers[clanID].push_back(std::make_pair(AID, GID));
+      result = handler.fn_01923();
+    }
+    success = true;
+  } else if (SQL_NO_DATA != result) {
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\cclanmgr.cpp", 55, NULL);
+    handler.Disconnect();
+  }
+  return success;
 }
 
 // OFFSET: 0x0042404B
