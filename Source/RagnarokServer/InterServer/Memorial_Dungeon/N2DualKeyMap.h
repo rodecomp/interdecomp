@@ -70,11 +70,11 @@ public:
     return Iterator(m_Map1.end());
   }
   // INLINED
-  Iterator find(const K1& in_Key1) {
+  Iterator find(const K1 in_Key1) {
     return Iterator(m_Map1.find(in_Key1));
   }
   // INLINED
-  Iterator find2(const K2& in_Key2) {
+  Iterator find2(const K2 in_Key2) {
     typename MAP2::iterator itor = m_Map2.find(in_Key2);
     if (itor == m_Map2.end()) {
       return end();
@@ -95,7 +95,7 @@ public:
     return true;
   }
   // INLINED
-  Iterator erase(const Iterator& in_Itor) {
+  Iterator erase(const Iterator in_Itor) {
     typename MAP2::iterator itor2 = m_Map2.find(in_Itor.m_Itor->second.m_Key2);
     if (itor2 != m_Map2.end()) {
       m_Map2.erase(itor2);

@@ -1,4 +1,5 @@
 #include <windows.h>
+#include <cstring>
 #include <new>
 #include <string>
 
@@ -6,6 +7,8 @@
 #include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonDBLogMgr.h"
 #include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonFactorGenerator.h"
 #include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonMgr.h"
+#include "RagnarokServer/InterServer/UserMgr.h"
+#include "RagnarokServer/shared/N2System/N2IDAllocator.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 
@@ -103,18 +106,6 @@ public:
   MemorialDungeonConfig fn_01121(const std::string in_Name);
 };
 
-class N2IDAllocator {
-private:
-  static N2IDAllocator* m_cpSelf;
-
-public:
-  // INLINED
-  static N2IDAllocator* GetObj() {
-    return m_cpSelf;
-  }
-  bool Insert(const unsigned short in_Type, const unsigned short in_MinID, const unsigned short in_MaxID);
-};
-
 class CPlaceMgr {
 private:
   static CPlaceMgr* m_cpSelf;
@@ -158,6 +149,20 @@ public:
   unsigned long fn_00497(const unsigned long in_hPartyID);
 };
 
+#pragma pack(push, 1)
+struct PACKET_IZ_MEMORIALDUNGEON_29D8 {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ unsigned long AID;
+  /* 000A */ int ZSID;
+  /* 000E */ char mapName[16];
+  /* 001E */ int EnterX;
+  /* 0022 */ int EnterY;
+};
+#pragma pack(pop)
+
+static_assert(sizeof(PACKET_IZ_MEMORIALDUNGEON_29D8) == 0x26, "");
+
 unsigned long fn_02776(const std::string in_Name);
 void fn_01481(const int in_ZSID, const unsigned long in_hPartyID, const int in_Code, const std::string in_Name);
 void fn_01482(const int in_ZSID, const unsigned long in_GID, const unsigned long in_AID, const int in_Code);
@@ -167,6 +172,9 @@ void fn_01485(const int in_ZSID, const unsigned long in_hPartyID, const int in_C
 void fn_01486(const int in_ZSID, const unsigned long in_hPartyID, const short in_Queue, const std::string in_Name);
 void fn_01487(const int in_ZSID, const unsigned long in_hPartyID, const short in_Queue);
 void fn_01488(const int in_ZSID, const int in_TargetZSID, const unsigned long in_MemorialDungeonID, const void* in_pInfo);
+void SendMemorialDungeonCommand(unsigned long in_AID, int in_unknown_0002, int in_unknown_000A);
+void SendMemorialDungeonChange(int in_ServerType, unsigned long in_PartyID, int in_unknown_000A, int in_unknown_000E);
+void SendMemorialDungeonOrder(int in_ServerType, unsigned long in_PartyID, short in_Order);
 void fn_01545();
 void fn_01550();
 void fn_01120();
@@ -195,6 +203,40 @@ void CMemorialDungeonMgr::fn_01592(const unsigned long in_hPartyID, const int in
     fn_01593(in_hPartyID);
     break;
   }
+}
+
+// OFFSET: 0x0042F225
+// FUNCTION: fn_01593
+void CMemorialDungeonMgr::fn_01593(const unsigned long in_hPartyID) {
+  N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.find(in_hPartyID);
+  if (m_Dungeons.end() == itor) {
+    return;
+  }
+
+  CMemorialDungeon* dungeon = *itor;
+  CMemorialDungeonDBLogMgr::GetObj()->fn_01543(4, dungeon->fn_01280(), dungeon->fn_01515(), dungeon->m_hPartyID, dungeon->m_ZSID);
+  SendMemorialDungeonChange(dungeon->m_RequestZSID, dungeon->m_hPartyID, 3, 0);
+  N3MessageMgr::GetObj()->Post(dungeon->GetMyID(), 0xB0003, 0, 0);
+}
+
+// OFFSET: 0x0042F2FC
+// FUNCTION: fn_01594
+void CMemorialDungeonMgr::fn_01594(const unsigned long in_hPartyID) {
+  N2DualKeyMap<unsigned long, unsigned long, CMemorialDungeonReservedPlayer>::Iterator itor = m_ReservedPlayers.find2(in_hPartyID);
+  if (m_ReservedPlayers.end() == itor) {
+    return;
+  }
+
+  CMemorialDungeonReservedPlayer& player = *itor;
+  if (player.m_bCreated == true) {
+    fn_01481(player.m_ZSID, player.m_hPartyID, 4, player.m_Name);
+    return;
+  }
+
+  SendMemorialDungeonOrder(player.m_ZSID, in_hPartyID, -1);
+  CMemorialDungeonDBLogMgr::GetObj()->fn_01543(1, player.m_Name, player.m_MemorialDungeonName, player.m_hPartyID, 0);
+  m_ReservedPlayers.erase(itor);
+  NotifyQueue();
 }
 
 // OFFSET: 0x0042F434
@@ -255,4 +297,43 @@ void CMemorialDungeonMgr::DestroyInstance() {
 // FUNCTION: fn_01603
 std::string CMemorialDungeon::GetName() {
   return m_MapName;
+}
+
+// OFFSET: 0x00430994
+// FUNCTION: fn_01613
+void CMemorialDungeonMgr::fn_01613(const int in_unknown_0002, const unsigned long in_AID, const unsigned long in_hPartyID) {
+  N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.find(in_hPartyID);
+  if (m_Dungeons.end() == itor) {
+    return;
+  }
+
+  CMemorialDungeon* dungeon = *itor;
+  if (dungeon->m_State != CMemorialDungeon::STATE_RUN) {
+    return;
+  }
+  if (dungeon->GetName().empty()) {
+    return;
+  }
+  if (dungeon->m_Players.size() >= dungeon->m_MaxPlayer) {
+    SendMemorialDungeonCommand(in_AID, in_unknown_0002, 1);
+    return;
+  }
+
+  PACKET_IZ_MEMORIALDUNGEON_29D8 packet = {};
+  packet.PacketType = 0x29D8;
+  packet.unknown_0002 = in_unknown_0002;
+  packet.AID = in_AID;
+  packet.ZSID = dungeon->m_ZSID;
+  memcpy(packet.mapName, dungeon->GetName().c_str(), sizeof(packet.mapName));
+  packet.mapName[sizeof(packet.mapName) - 1] = '\0';
+  packet.EnterX = dungeon->m_EnterX;
+  packet.EnterY = dungeon->m_EnterY;
+  g_userMgr.SendToZoneServer(packet.AID, sizeof(packet), reinterpret_cast<const char*>(&packet));
+}
+
+// OFFSET: 0x004312BA
+// FUNCTION: fn_01637
+bool CMemorialDungeonMgr::fn_01637(const unsigned long in_hPartyID) {
+  N2DualKeyMap<unsigned long, unsigned long, CMemorialDungeonReservedPlayer>::Iterator itor = m_ReservedPlayers.find2(in_hPartyID);
+  return m_ReservedPlayers.end() != itor;
 }

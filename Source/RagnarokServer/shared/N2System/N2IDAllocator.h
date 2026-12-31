@@ -14,6 +14,10 @@ private:
 
 public:
   // INLINED
+  static N2IDAllocator* GetObj() {
+    return m_cpSelf;
+  }
+  // INLINED
   bool isOK() const {
     return m_bOK;
   }
