@@ -12,6 +12,25 @@
 #include "RagnarokServer/InterServer/UserMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 
+namespace std {
+// OFFSET: 0x00420066
+// FUNCTION: fn_01080
+template <>
+void list<unsigned long>::remove(const unsigned long& _Val) {
+  iterator _Val_it = end();
+  for (iterator _First = begin(); _First != end();)
+    if (*_First == _Val)
+      if (addressof(*_First) == addressof(_Val))
+        _Val_it = _First++;
+      else
+        _First = erase(_First);
+    else
+      ++_First;
+  if (_Val_it != end())
+    erase(_Val_it);
+}
+}
+
 #pragma pack(push, 1)
 struct PACKET_IZ_GUILDINFO {
   /* 0000 */ short PacketType;

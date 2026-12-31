@@ -25,6 +25,7 @@ public:
     /* 001C */ int m_Y;
 
     CEnterMap();
+    CEnterMap(const CEnterMap& _Right);
   };
 
   class CInfo {
@@ -37,6 +38,7 @@ public:
     /* 005C */ int m_LimitNumber;
 
     CInfo();
+    CInfo(const CInfo& _Right);
     CInfo(std::string in_Name);
     ~CInfo();
   };

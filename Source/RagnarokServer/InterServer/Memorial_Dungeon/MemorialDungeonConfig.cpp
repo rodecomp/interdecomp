@@ -7,6 +7,239 @@
 
 #include "RagnarokServer/shared/NLuaState.h"
 
+namespace std {
+typedef pair<const string, CMemorialDungeonConfig::CInfo> InfoPair;
+typedef pair<bool, CMemorialDungeonConfig::CInfo> BoolInfoPair;
+typedef stdext::_Hmap_traits<string, CMemorialDungeonConfig::CInfo, stdext::hash_compare<string, less<string> >,
+                             allocator<InfoPair>, 0>
+    InfoTraits;
+typedef _Hash<InfoTraits> InfoHash;
+typedef _List_base_types<InfoPair, allocator<InfoPair> > InfoListTypes;
+typedef _List_base_types<CMemorialDungeonConfig::CMap, allocator<CMemorialDungeonConfig::CMap> > MapListTypes;
+typedef _List_node<InfoPair, void*> InfoNode;
+}
+
+namespace std {
+// OFFSET: 0x00420642
+// FUNCTION: fn_01101
+template <>
+list<CMemorialDungeonConfig::CMap>::list(const list<CMemorialDungeonConfig::CMap>& _Right)
+    : _Mybase(_Alnode_traits::select_on_container_copy_construction(_Right._Getal())) {
+  _TRY_BEGIN
+  insert(begin(), _Right.begin(), _Right.end());
+  _CATCH_ALL
+  _Tidy();
+  _RERAISE;
+  _CATCH_END
+}
+
+}
+
+// OFFSET: 0x00420711
+// FUNCTION: fn_01104
+CMemorialDungeonConfig::CEnterMap::CEnterMap(const CEnterMap& _Right)
+    : m_MapName(_Right.m_MapName), m_X(_Right.m_X), m_Y(_Right.m_Y) {
+}
+
+// OFFSET: 0x004207CB
+// FUNCTION: fn_01107
+CMemorialDungeonConfig::CInfo::CInfo(const CInfo& _Right)
+    : m_Name(_Right.m_Name),
+      m_MapList(_Right.m_MapList),
+      m_EnterMap(_Right.m_EnterMap),
+      m_LiveTimeMinute(_Right.m_LiveTimeMinute),
+      m_PlaceMapName(_Right.m_PlaceMapName),
+      m_LimitNumber(_Right.m_LimitNumber) {
+}
+
+namespace std {
+// OFFSET: 0x004201A8
+// FUNCTION: fn_01088
+template <>
+template <>
+InfoPair::pair(const string& _Val1, const CMemorialDungeonConfig::CInfo& _Val2) : first(_Val1), second(_Val2) {
+}
+
+// OFFSET: 0x004201E6
+// FUNCTION: fn_01089
+template <>
+template <>
+BoolInfoPair::pair(const bool& _Val1, const CMemorialDungeonConfig::CInfo& _Val2) : first(_Val1), second(_Val2) {
+}
+
+
+
+// OFFSET: 0x00420A16
+// FUNCTION: fn_01114
+template <>
+list<InfoPair>::~list() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x00420217
+// FUNCTION: fn_01090
+template <>
+template <>
+InfoNode* _List_buy<InfoPair, allocator<InfoPair> >::_Buynode(InfoNode* _Next, InfoNode* _Prev, InfoPair&& _Val) {
+  InfoNode* _Pnode = this->_Buynode0(_Next, _Prev);
+  _Alnode& _Al = this->_Getal();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Myval), forward<InfoPair>(_Val));
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+// OFFSET: 0x0042036C
+// FUNCTION: fn_01092
+template <>
+template <>
+void list<InfoPair>::_Insert(_Unchecked_const_iterator _Where, InfoPair&& _Val) {
+  const _Nodeptr _Rightnode = _Where._Ptr;
+  const _Nodeptr _Leftnode = _Rightnode->_Prev;
+  const _Nodeptr _Newnode = this->_Buynode(_Rightnode, _Leftnode, forward<InfoPair>(_Val));
+  _Incsize(1);
+  _Rightnode->_Prev = _Newnode;
+  _Leftnode->_Next = _Newnode;
+}
+
+// OFFSET: 0x00420498
+// FUNCTION: fn_01094
+template <>
+template <>
+void list<CMemorialDungeonConfig::CMap>::_Insert_range(_Unchecked_const_iterator _Where,
+                                                      _Unchecked_const_iterator _First,
+                                                      _Unchecked_const_iterator _Last, forward_iterator_tag) {
+  auto _UFirst = _Get_unwrapped(_First);
+  const auto _ULast = _Get_unwrapped(_Last);
+  auto _UNext = _UFirst;
+  _TRY_BEGIN
+  for (; _UFirst != _ULast; ++_UFirst) {
+    _Insert(_Where, *_UFirst);
+  }
+  _CATCH_ALL
+  for (; _UNext != _UFirst; ++_UNext) {
+    _Unchecked_const_iterator _Before = _Where;
+    _Unchecked_erase(--_Before);
+  }
+  _RERAISE;
+  _CATCH_END
+}
+
+// OFFSET: 0x00420517
+// FUNCTION: fn_01096
+template <>
+template <>
+list<CMemorialDungeonConfig::CMap>::iterator list<CMemorialDungeonConfig::CMap>::insert(
+    const_iterator _Where, _Unchecked_const_iterator _First, _Unchecked_const_iterator _Last) {
+  iterator _Prev = _Make_iter(_Where);
+  if (_Prev == begin()) {
+    _Insert_range(_Where._Unwrapped(), _First, _Last, _Iter_cat_t<_Unchecked_const_iterator>());
+    return (begin());
+  } else {
+    --_Prev;
+    _Insert_range(_Where._Unwrapped(), _First, _Last, _Iter_cat_t<_Unchecked_const_iterator>());
+    return (++_Prev);
+  }
+}
+
+// OFFSET: 0x0042026A
+// FUNCTION: fn_01091
+template <>
+template <>
+InfoHash::_Pairib InfoHash::_Insert(InfoPair&& _Val, _Unchecked_iterator _Pnode) {
+  size_type _Bucket;
+  _Unchecked_iterator _Where;
+  _TRY_BEGIN
+  _Bucket = _Hashval(InfoTraits::_Kfn(_Val));
+  _Where = _End(_Bucket);
+  while (_Where != _Begin(_Bucket)) {
+    if (!_Traitsobj(InfoTraits::_Kfn(_Val), InfoTraits::_Kfn(*--_Where))) {
+      if (_Multi || (!InfoTraits::_Standard && _Traitsobj(InfoTraits::_Kfn(*_Where), InfoTraits::_Kfn(_Val)))) {
+        ++_Where;
+        break;
+      }
+      _Destroy_if_node(_Pnode);
+      return (_Pairib(_Make_iter(_Where), false));
+    }
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  _Unchecked_iterator _Plist = _Buy_if_not_node(forward<InfoPair>(_Val), _Pnode);
+  _Unchecked_iterator _Next = _Plist;
+  if (_Where != ++_Next)
+    _List._Unchecked_splice(_Where, _Plist, _Next);
+  _Insert_bucket(_Plist, _Where, _Bucket);
+  _TRY_BEGIN
+  _Check_size();
+  _CATCH_ALL
+  erase(_Make_iter(_Plist));
+  _RERAISE;
+  _CATCH_END
+  return (_Pairib(_Make_iter(_Plist), true));
+}
+
+// OFFSET: 0x004203A0
+// FUNCTION: fn_01093
+template <>
+template <>
+InfoHash::_Pairib InfoHash::_Insert(const InfoPair& _Val, _Not_a_node_tag _Pnode) {
+  size_type _Bucket;
+  _Unchecked_iterator _Where;
+  _TRY_BEGIN
+  _Bucket = _Hashval(InfoTraits::_Kfn(_Val));
+  _Where = _End(_Bucket);
+  while (_Where != _Begin(_Bucket)) {
+    if (!_Traitsobj(InfoTraits::_Kfn(_Val), InfoTraits::_Kfn(*--_Where))) {
+      if (_Multi || (!InfoTraits::_Standard && _Traitsobj(InfoTraits::_Kfn(*_Where), InfoTraits::_Kfn(_Val)))) {
+        ++_Where;
+        break;
+      }
+      _Destroy_if_node(_Pnode);
+      return (_Pairib(_Make_iter(_Where), false));
+    }
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  _Unchecked_iterator _Plist = _Buy_if_not_node(_Val, _Pnode);
+  _Unchecked_iterator _Next = _Plist;
+  if (_Where != ++_Next)
+    _List._Unchecked_splice(_Where, _Plist, _Next);
+  _Insert_bucket(_Plist, _Where, _Bucket);
+  _TRY_BEGIN
+  _Check_size();
+  _CATCH_ALL
+  erase(_Make_iter(_Plist));
+  _RERAISE;
+  _CATCH_END
+  return (_Pairib(_Make_iter(_Plist), true));
+}
+
+// OFFSET: 0x0042058D
+// FUNCTION: fn_01098
+template <>
+InfoHash::_Hash(const key_compare& _Parg, const allocator_type& _Al)
+    : _Traitsobj(_Parg), _List(_Al), _Vec(static_cast<_Aliter>(_Al)) {
+  _Max_bucket_size() = _Bucket_size;
+  _Init();
+}
+}
+
+namespace stdext {
+// OFFSET: 0x00420618
+// FUNCTION: fn_01100
+template <>
+hash_map<std::string, CMemorialDungeonConfig::CInfo>::hash_map() : _Mybase(key_compare(), allocator_type()) {
+}
+}
+
+
 extern "C" {
 typedef int (*lua_CFunction)(lua_State* L);
 
