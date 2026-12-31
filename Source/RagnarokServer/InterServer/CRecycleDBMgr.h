@@ -27,6 +27,8 @@ public:
   void SetName(const std::string& in_Name) {
     m_strName = in_Name;
   }
+  // OFFSET: 0x004046F7
+  // FUNCTION: fn_00205
   std::string GetName() const {
     return m_strName;
   }
@@ -83,7 +85,8 @@ private:
     // INLINED
     lcReference(T* in_cpObject, CRecycleObjectMgrInter* in_cpMgr) : m_RefCnt(1), m_cpObject(in_cpObject), m_cpMgr(in_cpMgr) {
     }
-    // FOLDED: fn_00074
+    // OFFSET: 0x0040200C
+    // FUNCTION: fn_00074
     ~lcReference() {
       if (m_cpObject != NULL && m_cpMgr != NULL) {
         m_cpMgr->Free(m_cpObject);
@@ -120,7 +123,8 @@ template <class T> CRecycleObjectPtr<T>::CRecycleObjectPtr(const CRecycleObjectP
     ::InterlockedIncrement(&m_cpReference->m_RefCnt);
 }
 
-// FOLDED: fn_00064
+// OFFSET: 0x00401D4B
+// FUNCTION: fn_00064
 template <class T> CRecycleObjectPtr<T>::~CRecycleObjectPtr() {
   if (m_cpReference != NULL) {
     long refCnt = ::InterlockedDecrement(&m_cpReference->m_RefCnt);

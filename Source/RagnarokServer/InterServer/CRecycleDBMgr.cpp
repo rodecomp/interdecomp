@@ -83,9 +83,10 @@ void vector<_PoolUncheckedIter>::assign(const size_type _Newsize, const _PoolUnc
     _Fill_unchecked(this->_Myfirst(), this->_Mylast(), _Val);
     this->_Mylast() = _Ufill(this->_Mylast(), _Newsize - _Oldsize, _Val);
   } else {
-    _Fill_unchecked(this->_Myfirst(), this->_Myfirst() + _Newsize, _Val);
-    _Destroy(this->_Myfirst() + _Newsize, this->_Mylast());
-    this->_Mylast() = this->_Myfirst() + _Newsize;
+    const pointer _Newlast = this->_Myfirst() + _Newsize;
+    _Fill_unchecked(this->_Myfirst(), _Newlast, _Val);
+    _Destroy(_Newlast, this->_Mylast());
+    this->_Mylast() = _Newlast;
   }
 }
 
