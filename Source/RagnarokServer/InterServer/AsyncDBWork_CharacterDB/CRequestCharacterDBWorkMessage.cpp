@@ -2,6 +2,53 @@
 
 #include "RagnarokServer/shared/N3SyncObject.h"
 
+// OFFSET: 0x004053F4
+// FUNCTION: fn_00254
+CRequestCharacterDBWorkMessage::CRequestCharacterDBWorkMessage() : m_WaitCnt(0), m_hSemaphore(NULL), m_bOK(false) {
+  m_WorkList.clear();
+  if (this->Init() == true)
+    m_bOK = true;
+}
+
+// OFFSET: 0x00405574
+// FUNCTION: fn_00259
+CRequestCharacterDBWorkMessage::~CRequestCharacterDBWorkMessage() {
+  this->Release();
+}
+
+// OFFSET: 0x004055F7
+// FUNCTION: fn_00261
+void CRequestCharacterDBWorkMessage::Complete(int in_Key) {
+  N3SyncObject sync(m_CS);
+
+  std::list<int>::iterator itor = std::find(m_ProcessingKeyList.begin(), m_ProcessingKeyList.end(), in_Key);
+  if (m_ProcessingKeyList.end() != itor)
+    m_ProcessingKeyList.erase(itor);
+
+  if (m_WaitCnt > 0) {
+    --m_WaitCnt;
+    ::ReleaseSemaphore(m_hSemaphore, 1, NULL);
+  }
+}
+
+// OFFSET: 0x00405672
+// FUNCTION: fn_00262
+bool CRequestCharacterDBWorkMessage::Init() {
+  ::InitializeCriticalSection(&m_CS);
+  m_hSemaphore = ::CreateSemaphoreA(NULL, 0, 0x7FFFFFFF, "");
+  return m_hSemaphore != NULL;
+}
+
+// OFFSET: 0x0040569D
+// FUNCTION: fn_00263
+void CRequestCharacterDBWorkMessage::Release() {
+  ::LeaveCriticalSection(&m_CS);
+  if (m_hSemaphore != NULL) {
+    ::CloseHandle(m_hSemaphore);
+    m_hSemaphore = NULL;
+  }
+}
+
 // OFFSET: 0x004056BF
 // FUNCTION: fn_00264
 CCharacterDBWorkPtr CRequestCharacterDBWorkMessage::Pop() {
