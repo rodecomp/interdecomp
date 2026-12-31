@@ -29,6 +29,12 @@ _Tree<ITPListTraits>::~_Tree() noexcept {
   _Tidy();
 }
 
+// OFFSET: 0x0042B76B
+// FUNCTION: fn_01454
+template <>
+map<int, string>::map() : _Mybase(key_compare()) {
+}
+
 // OFFSET: 0x0042B796
 // FUNCTION: fn_01455
 template <>
