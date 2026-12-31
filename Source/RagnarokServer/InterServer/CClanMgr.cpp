@@ -793,3 +793,14 @@ void CClanMgr::fn_01231(int clanID, unsigned short onlineCount, unsigned short m
   packet.m_MemberCount = memberCount;
   CZsvrMgr::GetObj()->SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
+// OFFSET: 0x00423E43
+// FUNCTION: fn_01223
+unsigned short CClanMgr::fn_01223(unsigned long clanID, int AID, int GID) {
+  std::map<unsigned long, std::list<std::pair<int, int>>>::iterator clan = m_ClanMembers.find(clanID);
+  if (clan == m_ClanMembers.end()) {
+    m_ClanMembers[clanID].push_back(std::pair<int, int>(AID, GID));
+    return m_ClanMembers[clanID].size();
+  }
+  clan->second.push_back(std::pair<int, int>(AID, GID));
+  return clan->second.size();
+}
