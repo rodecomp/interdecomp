@@ -204,6 +204,30 @@ void CIGuildMgr::fn_01055(int zsid, int AID, int GID) {
   }
 }
 
+// OFFSET: 0x0041EFFA
+// FUNCTION: fn_01056
+void CIGuildMgr::fn_01056(CIGuildInfo* guild, BOOL isDelete) {
+  unsigned long GDID = guild->m_GDID;
+  std::set<unsigned long>::iterator it = m_agitGuilds.find(GDID);
+  if (it != m_agitGuilds.end()) {
+    if (!isDelete) {
+      return;
+    }
+    m_agitGuilds.erase(it);
+  }
+
+  if (isDelete != 1) {
+    m_inactiveGuilds.push_back(GDID);
+    guild->m_isActive = FALSE;
+    if (m_inactiveGuilds.size() < 0x1389) {
+      return;
+    }
+    GDID = m_inactiveGuilds.front();
+    m_inactiveGuilds.pop_front();
+  }
+
+  DeleteGuild(GDID);
+}
 
 // OFFSET: 0x0041F087
 // FUNCTION: fn_01057
@@ -258,6 +282,22 @@ bool CIGuildMgr::Init(int count) {
   return m_guildMPool.Init(count);
 }
 
+// OFFSET: 0x0041F429
+// FUNCTION: fn_01065
+void CIGuildMgr::fn_01065(int zsid, std::list<unsigned long>* guilds) {
+  for (std::map<unsigned long, CIGuildInfo*>::iterator it = m_guilds.begin(); it != m_guilds.end(); ++it) {
+    CIGuildInfo* guild = it->second;
+    if (m_agitGuilds.find(guild->m_GDID) == m_agitGuilds.end()) {
+      guild->DeleteZServer(zsid);
+      if (guild->IsZServerExist(zsid) == 1) {
+        guilds->push_back(guild->m_GDID);
+      }
+    } else {
+      guild->fn_00972(zsid);
+      Sleep(5);
+    }
+  }
+}
 
 // OFFSET: 0x0041F4C0
 // FUNCTION: fn_01066
