@@ -569,10 +569,10 @@ namespace std {
 // FUNCTION: fn_01325
 template <>
 template <>
-map<string, int>::_Pairib map<string, int>::_Try_emplace(const key_type& in_Key) {
+map<string, int>::_Pairib map<string, int>::_Try_emplace(key_type&& in_Key) {
   iterator where = lower_bound(in_Key);
   if (where == end() || key_comp()(in_Key, where->first))
-    return _Pairib(emplace_hint(where, piecewise_construct, forward_as_tuple(in_Key), forward_as_tuple()), true);
+    return _Pairib(emplace_hint(where, piecewise_construct, forward_as_tuple(_STD move(in_Key)), forward_as_tuple()), true);
   return _Pairib(where, false);
 }
 }
