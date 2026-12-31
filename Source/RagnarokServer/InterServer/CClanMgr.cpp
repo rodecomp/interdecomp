@@ -49,6 +49,13 @@ template <>
 _List_buy<pair<int, int>, allocator<pair<int, int> > >::_List_buy() : _Mybase() {
 }
 
+// OFFSET: 0x0040F4E7
+// FUNCTION: fn_00669
+template <>
+list<pair<int, int> >::~list() noexcept {
+  _Tidy();
+}
+
 // OFFSET: 0x00423253
 // FUNCTION: fn_01196
 template <>
