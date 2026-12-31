@@ -28,6 +28,12 @@ template <>
 _Tree<ITPListTraits>::~_Tree() noexcept {
   _Tidy();
 }
+
+// OFFSET: 0x0042B796
+// FUNCTION: fn_01455
+template <>
+map<int, vector<int> >::map() : _Mybase(key_compare()) {
+}
 }
 
 // GLOBAL: gl_00209
