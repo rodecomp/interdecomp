@@ -17,11 +17,23 @@ public:
     /* 0000 */ int size;
     /* 0004 */ int minSize;
     /* 0008 */ int unknown_0008;
+
+    // INLINED
+    PacketSize(int in_Size, int in_MinSize, int in_Unknown0008) : size(in_Size), minSize(in_MinSize), unknown_0008(in_Unknown0008) {
+    }
   };
+
+  CPacketSizeMgr();
+  ~CPacketSizeMgr();
 
   Info fn_02605(int header);
 
 private:
+  void Add(int header, int size, int minSize, int unknown);
+  void InitPacketLen();
+  void InitPacketLenWithClient();
+  void InitPacketLenWithClientSecure();
+
   /* 0000 */ std::map<int, PacketSize> m_packetSizes;
 };
 
