@@ -2,6 +2,11 @@
 
 #include <new>
 
+#include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonConfig.h"
+#include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonDBLog.h"
+#include "RagnarokServer/shared/N2System/DBLog/N2DBLogMgr.h"
+#include "RagnarokServer/shared/NCriticalErrorLog.h"
+
 // GLOBAL: gl_00210
 CMemorialDungeonDBLogMgr* CMemorialDungeonDBLogMgr::m_cpSelf = NULL;
 
@@ -16,6 +21,26 @@ CMemorialDungeonDBLogMgr::CMemorialDungeonDBLogMgr() {
 // OFFSET: 0x0042E18F
 // FUNCTION: fn_01541
 CMemorialDungeonDBLogMgr::~CMemorialDungeonDBLogMgr() {
+}
+
+// OFFSET: 0x0042E1F6
+// FUNCTION: fn_01543
+void CMemorialDungeonDBLogMgr::fn_01543(const int in_Type, const std::string in_MemorialDungeonName, const std::string in_Name,
+                                        const unsigned long in_hPartyID, const int in_Value) {
+  if (CMemorialDungeonConfig::GetObj()->unknown_0034 == 0)
+    return;
+
+  CMemorialDungeonDBLog* log = new (std::nothrow) CMemorialDungeonDBLog(in_Type, in_MemorialDungeonName, in_Name, in_hPartyID, in_Value);
+  if (log == NULL) {
+    NCriticalErrorLog::GetObj()->WriteFmt(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeondblogmgr.cpp", 108, "check");
+    return;
+  }
+  if (!N2DBLogMgr::GetObj()->Push(log)) {
+    NCriticalErrorLog::GetObj()->WriteFmt(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeondblogmgr.cpp", 113, "check");
+    delete log;
+  }
 }
 
 // OFFSET: 0x0042E307
