@@ -88,6 +88,36 @@ vector<string>::size_type vector<string>::_Calculate_growth(const size_type _New
   }
   return (_Geometric);
 }
+// OFFSET: 0x00453868
+// FUNCTION: fn_02674
+template <>
+void vector<string>::_Change_array(const pointer _Newvec, const size_type _Newsize, const size_type _Newcapacity) {
+  this->_Orphan_all();
+  if (this->_Myfirst() != pointer()) {
+    for (pointer _Ptr = this->_Myfirst(); _Ptr != this->_Mylast(); ++_Ptr) {
+      _Destroy_in_place(*_Ptr);
+    }
+    _Deallocate<8, 0>(this->_Myfirst(), capacity() * sizeof(string));
+  }
+  this->_Myfirst() = _Newvec;
+  this->_Mylast() = _Newvec + _Newsize;
+  this->_Myend() = _Newvec + _Newcapacity;
+}
+// OFFSET: 0x00453933
+// FUNCTION: fn_02677
+template <>
+void vector<string>::_Tidy() {
+  this->_Orphan_all();
+  if (this->_Myfirst() != pointer()) {
+    for (pointer _Ptr = this->_Myfirst(); _Ptr != this->_Mylast(); ++_Ptr) {
+      _Destroy_in_place(*_Ptr);
+    }
+    _Deallocate<8, 0>(this->_Myfirst(), capacity() * sizeof(string));
+    this->_Myfirst() = pointer();
+    this->_Mylast() = pointer();
+    this->_Myend() = pointer();
+  }
+}
 // OFFSET: 0x00452635
 // FUNCTION: fn_02653
 template <>
