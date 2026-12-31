@@ -35,6 +35,7 @@
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CUpdateNpcProvideExpInfo.cpp": 0,
   "Source/RagnarokServer/InterServer/CIsvrSchedulerIdentity.cpp": 0,
   "Source/RagnarokServer/InterServer/CNpcProvideExpInfoMgr.cpp": 0,
+  "Source/RagnarokServer/InterServer/CRecycleDBMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/CZsvrAcceptThread.cpp": 0,
   "Source/RagnarokServer/InterServer/ExpParameter.cpp": 0,
   "Source/RagnarokServer/InterServer/FriendDB.cpp": 0,
