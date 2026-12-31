@@ -31,6 +31,7 @@ public:
     /* 0050 */ std::deque<NODBCSessionObject*> m_ReadyQueue;
 
     lcSession(std::string in_Name, std::string in_ConnectStr, unsigned int in_SessionCnt);
+    lcSession(const lcSession& in_Session);
     virtual ~lcSession();
   };
 

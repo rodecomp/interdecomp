@@ -20,6 +20,39 @@ typedef _List_buy<_SessionPair, allocator<_SessionPair>> _SessionListBuy;
 typedef list<_SessionPair, allocator<_SessionPair>> _SessionList;
 
 using _SessionHash = _Hash<stdext::_Hmap_traits<string, NODBCSessionMgr::lcSession, stdext::hash_compare<string, less<string>>, allocator<_SessionPair>, false>>;
+typedef _Deque_alloc<_Deque_base_types<NODBCSessionObject*, allocator<NODBCSessionObject*>>> _SessionDequeAlloc;
+typedef deque<NODBCSessionObject*, allocator<NODBCSessionObject*>> _SessionDeque;
+
+
+// OFFSET: 0x00454EF0
+// FUNCTION: fn_02731
+template <>
+void _List_buy<_SessionPair, allocator<_SessionPair>>::_Freenode(_Nodeptr _Pnode) {
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, _STD addressof(_Pnode->_Myval));
+  _Node::_Freenode0(_Al, _Pnode);
+}
+
+// OFFSET: 0x00454F6E
+// FUNCTION: fn_02734
+template <>
+void _SessionList::clear() noexcept {
+  _Nodeptr _Pnode = this->_Myhead()->_Next;
+  this->_Myhead()->_Next = this->_Myhead();
+  this->_Myhead()->_Prev = this->_Myhead();
+  this->_Mysize() = 0;
+  for (_Nodeptr _Pnext; _Pnode != this->_Myhead(); _Pnode = _Pnext) {
+    _Pnext = _Pnode->_Next;
+    this->_Freenode(_Pnode);
+  }
+}
+
+// OFFSET: 0x004543C6
+// FUNCTION: fn_02710
+template <>
+_SessionList::~list() noexcept {
+  clear();
+}
 
 // OFFSET: 0x00454FC6
 // FUNCTION: fn_02735
@@ -48,13 +81,28 @@ typename _List_alloc<_List_base_types<_SessionPair, allocator<_SessionPair>>>::_
   return (_Pnode);
 }
 
-// OFFSET: 0x00454EF0
-// FUNCTION: fn_02731
+
+
+// OFFSET: 0x00453D2F
+// FUNCTION: fn_02690
 template <>
-void _List_buy<_SessionPair, allocator<_SessionPair>>::_Freenode(_Nodeptr _Pnode) {
-  _Alnode& _Al = this->_Getal();
-  _Alnode_traits::destroy(_Al, _STD addressof(_Pnode->_Myval));
-  _Node::_Freenode0(_Al, _Pnode);
+template <>
+_SessionPair::pair(const string& _Val1, const NODBCSessionMgr::lcSession& _Val2) : first(_Val1), second(_Val2) {
+}
+
+// OFFSET: 0x0045401B
+// FUNCTION: fn_02700
+template <>
+_SessionHash::_Hash(const key_compare& _Parg, const allocator_type& _Al) : _Traitsobj(_Parg), _List(_Al), _Vec(static_cast<_Aliter>(_Al)) {
+  _Max_bucket_size() = _Bucket_size;
+  _Init();
+}
+
+// OFFSET: 0x00454079
+// FUNCTION: fn_02701
+template <>
+_SessionDeque::deque(const _SessionDeque& _Right) : _Mybase(_Alty_traits::select_on_container_copy_construction(_Right._Getal())) {
+  _Construct(_Right.begin(), _Right.end());
 }
 
 // OFFSET: 0x00454F11
@@ -64,20 +112,6 @@ void _SessionList::_Incsize(size_type _Count) {
   if (max_size() - this->_Mysize() - 1 < _Count)
     _Xlength_error("list<T> too long");
   this->_Mysize() += _Count;
-}
-
-// OFFSET: 0x00454F6E
-// FUNCTION: fn_02734
-template <>
-void _SessionList::clear() noexcept {
-  _Nodeptr _Pnode = this->_Myhead()->_Next;
-  this->_Myhead()->_Next = this->_Myhead();
-  this->_Myhead()->_Prev = this->_Myhead();
-  this->_Mysize() = 0;
-  for (_Nodeptr _Pnext; _Pnode != this->_Myhead(); _Pnode = _Pnext) {
-    _Pnext = _Pnode->_Next;
-    this->_Freenode(_Pnode);
-  }
 }
 
 // OFFSET: 0x00455015
@@ -161,6 +195,17 @@ void _SessionList::_Insert<const _SessionPair&>(_Unchecked_const_iterator _Where
   _Rightnode->_Prev = _Newnode;
   _Leftnode->_Next = _Newnode;
 }
+template class _List_alloc<_List_base_types<_SessionPair, allocator<_SessionPair>>>;
+}
+
+namespace stdext {
+typedef hash_map<std::string, NODBCSessionMgr::lcSession> _SessionMap;
+
+// OFFSET: 0x004540E1
+// FUNCTION: fn_02702
+template <>
+_SessionMap::hash_map() : _Mybase(key_compare(), allocator_type()) {
+}
 }
 
 // GLOBAL: gl_00147
@@ -180,6 +225,13 @@ NODBCSessionMgr::NODBCSessionMgr() : m_cpThread(NULL) {
 // FUNCTION: fn_02705
 NODBCSessionMgr::lcSession::lcSession(std::string in_Name, std::string in_ConnectStr, unsigned int in_SessionCnt)
     : m_Name(in_Name), m_ConnectStr(in_ConnectStr), m_SessionCnt(in_SessionCnt) {
+}
+
+// OFFSET: 0x00454197
+// FUNCTION: fn_02704
+NODBCSessionMgr::lcSession::lcSession(const lcSession& in_Session)
+    : m_Name(in_Session.m_Name), m_ConnectStr(in_Session.m_ConnectStr), m_SessionCnt(in_Session.m_SessionCnt), m_SessionList(in_Session.m_SessionList),
+      m_DisconnectList(in_Session.m_DisconnectList), m_ReadyQueue(in_Session.m_ReadyQueue) {
 }
 
 // OFFSET: 0x00454466
