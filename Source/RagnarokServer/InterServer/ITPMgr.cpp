@@ -106,4 +106,60 @@ void _Tree<ITPListTraits>::clear() noexcept {
   _My_data._Rmost() = _Head;
   _My_data._Mysize = 0;
 }
+
+// OFFSET: 0x0042BD37
+// FUNCTION: fn_01473
+template <>
+_Tree<ITPNameTraits>::iterator _Tree<ITPNameTraits>::erase(const_iterator _Where) {
+  auto& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  ITPNameNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Erasednode->_Myval));
+  ITPNameNode::_Freenode0(_Al, _Erasednode);
+  return iterator(_Successor._Ptr, addressof(_My_data));
+}
+
+// OFFSET: 0x0042BCEA
+// FUNCTION: fn_01472
+template <>
+_Tree<ITPNameTraits>::iterator _Tree<ITPNameTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return iterator(_First._Ptr, addressof(this->_Get_data()));
+}
+
+// OFFSET: 0x0042BDC6
+// FUNCTION: fn_01475
+template <>
+_Tree<ITPListTraits>::iterator _Tree<ITPListTraits>::erase(const_iterator _Where) {
+  auto& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  ITPListNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Erasednode->_Myval));
+  ITPListNode::_Freenode0(_Al, _Erasednode);
+  return iterator(_Successor._Ptr, addressof(_My_data));
+}
+
+// OFFSET: 0x0042BD79
+// FUNCTION: fn_01474
+template <>
+_Tree<ITPListTraits>::iterator _Tree<ITPListTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return iterator(_First._Ptr, addressof(this->_Get_data()));
+}
 }
