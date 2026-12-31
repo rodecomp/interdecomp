@@ -26,11 +26,18 @@ public:
   bool isConnect() const {
     return m_bConnect;
   }
+  // INLINED
+  operator SQLHDBC() {
+    return m_hDbc;
+  }
   bool fn_02796(std::string in_ConnectStr);
-  void fn_02003();
+  void Disconnect();
+  void OutputErrorString(
+    const SQLSMALLINT in_HandleType, const SQLHANDLE in_Handle, const char* in_pSourceFileName, const int in_SourceLineNum, const char* in_pMessage
+  );
 
 private:
-  bool fn_02004();
+  bool Init();
 };
 
 static_assert(sizeof(N2ODBCCtrl) == 0x14, "");

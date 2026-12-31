@@ -94,7 +94,7 @@ unsigned int N2DBLogThread::ThreadFunction() {
         N2DBLog* log = m_pRequestQueue->fn_02803();
         if (log != NULL) {
           if (!log->Process(m_ODBCCtrl)) {
-            m_ODBCCtrl.fn_02003();
+            m_ODBCCtrl.Disconnect();
             this->PostMessageToThread(MESSAGE_CONNECT);
           }
           delete log;

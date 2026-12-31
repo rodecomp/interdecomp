@@ -36,17 +36,17 @@ bool CMAPStatisticLog::Process(N2ODBCCtrl& in_ODBCCtrl) {
   SQLLEN mapNameIndicator = SQL_NTS;
   SQL_TIMESTAMP_STRUCT timestamp = TimeValue(m_time).fn_02625();
   SQLLEN timeIndicator = sizeof(timestamp);
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_TYPE_TIMESTAMP, SQL_TYPE_TIMESTAMP, 22, 0, &timestamp, sizeof(timestamp), &timeIndicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(mapName), 0, mapName, 0, &mapNameIndicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &unknown_000C, 0, &indicator);
-  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &count, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_TYPE_TIMESTAMP, SQL_TYPE_TIMESTAMP, 22, 0, &timestamp, sizeof(timestamp), &timeIndicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(mapName), 0, mapName, 0, &mapNameIndicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &unknown_000C, 0, &indicator);
+  handler.BindParameter(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &count, 0, &indicator);
 
   for (std::map<std::string, int>::iterator iter = unknown_0010.begin(); iter != unknown_0010.end(); ++iter) {
     memcpy(mapName, iter->first.c_str(), sizeof(mapName) - 1);
     count = iter->second;
-    SQLRETURN result = handler.fn_01922("{call usp_mapstatistic_add_r2( ?,?, ?, ?)}");
+    SQLRETURN result = handler.ExecDirect("{call usp_mapstatistic_add_r2( ?,?, ?, ?)}");
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-      handler.fn_01925("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\statistics\\mapstatisticlog.cpp", 56, NULL);
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\statistics\\mapstatisticlog.cpp", 56, NULL);
       return false;
     }
   }
