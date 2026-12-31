@@ -89,6 +89,7 @@
   "Source/RagnarokServer/InterServer/PartyDB.cpp": 0,
   "Source/RagnarokServer/InterServer/PartyMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/ProcessThread.cpp": 0,
+  "Source/RagnarokServer/InterServer/Ranking/CRankingMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/ServerExpInfoMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/ServerManager/CMsvrAcceptHandler.cpp": 0,
   "Source/RagnarokServer/InterServer/ServerManager/CMsvrAcceptThread.cpp": 0,

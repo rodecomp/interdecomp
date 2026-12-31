@@ -1,0 +1,69 @@
+#pragma once
+
+#include <list>
+#include <map>
+#include <string>
+
+struct MakerRankInfo {
+  /* 0000 */ int charId;
+  /* 0004 */ std::string charName;
+  /* 001C */ int point;
+
+  MakerRankInfo(int in_CharId, std::string in_CharName, int in_Point);
+
+  // INLINED
+  bool operator==(const MakerRankInfo& in_Other) const {
+    return charId == in_Other.charId;
+  }
+  // INLINED
+  bool operator<(const MakerRankInfo& in_Other) const {
+    return point > in_Other.point;
+  }
+};
+
+static_assert(sizeof(MakerRankInfo) == 0x20, "");
+
+class MakerRankList {
+public:
+  /* 0000 */ std::list<MakerRankInfo> m_Infos;
+
+  void Update(const MakerRankInfo& in_Info);
+};
+
+static_assert(sizeof(MakerRankList) == 0x8, "");
+
+class CRankingMgr {
+private:
+  static CRankingMgr* m_cpSelf;
+
+public:
+  static bool CreateInstance();
+  static void DestroyInstance();
+  // INLINED
+  static CRankingMgr* GetObj() {
+    return m_cpSelf;
+  }
+
+private:
+  /* 0000 */ bool m_bOK;
+  /* 0004 */ std::map<int, MakerRankList> m_RankLists;
+
+  CRankingMgr();
+
+  bool Init();
+  bool fn_01714(int in_Type, MakerRankList* out_pRankList);
+
+public:
+  ~CRankingMgr();
+
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+  void fn_01715(const MakerRankInfo& in_Info);
+  void fn_01716(const int in_Type, const MakerRankInfo& in_Info);
+  void SendRankList(const int in_Type);
+  void SendAllRankLists();
+};
+
+static_assert(sizeof(CRankingMgr) == 0xC, "");
