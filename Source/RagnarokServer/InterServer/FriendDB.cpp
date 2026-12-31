@@ -5,6 +5,7 @@
 #include <set>
 #include <string>
 #include "RagnarokServer/InterServer/PartyDB.h"
+#include "RagnarokServer/shared/NCriticalErrorLog.h"
 
 class NODBCSessionHandler {
 public:
@@ -50,6 +51,7 @@ public:
   int GetFriends(unsigned long GID, FriendInfo* friends);
   int GetFriendsRebuild(unsigned long GID, FriendInfo* friends);
   int MigrateFriends(unsigned long GID, FriendInfo* friends);
+  void SaveFriend(unsigned long GID, const FriendInfo* friends, int count);
 };
 
 // OFFSET: 0x00424ADD
@@ -224,3 +226,38 @@ int CFriendDB::GetFriendsRebuild(unsigned long GID, FriendInfo* friends) {
   return count;
 }
 
+// OFFSET: 0x004252F1
+// FUNCTION: fn_01265
+void CFriendDB::SaveFriend(unsigned long GID, const FriendInfo* friends, int count) {
+  if (count == 0) {
+    this->DeleteFriends(GID);
+    return;
+  }
+  if (count > MAX_FRIENDS_LIST) {
+    NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 39,
+                                          "SaveFriend :: Number > MAX_FRIENDS_LIST");
+    count = MAX_FRIENDS_LIST;
+  }
+
+  NODBCSessionHandler session(g_characterDSN);
+
+  FriendInfo buffer[MAX_FRIENDS_LIST + 1];
+  memset(buffer, 0, sizeof(buffer));
+  SQLLEN lengthGID = 0;
+  SQLLEN lengthFriends = count * sizeof(FriendInfo);
+  memcpy(buffer, friends, count * sizeof(FriendInfo));
+  session.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &GID, 0, &lengthGID);
+  session.fn_01921(2, SQL_PARAM_INPUT, SQL_C_BINARY, SQL_VARBINARY, count * sizeof(FriendInfo), 0, buffer, 0, &lengthFriends);
+
+  SQLRETURN result = session.fn_01922("{call UpdateFriends(?, ?)}");
+  if (SQL_NO_DATA == result) {
+    result = session.fn_01922("{call InsertFriends(?, ?)}");
+    if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
+      session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 58, NULL);
+      session.fn_02260();
+    }
+  } else if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
+    session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 66, NULL);
+    session.fn_02260();
+  }
+}
