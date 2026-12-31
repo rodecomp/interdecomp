@@ -85,6 +85,7 @@
   "ThirdParty/lua/src/lauxlib.c": 0,
   "ThirdParty/lua/src/lbaselib.c": 0,
   "ThirdParty/lua/src/lcode.c": 0,
+  "ThirdParty/lua/src/ldblib.c": 0,
   "ThirdParty/lua/src/ldebug.c": 0,
   "ThirdParty/lua/src/ldo.c": 0,
   "ThirdParty/lua/src/ldump.c": 0,
