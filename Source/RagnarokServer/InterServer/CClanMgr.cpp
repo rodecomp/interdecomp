@@ -331,7 +331,29 @@ pair<_Tree_iterator<ClanMembersTreeVal>, bool> map<unsigned long, list<pair<int,
     return (pair<_Tree_iterator<ClanMembersTreeVal>, bool>(_Where, false));
 }
 
+// OFFSET: 0x0042376A
+// FUNCTION: fn_01204
+template <>
+template <>
+void allocator_traits<allocator<ClanMembersPair> >::construct(allocator<ClanMembersPair>&, ClanMembersPair* _Ptr,
+                                                               piecewise_construct_t&& _Piecewise,
+                                                               tuple<const unsigned long&>&& _KeyTuple,
+                                                               tuple<>&& _ValueTuple) {
+  _Construct_in_place(_Ptr->first, get<0>(_KeyTuple));
+  _Construct_in_place(_Ptr->second);
+}
 
+// OFFSET: 0x00423797
+// FUNCTION: fn_01205
+template <>
+void vector<pair<int, int> >::push_back(const pair<int, int>& _Val) {
+  if (this->_Mylast() != this->_Myend()) {
+    _Alty_traits::construct(this->_Getal(), _Unfancy(this->_Mylast()), _Val);
+    ++this->_Mylast();
+  } else {
+    this->_Emplace_reallocate(this->_Mylast(), _Val);
+  }
+}
 
 // OFFSET: 0x004237C4
 // FUNCTION: fn_01206
