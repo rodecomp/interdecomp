@@ -4,7 +4,11 @@
 #include <string>
 #include <ctime>
 #include <malloc.h>
+#include <vector>
 
+#include "RagnarokServer/InterServer/CCommandBroadcaster.h"
+#include "RagnarokServer/InterServer/CEntryQueueMgr.h"
+#include "RagnarokServer/InterServer/CNpcProvideExpInfoMgr.h"
 #include "RagnarokServer/InterServer/PartyMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 #include "RagnarokServer/NetLib/PacketQueue.h"
@@ -445,6 +449,163 @@ struct PACKET_ZS_SEND2_00742 {
   /* 0007 */ char unknown_0007[24];
 };
 
+struct PACKET_ZS_00759 {
+  /* 0000 */ short header;
+  /* 0002 */ char unknown_0002[61];
+  /* 003F */ char unknown_003F[61];
+  /* 007C */ unsigned long partyID;
+  /* 0080 */ unsigned long unknown_0080;
+  /* 0084 */ unsigned long unknown_0084;
+};
+
+struct PACKET_ZS_SEND_00759 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long unknown_0002;
+  /* 0006 */ unsigned long unknown_0006;
+  /* 000A */ int unknown_000A;
+  /* 000E */ char unknown_000E[61];
+};
+
+struct PACKET_ZS_00761 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long GID;
+  /* 000A */ char unknown_000A[24];
+  /* 0022 */ int unknown_0022;
+};
+
+struct PACKET_ZS_SEND_00761 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long GID;
+  /* 0006 */ char unknown_0006[24];
+  /* 001E */ int unknown_001E;
+};
+
+struct PACKET_ZS_00762 {
+  /* 0000 */ short header;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ int unknown_0006;
+  /* 000A */ int unknown_000A;
+  /* 000E */ unsigned int unknown_000E;
+};
+
+struct PACKET_ZS_00763 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long partyID;
+  /* 000A */ char characterName[24];
+};
+
+struct PACKET_ZS_SEND_00763 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long partyID;
+  /* 000A */ char partyName[24];
+};
+
+struct PACKET_ZS_00764 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long partyID;
+  /* 000A */ int answer;
+};
+
+struct PACKET_ZS_00766 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long GID;
+  /* 000A */ char characterName[24];
+};
+
+struct PACKET_ZS_SEND_00766 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long unknown_0002;
+  /* 0006 */ unsigned long unknown_0006;
+  /* 000A */ unsigned long unknown_000A;
+  /* 000E */ char characterName[24];
+};
+
+struct PACKET_ZS_00767 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long unknown_0002;
+};
+
+struct PACKET_ZS_00770 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long GID;
+  /* 000A */ char queueName[24];
+};
+
+struct PACKET_ZS_00772 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long GID;
+  /* 000A */ char characterName[24];
+};
+
+struct PACKET_ZS_SEND_00772 {
+  /* 0000 */ short header;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ unsigned long AID;
+  /* 000A */ int unknown_000A;
+  /* 000E */ unsigned char result;
+};
+
+struct PACKET_ZS_00773 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long GID;
+};
+
+struct PACKET_ZS_00776 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long GID;
+  /* 000A */ unsigned char result;
+  /* 000B */ char unknown_000B[24];
+};
+
+struct PACKET_ZS_SEND_00776 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long GID;
+  /* 0006 */ unsigned char result;
+  /* 0007 */ char unknown_0007[24];
+};
+
+struct PACKET_ZS_00780 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long GID;
+  /* 000A */ unsigned char result;
+  /* 000B */ char unknown_000B[24];
+  /* 0023 */ char unknown_0023[24];
+};
+
+struct PACKET_ZS_SEND_00780 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long GID;
+  /* 0006 */ unsigned char result;
+  /* 0007 */ char unknown_0007[24];
+  /* 001F */ char unknown_001F[24];
+};
+
+struct PACKET_ZS_SEND_00784 {
+  /* 0000 */ short header;
+  /* 0002 */ short result;
+  /* 0004 */ unsigned long unknown_0004;
+  /* 0008 */ unsigned long unknown_0008;
+  /* 000C */ unsigned long unknown_000C;
+  /* 0010 */ char characterName[24];
+};
+
+struct PACKET_ZS_SEND_00786 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ char characterName[24];
+  /* 001E */ int result;
+};
+
 struct PACKET_ZS_HEADER {
   /* 0000 */ short header;
 };
@@ -510,10 +671,16 @@ public:
   virtual void fn_00585(int length, char* data);
   void fn_00592(std::string unknown1);
   int fn_00583();
+  // INLINED
+  int GetHSID() const {
+    return m_hsid;
+  }
 
   /* 0004 */ char unknown_0004[0x34];
   /* 0038 */ int m_zsid;
-  /* 003C */ char unknown_003C[0x44];
+  /* 003C */ char unknown_003C[0x18];
+  /* 0054 */ int m_hsid;
+  /* 0058 */ char unknown_0058[0x28];
   /* 0080 */ int m_unknown0080;
 };
 
@@ -560,6 +727,10 @@ public:
   void fn_01601(int zsid);
   void fn_01592(unsigned long unknown1, int unknown2);
   void fn_01607(unsigned long unknown1, unsigned long unknown2, std::string unknown3);
+  void fn_01612(int unknown1, unsigned long unknown2, unsigned long unknown3, std::string unknown4, std::string unknown5, unsigned long unknown6,
+                std::string unknown7);
+  bool fn_01602(unsigned long unknown1);
+  void fn_01608(int unknown1, unsigned long unknown2, unsigned long unknown3, unsigned long unknown4, std::string unknown5);
 };
 
 class CZSMgr2ec8 {
@@ -702,7 +873,48 @@ public:
   void fn_00755(const PACKET_ZS_00755* packet);
   void fn_00756(const PACKET_ZS_00756* packet);
   void fn_00757(const PACKET_ZS_00757* packet);
+  void fn_00759(PACKET_ZS_00759* packet);
+  void fn_00761(const PACKET_ZS_00761* packet);
+  void fn_00762(const PACKET_ZS_00762* packet);
+  void fn_00763(const PACKET_ZS_00763* packet);
+  void fn_00764(const PACKET_ZS_00764* packet);
+  void fn_00766(const PACKET_ZS_00766* packet);
+  void fn_00767(const PACKET_ZS_00767* packet);
+  void fn_00770(const PACKET_ZS_00770* packet);
+  void fn_00772(const PACKET_ZS_00772* packet);
+  void fn_00773(const PACKET_ZS_00773* packet);
+  void fn_00775(const PACKET_ZS_00767* packet);
+  void fn_00776(const PACKET_ZS_00776* packet);
+  void fn_00777(const PACKET_ZS_00776* packet);
+  void fn_00778(const PACKET_ZS_00776* packet);
+  void fn_00779(const PACKET_ZS_00776* packet);
+  void fn_00780(const PACKET_ZS_00780* packet);
+  void fn_00781(const PACKET_ZS_00780* packet);
 };
+
+// OFFSET: 0x00415023
+// FUNCTION: fn_00784
+static void fn_00784(int zsid, short result, unsigned long unknown1, unsigned long unknown2, unsigned long unknown3, const char* characterName) {
+  PACKET_ZS_SEND_00784 sendPacket = {};
+  sendPacket.header = 0x299C;
+  sendPacket.result = result;
+  sendPacket.unknown_0004 = unknown1;
+  sendPacket.unknown_0008 = unknown2;
+  sendPacket.unknown_000C = unknown3;
+  memcpy_s(sendPacket.characterName, sizeof(sendPacket.characterName), characterName, sizeof(sendPacket.characterName));
+  CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+}
+
+// OFFSET: 0x00415129
+// FUNCTION: fn_00786
+static void fn_00786(int zsid, const char* characterName, unsigned long AID, int result) {
+  PACKET_ZS_SEND_00786 sendPacket = {};
+  sendPacket.header = 0x29CD;
+  strncpy(sendPacket.characterName, characterName, sizeof(sendPacket.characterName));
+  sendPacket.AID = AID;
+  sendPacket.result = result;
+  CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+}
 
 // OFFSET: 0x00410FA8
 // FUNCTION: fn_00684
@@ -1225,4 +1437,326 @@ void CZPacketHandler::fn_00698(int length) {
   g_zsMgr2ecc->fn_01226(packet.unknown_0006);
 }
 
+// OFFSET: 0x00413C47
+// FUNCTION: fn_00759
+void CZPacketHandler::fn_00759(PACKET_ZS_00759* packet) {
+  packet->unknown_0002[sizeof(packet->unknown_0002) - 1] = 0;
+  packet->unknown_003F[sizeof(packet->unknown_003F) - 1] = 0;
+  CParty* party = g_partyMgr.SearchParty(packet->partyID);
+  if (party != NULL && packet->unknown_0080 == party->fn_00436()) {
+    CMemorialDungeonMgr::GetObj()->fn_01612(m_client->GetHSID(), packet->unknown_0080, packet->unknown_0084, std::string(packet->unknown_0002),
+                                            std::string(packet->unknown_003F), packet->partyID, std::string(party->fn_00435()));
+  } else {
+    PACKET_ZS_SEND_00759 sendPacket = {};
+    sendPacket.header = 0x29CA;
+    sendPacket.unknown_000A = 0;
+    memcpy(sendPacket.unknown_000E, packet->unknown_0002, sizeof(sendPacket.unknown_000E));
+    sendPacket.unknown_0006 = packet->unknown_0080;
+    sendPacket.unknown_000E[sizeof(sendPacket.unknown_000E) - 1] = 0;
+    sendPacket.unknown_0002 = packet->unknown_0084;
+    m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
+  }
+}
 
+// OFFSET: 0x00413D80
+// FUNCTION: fn_00761
+void CZPacketHandler::fn_00761(const PACKET_ZS_00761* packet) {
+  int zsid = g_userMgr.SearchZoneServerID(packet->GID, packet->AID);
+  if (zsid != 0) {
+    PACKET_ZS_SEND_00761 sendPacket = {};
+    sendPacket.header = 0x2A83;
+    sendPacket.GID = packet->GID;
+    strncpy_s(sendPacket.unknown_0006, sizeof(sendPacket.unknown_0006), packet->unknown_000A, _TRUNCATE);
+    sendPacket.unknown_001E = packet->unknown_0022;
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+  }
+}
+
+// OFFSET: 0x00413E0C
+// FUNCTION: fn_00762
+void CZPacketHandler::fn_00762(const PACKET_ZS_00762* packet) {
+  std::vector<unsigned char> data;
+  data.insert(data.end(), reinterpret_cast<const unsigned char*>(&packet->unknown_0002), reinterpret_cast<const unsigned char*>(&packet->unknown_0002 + 1));
+  data.insert(data.end(), reinterpret_cast<const unsigned char*>(&packet->unknown_0006), reinterpret_cast<const unsigned char*>(&packet->unknown_0006 + 1));
+  data.insert(data.end(), reinterpret_cast<const unsigned char*>(&packet->unknown_000A), reinterpret_cast<const unsigned char*>(&packet->unknown_000A + 1));
+  N3MessageMgr::GetObj()->Post(CNpcProvideExpInfoMgr::GetObj()->GetMyID(), N3MSGID(N3Object::CNpcProvideExpInfoMgr, 0), packet->unknown_000E,
+                               N3DataTransferMgr::GetObj()->Put(data));
+}
+
+// OFFSET: 0x00413EA6
+// FUNCTION: fn_00763
+void CZPacketHandler::fn_00763(const PACKET_ZS_00763* packet) {
+  CUserData* user = g_userMgr.SearchUserByName(packet->characterName, 0);
+  if (user == NULL) {
+    fn_00786(m_client->fn_00583(), packet->characterName, packet->AID, 7);
+    return;
+  }
+  if (user->m_groupID != 0) {
+    return;
+  }
+  if (CMemorialDungeonMgr::GetObj()->fn_01602(packet->partyID)) {
+    fn_00786(m_client->fn_00583(), packet->characterName, packet->AID, 10);
+    return;
+  }
+  if (g_partyMgr.fn_00510(user->m_GID) != 0) {
+    fn_00786(m_client->fn_00583(), packet->characterName, packet->AID, 0);
+    return;
+  }
+  CParty* party = g_partyMgr.SearchParty(packet->partyID);
+  if (party == NULL) {
+    return;
+  }
+  int maxMemberCount = g_partyMgr.m_maxMemberCount;
+  if (party->GetMemberCount() >= maxMemberCount) {
+    fn_00786(m_client->fn_00583(), packet->characterName, packet->AID, 3);
+    return;
+  }
+  PACKET_ZS_SEND_00763 sendPacket = {};
+  sendPacket.header = 0x29CE;
+  sendPacket.AID = user->m_AID;
+  sendPacket.partyID = packet->partyID;
+  g_partyMgr.fn_00496(packet->partyID, sendPacket.partyName);
+  g_userMgr.SendToZoneServer(sendPacket.AID, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+}
+
+// OFFSET: 0x00413FB9
+// FUNCTION: fn_00764
+void CZPacketHandler::fn_00764(const PACKET_ZS_00764* packet) {
+  CParty* party = g_partyMgr.SearchParty(packet->partyID);
+  if (party == NULL) {
+    return;
+  }
+  CUserData* user = g_userMgr.SearchUser(packet->AID, 0);
+  if (user == NULL || user->m_groupID != 0) {
+    return;
+  }
+  if (packet->answer != 2) {
+    fn_00786(g_userMgr.SearchZoneServerID(party->fn_00436()), user->m_characterName, party->fn_00436(), packet->answer);
+    return;
+  }
+  int result = 2;
+  switch (g_partyMgr.fn_00501(party, user)) {
+  case 1:
+    result = 3;
+    break;
+  case 2:
+    result = 4;
+    break;
+  case 4:
+    party->fn_00433();
+    party->SendExpOption(user->m_AID, party->GetExpOption());
+    party->fn_00445(user->m_AID);
+    CMemorialDungeonMgr::GetObj()->fn_01608(m_client->GetHSID(), user->m_GID, user->m_AID, party->fn_00433(), std::string(user->m_mapName));
+    break;
+  case 5:
+    result = 10;
+    break;
+  default:
+    result = 6;
+    break;
+  }
+  fn_00786(g_userMgr.SearchZoneServerID(party->fn_00436()), user->m_characterName, party->fn_00436(), result);
+}
+
+// OFFSET: 0x00414105
+// FUNCTION: fn_00766
+void CZPacketHandler::fn_00766(const PACKET_ZS_00766* packet) {
+  unsigned long AID = packet->AID;
+  unsigned long GID = packet->GID;
+  std::string characterName(packet->characterName);
+  CUserData* user = g_userMgr.SearchUser(AID, GID);
+  if (user == NULL) {
+    return;
+  }
+  CUserData* target = g_userMgr.SearchUserByName(characterName.c_str(), 0);
+  if (target == NULL) {
+    fn_00784(user->m_zoneServerID, 7, AID, 0, 0, user->m_characterName);
+    return;
+  }
+  PACKET_ZS_SEND_00766 sendPacket = {};
+  sendPacket.header = 0x2F10;
+  sendPacket.unknown_0002 = target->m_GID;
+  sendPacket.unknown_0006 = AID;
+  sendPacket.unknown_000A = GID;
+  memcpy_s(sendPacket.characterName, sizeof(sendPacket.characterName), user->m_characterName, sizeof(user->m_characterName));
+  CZsvrMgr::GetObj()->fn_00634(target->m_zoneServerID, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+}
+
+// OFFSET: 0x004141DD
+// FUNCTION: fn_00767
+void CZPacketHandler::fn_00767(const PACKET_ZS_00767* packet) {
+  if (packet->unknown_0002 != 0) {
+    unsigned long unknown1 = packet->unknown_0002;
+    std::vector<unsigned char> data;
+    data.reserve(sizeof(unknown1));
+    data.insert(data.end(), reinterpret_cast<unsigned char*>(&unknown1), reinterpret_cast<unsigned char*>(&unknown1 + 1));
+    unsigned int dataKey = N3DataTransferMgr::GetObj()->Put(data);
+    CCommandBroadcaster::GetObj()->Broadcast(1, dataKey);
+  }
+}
+
+// OFFSET: 0x0041480B
+// FUNCTION: fn_00770
+void CZPacketHandler::fn_00770(const PACKET_ZS_00770* packet) {
+  std::string queueName;
+  if (CEntryQueueMgr::GetObj()->GetQueueName(packet->GID, queueName)) {
+    int zsid = CEntryQueueMgr::GetObj()->SearchZoneServerID(queueName);
+    if (queueName == packet->queueName && zsid != -1) {
+      PACKET_ZS_00770 sendPacket = {};
+      sendPacket.header = 0x2A4B;
+      sendPacket.AID = packet->AID;
+      sendPacket.GID = packet->GID;
+      strncpy_s(sendPacket.queueName, sizeof(sendPacket.queueName), packet->queueName, _TRUNCATE);
+      CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+      return;
+    }
+    PACKET_ZS_SEND_00776 sendPacket = {};
+    sendPacket.header = 0x2A4D;
+    sendPacket.result = 3;
+    sendPacket.GID = packet->GID;
+    strncpy_s(sendPacket.unknown_0007, sizeof(sendPacket.unknown_0007), packet->queueName, _TRUNCATE);
+    m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
+  }
+}
+
+// OFFSET: 0x00414961
+// FUNCTION: fn_00772
+void CZPacketHandler::fn_00772(const PACKET_ZS_00772* packet) {
+  CUserData* user = g_userMgr.SearchUserByName(packet->characterName, 0);
+  if (user == NULL) {
+    int zsid = g_userMgr.SearchZoneServerID(packet->GID, packet->AID);
+    PACKET_ZS_SEND_00772 sendPacket;
+    sendPacket.header = 0x2954;
+    sendPacket.AID = packet->AID;
+    sendPacket.unknown_000A = 0;
+    sendPacket.unknown_0002 = 0;
+    sendPacket.result = 4;
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+  } else {
+    int zsid = g_userMgr.SearchZoneServerID(user->m_AID);
+    CIGuildMgr::GetObj()->fn_01076(zsid, user->m_AID, user->m_GID, packet->GID, packet->AID);
+  }
+}
+
+// OFFSET: 0x004149F8
+// FUNCTION: fn_00773
+void CZPacketHandler::fn_00773(const PACKET_ZS_00773* packet) {
+  if (g_partyMgr.fn_00502(packet->AID, packet->GID) == true) {
+    PACKET_ZS_00773 sendPacket;
+    sendPacket.header = 0x29DB;
+    sendPacket.AID = packet->AID;
+    sendPacket.GID = packet->GID;
+    m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
+  }
+}
+
+// OFFSET: 0x00414A81
+// FUNCTION: fn_00775
+void CZPacketHandler::fn_00775(const PACKET_ZS_00767* packet) {
+  if (packet->unknown_0002 != 0) {
+    unsigned long unknown1 = packet->unknown_0002;
+    std::vector<unsigned char> data;
+    data.reserve(sizeof(unknown1));
+    data.insert(data.end(), reinterpret_cast<unsigned char*>(&unknown1), reinterpret_cast<unsigned char*>(&unknown1 + 1));
+    unsigned int dataKey = N3DataTransferMgr::GetObj()->Put(data);
+    CCommandBroadcaster::GetObj()->Broadcast(2, dataKey);
+  }
+}
+
+// OFFSET: 0x00414B04
+// FUNCTION: fn_00776
+void CZPacketHandler::fn_00776(const PACKET_ZS_00776* packet) {
+  int zsid = g_userMgr.SearchZoneServerID(packet->GID, packet->AID);
+  if (zsid != 0) {
+    PACKET_ZS_SEND_00776 sendPacket = {};
+    sendPacket.header = 0x2A53;
+    sendPacket.GID = packet->GID;
+    sendPacket.result = packet->result;
+    strncpy_s(sendPacket.unknown_0007, sizeof(sendPacket.unknown_0007), packet->unknown_000B, _TRUNCATE);
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+  }
+}
+
+// OFFSET: 0x00414B8C
+// FUNCTION: fn_00777
+void CZPacketHandler::fn_00777(const PACKET_ZS_00776* packet) {
+  if (packet->result == 1) {
+    CEntryQueueMgr::GetObj()->RemoveUser(packet->GID);
+  }
+  int zsid = g_userMgr.SearchZoneServerID(packet->GID, packet->AID);
+  if (zsid != 0) {
+    PACKET_ZS_SEND_00776 sendPacket = {};
+    sendPacket.header = 0x2A57;
+    sendPacket.GID = packet->GID;
+    sendPacket.result = packet->result;
+    strncpy_s(sendPacket.unknown_0007, sizeof(sendPacket.unknown_0007), packet->unknown_000B, _TRUNCATE);
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+  }
+}
+
+// OFFSET: 0x00414C28
+// FUNCTION: fn_00778
+void CZPacketHandler::fn_00778(const PACKET_ZS_00776* packet) {
+  int zsid = g_userMgr.SearchZoneServerID(packet->GID, packet->AID);
+  if (zsid != 0) {
+    if (packet->result != 1) {
+      CEntryQueueMgr::GetObj()->RemoveUser(packet->GID);
+    }
+    PACKET_ZS_SEND_00776 sendPacket = {};
+    sendPacket.header = 0x2A47;
+    sendPacket.GID = packet->GID;
+    sendPacket.result = packet->result;
+    strncpy_s(sendPacket.unknown_0007, sizeof(sendPacket.unknown_0007), packet->unknown_000B, _TRUNCATE);
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+  }
+}
+
+// OFFSET: 0x00414CC6
+// FUNCTION: fn_00779
+void CZPacketHandler::fn_00779(const PACKET_ZS_00776* packet) {
+  if (packet->result == 1) {
+    CEntryQueueMgr::GetObj()->RemoveUser(packet->GID);
+  }
+  int zsid = g_userMgr.SearchZoneServerID(packet->GID, packet->AID);
+  if (zsid != 0) {
+    PACKET_ZS_SEND_00776 sendPacket = {};
+    sendPacket.header = 0x2A4D;
+    sendPacket.GID = packet->GID;
+    sendPacket.result = packet->result;
+    strncpy_s(sendPacket.unknown_0007, sizeof(sendPacket.unknown_0007), packet->unknown_000B, _TRUNCATE);
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+  }
+}
+
+// OFFSET: 0x00414D62
+// FUNCTION: fn_00780
+void CZPacketHandler::fn_00780(const PACKET_ZS_00780* packet) {
+  int zsid = g_userMgr.SearchZoneServerID(packet->GID, packet->AID);
+  if (zsid != 0) {
+    PACKET_ZS_SEND_00780 sendPacket = {};
+    sendPacket.header = 0x2A5D;
+    sendPacket.GID = packet->GID;
+    sendPacket.result = packet->result;
+    strncpy_s(sendPacket.unknown_0007, sizeof(sendPacket.unknown_0007), packet->unknown_000B, _TRUNCATE);
+    strncpy_s(sendPacket.unknown_001F, sizeof(sendPacket.unknown_001F), packet->unknown_0023, _TRUNCATE);
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+  }
+}
+
+// OFFSET: 0x00414DF6
+// FUNCTION: fn_00781
+void CZPacketHandler::fn_00781(const PACKET_ZS_00780* packet) {
+  if (packet->result == 1) {
+    CEntryQueueMgr::GetObj()->RemoveUser(packet->GID);
+  }
+  int zsid = g_userMgr.SearchZoneServerID(packet->GID, packet->AID);
+  if (zsid != 0) {
+    PACKET_ZS_SEND_00780 sendPacket = {};
+    sendPacket.header = 0x2A61;
+    sendPacket.GID = packet->GID;
+    sendPacket.result = packet->result;
+    strncpy_s(sendPacket.unknown_0007, sizeof(sendPacket.unknown_0007), packet->unknown_000B, _TRUNCATE);
+    strncpy_s(sendPacket.unknown_001F, sizeof(sendPacket.unknown_001F), packet->unknown_0023, _TRUNCATE);
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+  }
+}
