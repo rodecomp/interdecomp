@@ -34,6 +34,7 @@
   "Source/RagnarokServer/InterServer/IGuildInfo.cpp": 0,
   "Source/RagnarokServer/InterServer/IGuildInfoDB.cpp": 0,
   "Source/RagnarokServer/InterServer/InterServer.cpp": 0,
+  "Source/RagnarokServer/InterServer/MSPacketHandler.cpp": 0,
   "Source/RagnarokServer/InterServer/PartyDB.cpp": 0,
   "Source/RagnarokServer/InterServer/ServerManager/CMsvrAcceptThread.cpp": 0,
   "Source/RagnarokServer/InterServer/ServerManager/CMsvrMgr.cpp": 0,
