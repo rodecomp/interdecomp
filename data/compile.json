@@ -121,6 +121,7 @@
   "Source/RagnarokServer/shared/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionObject.cpp": 0,
   "Source/RagnarokServer/shared/NSyncObject.cpp": 0,
   "Source/RagnarokServer/shared/NThread.cpp": 0,
+  "Source/RagnarokServer/shared/ThreadSafeBuffer.cpp": 0,
   "Source/RagnarokServer/shared/TimeValue.cpp": 0,
   "Source/RagnarokServer/shared/shared.cpp": 0,
   "ThirdParty/lua/src/lapi.c": 0,
