@@ -2489,8 +2489,63 @@ void CZPacketHandler::fn_00696(int length) {
   }
 }
 
+// OFFSET: 0x00411556
+// FUNCTION: fn_00700
+void CZPacketHandler::fn_00700(int length) {
+  PACKET_ZS_00700 packet;
+  m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+  CParty* party = g_partyMgr.SearchParty(packet.GDID);
+  if (party != NULL && party->fn_00436() == packet.unknown_0006) {
+    int unknown = 1;
+    if (packet.unknown_000A == 1) {
+      unknown = packet.unknown_000E;
+    } else if (packet.unknown_000E == 1) {
+      if (party->fn_00444() == 0) {
+        unknown = 2;
+      } else {
+        party->fn_00456(1, 0);
+      }
+    } else {
+      unknown = 0;
+    }
+    PARTY_OPTION unknown2;
+    unknown2.expOption = unknown;
+    *reinterpret_cast<short*>(&unknown2.itemRule) = packet.unknown_0012;
+    party->fn_00426(unknown2);
+  }
+}
 
+// OFFSET: 0x00411964
+// FUNCTION: fn_00704
+void CZPacketHandler::fn_00704(int length) {
+  PACKET_ZS_00704 packet;
+  m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+  if (g_partyMgr.fn_00510(packet.unknown_0006) == 0) {
+    unsigned long unknown;
+    PACKET_ZS_SEND_00704 sendPacket;
+    sendPacket.unknown_0022 = static_cast<unsigned char>(g_partyMgr.fn_00505(packet.unknown_0002, packet.unknown_0006, &unknown, packet.unknown_000A, packet.unknown_0022, packet.unknown_0023));
+    sendPacket.header = 0x2921;
+    sendPacket.unknown_0002 = packet.unknown_0002;
+    sendPacket.unknown_0006 = unknown;
+    memmove(sendPacket.unknown_000A, packet.unknown_000A, 24);
+    m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
+  }
+}
 
+// OFFSET: 0x00412BD1
+// FUNCTION: fn_00733
+void CZPacketHandler::fn_00733(PACKET_ZS_00733 packet) {
+  if (packet.unknown_0002 != 0) {
+    PACKET_ZS_SEND_00733 sendPacket;
+    sendPacket.unknown_0000 = packet.unknown_0002;
+    sendPacket.unknown_0004 = packet.unknown_0006;
+    sendPacket.unknown_0008 = 0;
+    std::string data;
+    data.reserve(sizeof(sendPacket));
+    data.insert(data.end(), reinterpret_cast<char*>(&sendPacket), reinterpret_cast<char*>(&sendPacket) + sizeof(sendPacket));
+    g_zsMgr2e94->fn_00363(0, N3DataTransferMgr::GetObj()->Put(data));
+  }
+}
 
 // OFFSET: 0x00412FEB
 // FUNCTION: fn_00742
