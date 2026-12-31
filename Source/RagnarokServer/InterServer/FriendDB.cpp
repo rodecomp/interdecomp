@@ -237,6 +237,62 @@ int CFriendDB::GetFriendsRebuild(unsigned long GID, FriendInfo* friends) {
   return count;
 }
 
+// OFFSET: 0x0042508B
+// FUNCTION: fn_01264
+int CFriendDB::MigrateFriends(unsigned long GID, FriendInfo* friends) {
+  if (friends == NULL) {
+    return -1;
+  }
+
+  NODBCSessionHandler session(g_characterDSN);
+
+  unsigned long paramGID = GID;
+  SQLLEN lengthGID = 0;
+  session.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramGID, 0, &lengthGID);
+
+  SQLRETURN result = session.fn_01922("{ call GetFriends( ? ) }");
+  if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
+    if (SQL_NO_DATA != result) {
+      session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 528, NULL);
+      session.fn_02260();
+    }
+    return -1;
+  }
+
+  int count = 0;
+  FriendRecord records[MAX_FRIENDS_LIST];
+  SecureZeroMemory(records, sizeof(records));
+  SQLLEN lengthRecords = SQL_NTS;
+  session.fn_01920(1, SQL_C_BINARY, records, sizeof(records), &lengthRecords);
+  result = session.fn_01923();
+  switch (result) {
+  case SQL_ERROR:
+  case SQL_NO_DATA:
+    break;
+  case SQL_SUCCESS:
+  case SQL_SUCCESS_WITH_INFO: {
+    std::set<int> friendGIDs;
+    count = lengthRecords / sizeof(FriendRecord);
+    for (int i = 0; i < count; ++i) {
+      if (friendGIDs.end() != friendGIDs.find(records[i].GID)) {
+        --count;
+      } else {
+        this->InsertFriend(GID, records[i].GID, records[i].AID);
+        friends[i].GID = records[i].GID;
+        friends[i].AID = records[i].AID;
+        friendGIDs.insert(friendGIDs.end(), records[i].GID);
+      }
+    }
+    this->DeleteFriends(GID);
+  } break;
+  default:
+    session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 572, NULL);
+    session.fn_02260();
+    return -1;
+  }
+  return count;
+}
+
 // OFFSET: 0x004252F1
 // FUNCTION: fn_01265
 void CFriendDB::SaveFriend(unsigned long GID, const FriendInfo* friends, int count) {
