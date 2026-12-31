@@ -2,6 +2,7 @@
 
 #include <winsock2.h>
 #include <windows.h>
+#include <timeapi.h>
 #include <algorithm>
 #include <list>
 #include <map>
@@ -25,8 +26,13 @@ public:
   // INLINED
   N3SchedulerTask(const int in_ID, const unsigned long in_Time) : m_ID(in_ID), m_Time(in_Time) {
   }
-  virtual bool Execute(T* in_pObject) = 0;
   // INLINED
+  unsigned long GetExecuteTime() const {
+    return m_Time;
+  }
+  virtual bool Execute(T* in_pObject) = 0;
+  // OFFSET: 0x0040D472
+  // FUNCTION: fn_00564
   virtual ~N3SchedulerTask() {
   }
 };
@@ -38,7 +44,7 @@ public:
   struct lcLess {
     // INLINED
     bool operator()(const TASK& in_Left, const TASK& in_Right) const {
-      return in_Left->m_Time < in_Right->m_Time;
+      return in_Left->GetExecuteTime() < in_Right->GetExecuteTime();
     }
   };
 
@@ -58,6 +64,27 @@ public:
   void Remove(const int in_ID);
   void Reset();
 };
+
+// FOLDED: fn_00094
+template <class T> void N3Scheduler<T>::fn_00094(const TASK& in_Task) {
+  if (in_Task.get() == NULL)
+    return;
+  m_Tasks.insert(in_Task);
+}
+
+// FOLDED: fn_00099
+template <class T> void N3Scheduler<T>::fn_00099(T* in_pObject) {
+  typename std::multiset<TASK, lcLess>::iterator iter = m_Tasks.begin();
+  if (iter == m_Tasks.end())
+    return;
+
+  TASK task(*iter);
+  if (task->GetExecuteTime() <= timeGetTime()) {
+    m_Tasks.erase(iter);
+    if (!task->Execute(in_pObject))
+      fn_00094(task);
+  }
+}
 
 // OFFSET: 0x0040D8B4
 // FUNCTION: fn_00581
@@ -160,3 +187,9 @@ public:
 };
 
 static_assert(sizeof(CZServer) == 0x88, "");
+
+namespace std {
+template <>
+template <>
+pair<map<int, CZServer*>::iterator, bool> map<int, CZServer*>::_Try_emplace(const int& _Keyval);
+}

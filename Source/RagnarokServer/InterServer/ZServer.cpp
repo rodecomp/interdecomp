@@ -16,6 +16,26 @@ typedef _Tree_node<ZServerMapPair, void*> ZServerMapNode;
 typedef _Tmap_traits<string, int, less<string>, allocator<ZServerMapPair>, false> ZServerMapTraits;
 typedef _Tree_val<_Tree_simple_types<ZServerMapPair> > ZServerMapTreeVal;
 
+// OFFSET: 0x0040D4D2
+// FUNCTION: fn_00566
+template <>
+_Tree_comp_alloc<ZServerMapTraits>::~_Tree_comp_alloc() noexcept {
+  _Freeheadnode(_Get_data()._Myhead);
+}
+
+// OFFSET: 0x0040D479
+// FUNCTION: fn_00565
+template <>
+_Tree<ZServerMapTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x0040D37C
+// FUNCTION: fn_00561
+template <>
+map<string, int>::map() : _Mybase(key_compare()) {
+}
+
 // OFFSET: 0x0040DEC7
 // FUNCTION: fn_00599
 template <>
@@ -243,6 +263,22 @@ _Tree<ZServerMapTraits>::iterator _Tree<ZServerMapTraits>::erase(const_iterator 
   return iterator(_First._Ptr, addressof(this->_Get_data()));
 }
 
+typedef _Tree_val<_Tree_simple_types<pair<const int, CZServer*> > > ZServerPtrTreeVal;
+
+// OFFSET: 0x0040E261
+// FUNCTION: fn_00609
+template <>
+template <>
+pair<_Tree_iterator<ZServerPtrTreeVal>, bool> map<int, CZServer*>::_Try_emplace(const int& _Keyval) {
+  _Tree_iterator<ZServerPtrTreeVal> _Where = _Mybase::lower_bound(_Keyval);
+  if (_Where == _Mybase::end() || _DEBUG_LT_PRED(_Mybase::_Getcomp(), _Keyval, _Mybase::_Key(_Where._Ptr))) {
+    return (pair<_Tree_iterator<ZServerPtrTreeVal>, bool>(
+        _Mybase::emplace_hint(_Where, piecewise_construct, _STD forward_as_tuple(_Keyval), _STD forward_as_tuple()), true));
+  } else {
+    return (pair<_Tree_iterator<ZServerPtrTreeVal>, bool>(_Where, false));
+  }
+}
+
 struct _Mutex_count_pair {
   /* 0000 */ int _Count;
 
@@ -396,6 +432,47 @@ void CClient::Init() {
   m_time = timeGetTime();
 }
 
+// OFFSET: 0x0040D92C
+// FUNCTION: fn_00586
+void CZServer::Init(const int in_SID, CAsyncStream* in_pStream) {
+  m_PacketHandler.fn_00787(this);
+  m_ZSID = -1;
+  m_stream = in_pStream;
+  m_count = 0;
+  m_IPAddr = 0;
+  m_time = 0;
+  m_bNeedGuildInit = 1;
+  m_GuildInitTime = timeGetTime() + 1000;
+  m_bGuildInfoSent = 1;
+  m_GuildList.clear();
+  m_Maps.clear();
+
+  std::vector<int> mapIDs = CMapInfoMgr::GetObj()->GetMapIDList();
+  for (std::vector<int>::iterator iter = mapIDs.begin(); iter != mapIDs.end(); ++iter) {
+    std::pair<bool, CMapInfo> result = CMapInfoMgr::GetObj()->GetMapInfo(*iter);
+    if (!result.first)
+      continue;
+    if (result.second.ZSID != in_SID)
+      continue;
+    m_Maps.insert(std::make_pair(std::string(result.second.Name), 0));
+  }
+
+  unknown_0070 = 0;
+  m_UsedMemoryKBytes = 0;
+  unknown_0078 = 0;
+  m_InstantMapCnt = 0;
+  m_ConnectSeq = 0;
+  m_bRefuseCreateInstantMap = 1;
+
+  PACKET_ZI_CONNECT packet;
+  packet.header = HEADER_ZI_CONNECT;
+  in_pStream->m_receiveQueue.resetANDinsert(sizeof(packet), reinterpret_cast<const char*>(&packet));
+  m_HSID = CServerInfoMgr::GetObj()->GetDestinationSID(in_SID, CServerInfoMgr::TargetOneSID);
+  m_LastSendTime = timeGetTime();
+  m_Scheduler.Reset();
+  lcZSVRLivePing* task = new (std::nothrow) lcZSVRLivePing;
+  m_Scheduler.fn_00094(N3Scheduler<CZServer>::TASK(task));
+}
 
 // OFFSET: 0x0040DB56
 // FUNCTION: fn_00587
