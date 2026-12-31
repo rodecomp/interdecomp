@@ -494,6 +494,21 @@ std::string CMemorialDungeon::fn_01515() {
   return m_PartyName;
 }
 
+// OFFSET: 0x0042D3B0
+// FUNCTION: fn_01517
+void CMemorialDungeon::fn_01517(const unsigned long in_AID, const unsigned long in_GID) {
+  PLAYERCONTAINERITOR itor = m_Players.find(in_AID);
+  if (itor != m_Players.end())
+    m_Players.erase(itor);
+
+  if (m_Players.size() <= 0) {
+    const unsigned int currentTime = _time32(NULL);
+    const unsigned int destroyTime = currentTime + CMemorialDungeonConfig::GetObj()->GetNoPlayerMinute() * 60;
+    InsertTimer(destroyTime, TIMER_NO_PLAYER);
+    SendMemorialDungeonChange(m_RequestZSID, m_hPartyID, 0, destroyTime);
+  }
+}
+
 // OFFSET: 0x0042D42A
 // FUNCTION: fn_01518
 void CMemorialDungeon::fn_01518(const unsigned long in_GID, const unsigned long in_AID) {
@@ -625,6 +640,26 @@ void CMemorialDungeon::fn_01521(const unsigned int in_Msg, const unsigned int in
       NCriticalErrorLog::GetObj()->WriteFmt(
           "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 302,
           "unknown message receive(Msg:0x%08X)", in_Msg);
+      break;
+  }
+}
+
+// OFFSET: 0x0042DA30
+// FUNCTION: fn_01522
+void CMemorialDungeon::fn_01522(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+  switch (in_Msg) {
+    case N3MSGID(N3Object::CMemorialDungeon, 3):
+      m_State = STATE_DESTROY;
+      m_MessageHandler = &CMemorialDungeon::fn_01521;
+      N3MessageMgr::GetObj()->Post(GetMyID(), N3MSGID(N3Object::CMemorialDungeon, 5), 0, 0);
+      break;
+    case N3MSGID(N3Object::CMemorialDungeon, 0):
+      Sleep(0);
+      break;
+    default:
+      NCriticalErrorLog::GetObj()->WriteFmt(
+          "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 152,
+          "unknown message receive(Msg:0x%X)", in_Msg);
       break;
   }
 }
