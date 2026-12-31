@@ -26,6 +26,18 @@ public:
 // GLOBAL: gl_00232
 const char* CAsyncWorkInsertMember::m_cpWorkName = "InsertMember";
 
+// OFFSET: 0x00429BB0
+// FUNCTION: fn_01379
+CAsyncWorkInsertMember::CAsyncWorkInsertMember() : NAsyncWork(m_cpWorkName) {
+  m_characterId = 0;
+  m_accountId = 0;
+  m_groupId = 0;
+  unknown_0034 = 0;
+  unknown_0036 = 0;
+  unknown_0050 = 0;
+  SecureZeroMemory(m_characterName, sizeof(m_characterName));
+}
+
 // OFFSET: 0x00429C1C
 // FUNCTION: fn_01380
 CAsyncWorkInsertMember::~CAsyncWorkInsertMember() {

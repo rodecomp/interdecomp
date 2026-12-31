@@ -13,6 +13,8 @@ template class NRecycleObjectPool<CAsyncWorkUpdatePartyMemberInfo>;
 template class NRecycleObjectPool<CAsyncWorkUpdateMemberRole>;
 template class NRecycleObjectPool<CAsyncWorkUpdateGroupRole>;
 template class NRecycleObjectPool<CAsyncWorkSample>;
+template class NRecycleObjectPool<CAsyncWorkInsertMember>;
+template class NRecycleObjectPool<CAsyncWorkDeleteMember>;
 template class NRecycleObjectPool<CAsyncWorkDeleteGroup>;
 
 namespace std {

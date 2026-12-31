@@ -25,6 +25,13 @@ public:
 // GLOBAL: gl_00231
 const char* CAsyncWorkDeleteMember::m_cpWorkName = "DeleteMember";
 
+// OFFSET: 0x004299A5
+// FUNCTION: fn_01374
+CAsyncWorkDeleteMember::CAsyncWorkDeleteMember() : NAsyncWork(m_cpWorkName) {
+  m_characterId = 0;
+  SecureZeroMemory(m_targetName, sizeof(m_targetName));
+}
+
 // OFFSET: 0x00429A04
 // FUNCTION: fn_01375
 CAsyncWorkDeleteMember::~CAsyncWorkDeleteMember() {
