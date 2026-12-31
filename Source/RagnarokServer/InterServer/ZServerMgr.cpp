@@ -1,7 +1,10 @@
 #include "RagnarokServer/InterServer/ZServerMgr.h"
+#include <climits>
 #include <cstddef>
 
+#include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonConfig.h"
 #include "RagnarokServer/shared/CMapInfoMgr.h"
+#include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/N2SyncObject.h"
 #include "RagnarokServer/shared/NSyncObject.h"
 
@@ -135,6 +138,62 @@ void CZServerMgr::RemoveInstantMap(int zsid, const std::string mapName) {
   if (it != m_zsvrs.end()) {
     it->second->RemoveInstantMap(mapName);
   }
+}
+
+// OFFSET: 0x0040E9B0
+// FUNCTION: fn_00633
+int CZServerMgr::fn_00633(int hsid, int zsid) {
+  N2SyncObject sync(m_cs);
+
+  if (zsid != -1) {
+    std::map<int, CZServer*>::iterator it = m_zsvrs.find(zsid);
+    if (it == m_zsvrs.end()) {
+      NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zservermgr.cpp", 484,
+                                            "No ServerMap data. [ZSID : %d]", zsid);
+      return -1;
+    }
+    CZServer* server = it->second;
+    if (server->m_bRefuseCreateInstantMap != 0) {
+      NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zservermgr.cpp", 492,
+                                            "Refuse Create InstanceMap. [ZSID : %d]", zsid);
+      return -1;
+    }
+    if (hsid != server->m_HSID) {
+      NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zservermgr.cpp", 498,
+                                            "Not Same World. [Input HSID : %d] [Cur HSID : %d] [ZSID : %d]", hsid, server->m_HSID,
+                                            server->GetZSID());
+      return -1;
+    }
+    if (server->m_UsedMemoryKBytes > CMemorialDungeonConfig::GetObj()->unknown_0028 * 1024) {
+      NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zservermgr.cpp", 506,
+                                            "GetUsedMemoryKBytes : %d [ZSID : %d]", server->m_UsedMemoryKBytes, server->GetZSID());
+      return -1;
+    }
+    return it->first;
+  }
+
+  int minLoad = INT_MAX;
+  int result = -1;
+  for (std::map<int, CZServer*>::iterator it = m_zsvrs.begin(); it != m_zsvrs.end(); ++it) {
+    CZServer* server = it->second;
+    if (hsid == server->m_HSID && server->m_bRefuseCreateInstantMap == 0) {
+      int usedMemoryKBytes = server->m_UsedMemoryKBytes;
+      int maxZoneResourceMemory = CMemorialDungeonConfig::GetObj()->unknown_0028 * 1024;
+      if (usedMemoryKBytes > maxZoneResourceMemory) {
+        NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zservermgr.cpp", 533,
+                                              "GetUsedMemoryKBytes(%d) > MaxZoneResourceMemory(%d) [ZSID : %d]", usedMemoryKBytes,
+                                              maxZoneResourceMemory, server->GetZSID());
+      } else {
+        int load = usedMemoryKBytes / 2048 + static_cast<int>(server->m_Maps.size()) + server->unknown_0070 + server->unknown_0078 +
+                   server->m_InstantMapCnt;
+        if (load < minLoad) {
+          minLoad = load;
+          result = server->GetZSID();
+        }
+      }
+    }
+  }
+  return result;
 }
 
 // OFFSET: 0x0040EB7C
