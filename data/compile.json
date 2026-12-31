@@ -33,6 +33,7 @@
   "Source/RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CRequestCharacterDBWorkMessage.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CResponseCharacterDBWorkMessage.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CUpdateClanMemberADBWork.cpp": 0,
+  "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CDeleteNpcProvideExpInfo.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBManager.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBThread.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBWork.cpp": 0,
