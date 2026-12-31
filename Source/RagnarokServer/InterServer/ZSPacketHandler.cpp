@@ -1397,7 +1397,7 @@ public:
   int fn_00680(short header, int length);
 
   void fn_00685(int length);
-  void fn_00686(short header, int length);
+  void fn_00686(short header, short length);
   void fn_00688(int length);
   void fn_00690(int length);
   void fn_00691(DWORD unknown1);
@@ -1754,11 +1754,11 @@ void CZPacketHandler::fn_00685(int length) {
 
 // OFFSET: 0x00411029
 // FUNCTION: fn_00686
-void CZPacketHandler::fn_00686(short header, int length) {
+void CZPacketHandler::fn_00686(short header, short length) {
   char packet[0x100];
   memset(packet, 0, sizeof(packet));
-  m_recvQueue->GetData(static_cast<short>(length), packet);
-  memcpy(packet, &header, 2);
+  m_recvQueue->GetData(length, packet);
+  memcpy(packet, &header, sizeof(header));
   CZsvrMgr::GetObj()->fn_00622(length, packet);
 }
 
