@@ -328,7 +328,17 @@ CProcessThread* fn_01308() {
 std::pair<bool, std::string> CheckDBBoot() {
   NODBCSessionHandler characterSession(g_characterDSN);
   SQLRETURN result = characterSession.fn_01922("{ call usp_isvr_boot }");
-  if (SQL_SUCCESS == result || SQL_SUCCESS_WITH_INFO == result) {
+  if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
+    if (SQL_NO_DATA != result) {
+      NCriticalErrorLog::GetObj()->WriteFmtAlways(
+          "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 391, "%s",
+          characterSession.GetErrorString().c_str());
+      characterSession.fn_02260();
+    }
+    return std::pair<bool, std::string>(std::pair<bool, const char*>(false, "CharcterDB - usp_isvr_boot call"));
+  }
+
+  {
     NODBCSessionHandler globalSession(g_globalDSN);
     result = globalSession.fn_01922("{ call usp_isvr_boot_gl }");
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
@@ -340,16 +350,8 @@ std::pair<bool, std::string> CheckDBBoot() {
       }
       return std::pair<bool, std::string>(std::pair<bool, const char*>(false, "GlobalDB - usp_isvr_boot call"));
     }
-    return std::pair<bool, std::string>(std::pair<bool, const char*>(true, "good"));
   }
-
-  if (SQL_NO_DATA != result) {
-    NCriticalErrorLog::GetObj()->WriteFmtAlways(
-        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 391, "%s",
-        characterSession.GetErrorString().c_str());
-    characterSession.fn_02260();
-  }
-  return std::pair<bool, std::string>(std::pair<bool, const char*>(false, "CharcterDB - usp_isvr_boot call"));
+  return std::pair<bool, std::string>(std::pair<bool, const char*>(true, "good"));
 }
 
 // OFFSET: 0x00427E73
