@@ -28,6 +28,12 @@ template <>
 ResponsePair::pair(bool&& _Val1, CCharacterDBWorkPtr&& _Val2) : first(_STD move(_Val1)), second(_STD move(_Val2)) {
 }
 
+// OFFSET: 0x00405ACE
+// FUNCTION: fn_00275
+template <>
+inline ResponsePair make_pair(bool&& _Val1, CCharacterDBWorkPtr&& _Val2) {
+  return (ResponsePair(_STD forward<bool>(_Val1), _STD forward<CCharacterDBWorkPtr>(_Val2)));
+}
 
 // OFFSET: 0x00405D16
 // FUNCTION: fn_00284
