@@ -20,6 +20,42 @@ public:
 };
 
 #pragma pack(push, 1)
+struct PACKET_IZ_MEMORIALDUNGEON_2A7A {
+  /* 0000 */ short PacketType;
+  /* 0002 */ short PacketLength;
+  /* 0004 */ unsigned long PartyID;
+  /* 0008 */ char PartyName[24];
+  /* 0020 */ int ZSID;
+  /* 0024 */ unsigned long ObjectID;
+  /* 0028 */ int MemorialDungeonID;
+  /* 002C */ int unknown_002C;
+};
+
+struct PACKET_IZ_MEMORIALDUNGEON_2A7B {
+  /* 0000 */ short PacketType;
+  /* 0002 */ short PacketLength;
+  /* 0004 */ int unknown_0004;
+  /* 0008 */ int unknown_0008;
+  /* 000C */ int Code;
+};
+
+struct PACKET_IZ_MEMORIALDUNGEON_2A7C {
+  /* 0000 */ short PacketType;
+  /* 0002 */ short PacketLength;
+  /* 0004 */ int unknown_0004;
+  /* 0008 */ int unknown_0008;
+  /* 000C */ short Queue;
+};
+
+struct PACKET_IZ_MEMORIALDUNGEON_2A7D {
+  /* 0000 */ short PacketType;
+  /* 0002 */ short PacketLength;
+  /* 0004 */ int unknown_0004;
+  /* 0008 */ int unknown_0008;
+  /* 000C */ unsigned long unknown_000C;
+  /* 0010 */ unsigned long unknown_0010;
+};
+
 struct PACKET_IZ_MEMORIALDUNGEON_29D9 {
   /* 0000 */ short PacketType;
   /* 0002 */ int unknown_0002;
@@ -43,6 +79,10 @@ struct PACKET_IZ_MEMORIALDUNGEON_29D2 {
 };
 #pragma pack(pop)
 
+static_assert(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7A) == 0x30, "");
+static_assert(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7B) == 0x10, "");
+static_assert(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7C) == 0x0E, "");
+static_assert(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7D) == 0x14, "");
 static_assert(sizeof(PACKET_IZ_MEMORIALDUNGEON_29D9) == 0x0E, "");
 static_assert(sizeof(PACKET_IZ_MEMORIALDUNGEON_29D4) == 0x12, "");
 static_assert(sizeof(PACKET_IZ_MEMORIALDUNGEON_29D2) == 0x0C, "");
@@ -93,7 +133,7 @@ void SendMemorialDungeonOrder(int in_ServerType, unsigned long in_PartyID, short
 // OFFSET: 0x0042BE88
 // FUNCTION: fn_01481
 void fn_01481(const int in_ZSID, const unsigned long in_hPartyID, const int in_Code, const std::string in_Name) {
-  int length = static_cast<int>(in_Name.size()) + 0x10;
+  const int length = sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7B) + in_Name.size();
   char* buffer = static_cast<char*>(_malloca(length));
   if (buffer == NULL) {
     NCriticalErrorLog::GetObj()->WriteFmt(
@@ -102,15 +142,17 @@ void fn_01481(const int in_ZSID, const unsigned long in_hPartyID, const int in_C
     return;
   }
   NMemoryHelper helper(buffer, length);
-  char* packet = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(0x10));
-  *reinterpret_cast<short*>(packet) = 0x2A7B;
-  *reinterpret_cast<int*>(packet + 0x0C) = in_Code;
-  if (!in_Name.empty()) {
-    char* name = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(in_Name.size()));
-    memcpy_s(name, in_Name.size(), in_Name.c_str(), in_Name.size());
+  PACKET_IZ_MEMORIALDUNGEON_2A7B* packet =
+      reinterpret_cast<PACKET_IZ_MEMORIALDUNGEON_2A7B*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7B)));
+  packet->PacketType = 0x2A7B;
+  packet->Code = in_Code;
+  const int nameLength = in_Name.size();
+  if (nameLength != 0) {
+    char* name = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(nameLength));
+    memcpy_s(name, nameLength, in_Name.c_str(), nameLength);
   }
-  *reinterpret_cast<short*>(packet + 2) = static_cast<short>(helper.m_AllocatedSize);
-  g_partyMgr.fn_00512(in_ZSID, in_hPartyID, static_cast<short>(helper.m_AllocatedSize), packet);
+  packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
+  g_partyMgr.fn_00512(in_ZSID, in_hPartyID, packet->PacketLength, packet);
   _freea(buffer);
 }
 
