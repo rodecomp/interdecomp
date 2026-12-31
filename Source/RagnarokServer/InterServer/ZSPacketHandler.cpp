@@ -20,6 +20,7 @@ void list<pair<int, int> >::splice(list<pair<int, int> >::const_iterator, list<p
 }
 
 
+#include "RagnarokServer/InterServer/CClanMgr.h"
 #include "RagnarokServer/InterServer/CCommandBroadcaster.h"
 #include "RagnarokServer/InterServer/CEntryQueueMgr.h"
 #include "RagnarokServer/InterServer/CNpcProvideExpInfoMgr.h"
@@ -1154,9 +1155,30 @@ public:
   void fn_00634(int zsid, short length, const char* data);
 };
 
+class CZClient;
+
+template <class T> class N3SchedulerTask {
+public:
+  /* 0004 */ int m_ID;
+  /* 0008 */ unsigned long m_Time;
+
+  // INLINED
+  N3SchedulerTask(const int in_ID, const unsigned long in_Time) : m_ID(in_ID), m_Time(in_Time) {
+  }
+  // FOLDED: fn_00076
+  virtual bool Execute(T* in_pObject) {
+    return true;
+  }
+  // INLINED
+  virtual ~N3SchedulerTask() {
+  }
+};
+
 class CZSScheduler {
 public:
-  void fn_00094(const std::shared_ptr<void>& unknown1);
+  typedef std::shared_ptr<N3SchedulerTask<CZClient>> TASK;
+
+  void fn_00094(const TASK& in_Task);
 };
 
 class CZClient {
@@ -1170,7 +1192,6 @@ public:
   void fn_00592(std::string unknown1);
   int fn_00583();
   void fn_00579(std::string unknown1);
-  void fn_00785();
   void fn_00595(unsigned long unknown1, unsigned char unknown2, std::string unknown3);
   // INLINED
   int GetHSID() const {
@@ -1219,7 +1240,7 @@ public:
   void fn_01612(int unknown1, unsigned long unknown2, unsigned long unknown3, std::string unknown4, std::string unknown5, unsigned long unknown6,
                 std::string unknown7);
   bool fn_01602(unsigned long unknown1);
-  void fn_01604(int zsid, unsigned long* unknown1);
+  void fn_01604(const int in_ZSID, const unsigned int& in_Time);
   void fn_01606(unsigned long unknown1, unsigned long unknown2, unsigned long unknown3, std::string unknown4);
   void fn_01608(int unknown1, unsigned long unknown2, unsigned long unknown3, unsigned long unknown4, std::string unknown5);
 };
@@ -1342,7 +1363,7 @@ public:
   static CInstantMapMgr* GetObj() {
     return m_cpSelf;
   }
-  void fn_01770(int zsid, unsigned long* unknown1);
+  void SendInstantMapList(const int in_ZSID, const unsigned int& in_CreateIndex);
 };
 
 class CMemorialDungeonFileLog {
@@ -1378,17 +1399,20 @@ CZSAsyncMgr3098* g_zsAsyncMgr3098;
 // GLOBAL: gl_00185
 int g_broadcastLog;
 
-class CZSConnectStep {
+namespace {
+class lcConnectStep : public N3SchedulerTask<CZClient> {
 public:
-  /* 0004 */ int m_id;
-  /* 0008 */ unsigned long m_time;
   /* 000C */ char unknown_000C[4];
   /* 0010 */ int m_unknown0010;
   /* 0014 */ int m_unknown0014;
-  CZSConnectStep(int id, unsigned long time);
-  virtual ~CZSConnectStep();
-  virtual bool Execute(CZClient* client);
+
+  // INLINED
+  lcConnectStep() : N3SchedulerTask<CZClient>(CIsvrSchedulerIdentity::GetObj()->Get(), timeGetTime()), m_unknown0010(1), m_unknown0014(0) {
+  }
 };
+
+static_assert(sizeof(lcConnectStep) == 0x18, "");
+}
 
 class CZPacketHandler : public CPacketHandler {
 public:
@@ -3148,21 +3172,17 @@ void CZPacketHandler::fn_00723(int length) {
 // FUNCTION: fn_00727
 void CZPacketHandler::fn_00727(int length) {
   struct PACKET_ZS_SEND_00727 {
-    short header;
-  } sendPacket = {0x2A3C};
+    /* 0000 */ short header;
+  } sendPacket;
+  sendPacket.header = 0x2A3C;
   m_client->fn_00585(sizeof(sendPacket), (char*)&sendPacket);
-  NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%d) auth... complete", m_client->m_zsid);
-  CInstantMapMgr::GetObj()->fn_01770(m_client->m_zsid, &m_client->m_connectSeq);
-  CMemorialDungeonMgr::GetObj()->fn_01604(m_client->m_zsid, &m_client->m_connectSeq);
-  m_client->fn_00785();
-  g_zsMgr2ecc->fn_01230(m_client->m_zsid);
-  CZSConnectStep* step = new (std::nothrow) CZSConnectStep(CIsvrSchedulerIdentity::GetObj()->Get(), timeGetTime());
-  if (step != NULL) {
-    step->m_unknown0010 = 1;
-    step->m_unknown0014 = 0;
-  }
-  std::shared_ptr<void> task(step);
-  m_client->m_scheduler.fn_00094(task);
+  NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%d) auth... complete", m_client->fn_00583());
+  CInstantMapMgr::GetObj()->SendInstantMapList(m_client->fn_00583(), m_client->m_connectSeq);
+  CMemorialDungeonMgr::GetObj()->fn_01604(m_client->fn_00583(), m_client->m_connectSeq);
+  fn_00785(m_client);
+  CClanMgr::GetObj()->fn_01230(m_client->fn_00583());
+  lcConnectStep* step = new (std::nothrow) lcConnectStep;
+  m_client->m_scheduler.fn_00094(CZSScheduler::TASK(step));
 }
 
 // OFFSET: 0x00412A8E

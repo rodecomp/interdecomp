@@ -41,7 +41,7 @@ public:
   void Destroy();
   void DisconnectZSvr(const int in_ZSID);
   bool Exist(const unsigned long in_MemorialDungeonID);
-  void fn_01604(const int in_ZSID, unsigned long* in_pTime);
+  void fn_01604(const int in_ZSID, const unsigned int& in_Time);
   void NotifyQueue();
   void fn_01606(const unsigned long in_hPartyID, const unsigned long in_AID, const unsigned long in_GID, const std::string in_MapName);
   void fn_01607(const unsigned long in_AID, const unsigned long in_GID, const std::string in_Name);

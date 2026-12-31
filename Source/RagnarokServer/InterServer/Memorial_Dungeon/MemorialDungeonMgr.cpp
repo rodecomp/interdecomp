@@ -685,11 +685,11 @@ std::string CMemorialDungeon::GetName() {
 
 // OFFSET: 0x0042FBC6
 // FUNCTION: fn_01604
-void CMemorialDungeonMgr::fn_01604(const int in_ZSID, unsigned long* in_pTime) {
+void CMemorialDungeonMgr::fn_01604(const int in_ZSID, const unsigned int& in_Time) {
   N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.begin();
   while (m_Dungeons.end() != itor) {
     CMemorialDungeon* dungeon = *itor;
-    if (dungeon->m_State != CMemorialDungeon::STATE_DESTROYED && dungeon->m_DestroyTime != 0 && *in_pTime > dungeon->m_DestroyTime) {
+    if (dungeon->m_State != CMemorialDungeon::STATE_DESTROYED && dungeon->m_DestroyTime != 0 && in_Time > dungeon->m_DestroyTime) {
       fn_01488(dungeon->GetRequestZSID(), in_ZSID, dungeon->GetMyID(), dungeon->fn_01280(), dungeon->GetPartyID(), dungeon->fn_01515(),
                dungeon->m_ZSID, dungeon->m_MemorialDungeonID, 0);
     }
