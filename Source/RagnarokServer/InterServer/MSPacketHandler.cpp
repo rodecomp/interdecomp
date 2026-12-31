@@ -276,6 +276,7 @@ public:
   void fn_00888(const PACKET_MI_REQ_EDIT_EXP* packet);
   virtual int OnProcess();
   void SendControlFail(int errorCode, bool addError);
+  void fn_00891(CMClient* client);
 };
 
 static_assert(sizeof(CMCPacketHandler) == 0x10, "");
@@ -403,3 +404,10 @@ void CMCPacketHandler::SendControlFail(int errorCode, bool addError) {
   }
 }
 
+
+// OFFSET: 0x00417EF6
+// FUNCTION: fn_00891
+void CMCPacketHandler::fn_00891(CMClient* client) {
+  this->m_oldHeader = 0;
+  this->m_client = client;
+}
