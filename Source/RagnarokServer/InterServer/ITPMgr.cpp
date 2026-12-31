@@ -1,5 +1,35 @@
 #include "RagnarokServer/InterServer/ITPMgr.h"
 
+namespace std {
+typedef _Tree_node<pair<const int, string>, void*> ITPNameNode;
+typedef _Tmap_traits<int, string, less<int>, allocator<pair<const int, string> >, 0> ITPNameTraits;
+typedef _Tree_val<_Tree_simple_types<pair<const int, string> > > ITPNameTreeVal;
+typedef _Tree_node<pair<const int, vector<int> >, void*> ITPListNode;
+typedef _Tmap_traits<int, vector<int>, less<int>, allocator<pair<const int, vector<int> > >, 0> ITPListTraits;
+typedef _Tree_val<_Tree_simple_types<pair<const int, vector<int> > > > ITPListTreeVal;
+
+// OFFSET: 0x0042B8DA
+// FUNCTION: fn_01459
+template <>
+_Tree_comp_alloc<ITPListTraits>::~_Tree_comp_alloc() noexcept {
+  _Freeheadnode(_Get_data()._Myhead);
+}
+
+// OFFSET: 0x0042B828
+// FUNCTION: fn_01457
+template <>
+_Tree<ITPNameTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x0042B881
+// FUNCTION: fn_01458
+template <>
+_Tree<ITPListTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+}
+
 // GLOBAL: gl_00209
 CITPMgr g_itpMgr;
 
@@ -22,13 +52,6 @@ CITPMgr::~CITPMgr() {
 }
 
 namespace std {
-typedef _Tree_node<pair<const int, string>, void*> ITPNameNode;
-typedef _Tmap_traits<int, string, less<int>, allocator<pair<const int, string> >, 0> ITPNameTraits;
-typedef _Tree_val<_Tree_simple_types<pair<const int, string> > > ITPNameTreeVal;
-typedef _Tree_node<pair<const int, vector<int> >, void*> ITPListNode;
-typedef _Tmap_traits<int, vector<int>, less<int>, allocator<pair<const int, vector<int> > >, 0> ITPListTraits;
-typedef _Tree_val<_Tree_simple_types<pair<const int, vector<int> > > > ITPListTreeVal;
-
 // OFFSET: 0x0042BCD2
 // FUNCTION: fn_01471
 template <>
