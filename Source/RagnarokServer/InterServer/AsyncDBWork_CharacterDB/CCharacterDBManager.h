@@ -25,7 +25,8 @@ public:
   virtual bool operator()(T* owner) {
     return true;
   }
-  // INLINED
+  // OFFSET: 0x00401DDC
+  // FUNCTION: fn_00066
   virtual ~N3SchedulerTask() {
   }
 
