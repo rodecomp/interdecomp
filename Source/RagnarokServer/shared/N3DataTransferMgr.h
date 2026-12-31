@@ -27,6 +27,10 @@ public:
     // FUNCTION: fn_02140
     virtual ~lcData() {
     }
+
+    // OFFSET: 0x0043C9BB
+    // FUNCTION: fn_02141
+    lcData& operator=(const lcData& in_Other) = default;
   };
 
 private:
