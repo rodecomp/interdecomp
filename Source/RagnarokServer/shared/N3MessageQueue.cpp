@@ -58,6 +58,13 @@ void N3MessageQueueDeque::_Tidy() {
   this->_Mapsize() = 0;
   this->_Map() = _Mapptr();
 }
+
+// OFFSET: 0x00438113
+// FUNCTION: fn_01931
+template <>
+N3MessageQueueDeque::~deque() noexcept {
+  _Tidy();
+}
 }
 
 
