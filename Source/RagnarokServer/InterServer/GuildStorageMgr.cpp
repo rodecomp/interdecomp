@@ -218,36 +218,42 @@ void CGuildStorageMgr::fn_00384(unsigned long GDID, unsigned long AID, unsigned 
     return;
 
   int zsid = g_userMgr.SearchZoneServerID(GID, AID);
-  PACKET_IZ_ACK_GUILDSTORAGE_CHECK packet;
+  PACKET_IZ_ACK_GUILDSTORAGE_CHECK packet = {};
   packet.header = HEADER_IZ_ACK_GUILDSTORAGE_CHECK;
   packet.result = 0;
-  packet.GID = 0;
   packet.AID = AID;
 
   CIGuildInfo* guild = CIGuildMgr::GetObj()->fn_00508(GDID);
   if (guild == NULL) {
     packet.result = 1;
-  } else {
-    std::pair<bool, unsigned long> permission = g_guildInfoDB.GetGuildStorePermission(GDID);
-    if (!permission.first) {
-      packet.result = 1;
-    } else if (permission.second != 0 && GID != permission.second) {
-      GUILD_MEMBER_INFO member;
-      memset(&member, 0, sizeof(member));
-      guild->GetMemberInfo(permission.second, &member);
-      if (member.AID != 0) {
-        if (g_userMgr.SearchUser(member.AID, member.GID) == NULL) {
-          g_guildInfoDB.UpdateGuildStorePermission(GDID, 0, 0);
-          packet.GID = 0;
-        } else {
-          packet.GID = permission.second;
-        }
-      }
-    } else {
-      if (GID == permission.second)
+    CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
+    return;
+  }
+
+  std::pair<bool, unsigned long> permission = g_guildInfoDB.GetGuildStorePermission(GDID);
+  if (!permission.first) {
+    packet.result = 1;
+    CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
+    return;
+  }
+
+  if (permission.second != 0 && GID != permission.second) {
+    GUILD_MEMBER_INFO member;
+    memset(&member, 0, sizeof(member));
+    guild->GetMemberInfo(permission.second, &member);
+    if (member.AID != 0) {
+      if (g_userMgr.SearchUser(member.AID, member.GID) == NULL) {
         g_guildInfoDB.UpdateGuildStorePermission(GDID, 0, 0);
-      packet.GID = 0;
+        packet.GID = 0;
+      } else {
+        packet.GID = permission.second;
+      }
     }
+  } else if (GID == permission.second) {
+    g_guildInfoDB.UpdateGuildStorePermission(GDID, 0, 0);
+    packet.GID = 0;
+  } else {
+    packet.GID = 0;
   }
   CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
@@ -278,9 +284,12 @@ void CGuildStorageMgr::fn_00386(unsigned long GDID, unsigned long GID, int zsid,
   std::pair<bool, unsigned long> permission = g_guildInfoDB.GetGuildStorePermission(GDID);
   if (!permission.first) {
     packet.result = 0;
-  } else if (GID == permission.second) {
-    g_guildInfoDB.UpdateGuildStorePermission(GDID, 0, 0);
+    CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
+    return;
   }
+
+  if (GID == permission.second)
+    g_guildInfoDB.UpdateGuildStorePermission(GDID, 0, 0);
   CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
 
