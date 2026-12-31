@@ -70,6 +70,10 @@ public:
   bool isOK() const {
     return m_bOK;
   }
+  // INLINED
+  int GetLocalPort() const {
+    return m_LocalServerInfo.m_Port;
+  }
   int GetDestinationSID(const int in_SID, const int in_Target);
   unsigned long GetLocalIPAddr(const int in_Type);
   unsigned long GetServerIPAddr(const int in_SID);

@@ -694,14 +694,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
   unsigned long ipAddr = CServerInfoMgr::GetObj()->GetServerPrivateIPAddr(CServerInfoMgr::GetObj()->m_LocalServerInfo.m_SID);
   if (ipAddr == 0)
     g_usePrivateIP = 0;
-  int port;
+  unsigned short port;
   if (g_usePrivateIP != 0) {
     port = CServerInfoMgr::GetObj()->GetServerPrivatePort(CServerInfoMgr::GetObj()->m_LocalServerInfo.m_SID);
   } else {
     ipAddr = CServerInfoMgr::GetObj()->GetLocalIPAddr(0);
-    port = CServerInfoMgr::GetObj()->m_LocalServerInfo.m_Port;
+    port = CServerInfoMgr::GetObj()->GetLocalPort();
   }
-  const unsigned short acceptPort = static_cast<unsigned short>(port);
 
   MSG msg;
   memset(&msg, 0, sizeof(msg));
@@ -748,7 +747,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     return 0;
   }
   CZsvrAcceptHandler::GetObj()->Init(g_usePrivateIP != 0, 40);
-  if (!CZsvrAcceptThread::CreateInstance(ipAddr, acceptPort)) {
+  if (!CZsvrAcceptThread::CreateInstance(ipAddr, port)) {
     MessageBoxA(NULL, "Create Instance Error", "CZsvrAcceptThread", MB_OK);
     return 0;
   }
