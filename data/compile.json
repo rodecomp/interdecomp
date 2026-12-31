@@ -46,6 +46,7 @@
   "Source/RagnarokServer/InterServer/AsyncWork/CAsyncWorkSample.cpp": 0,
   "Source/RagnarokServer/InterServer/CClanMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/CCommandBroadcaster.cpp": 0,
+  "Source/RagnarokServer/InterServer/CEntryQueueMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/CFullDumpAnalysisHelper.cpp": 0,
   "Source/RagnarokServer/InterServer/CInterServerConfigMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/CIsvrSchedulerIdentity.cpp": 0,
