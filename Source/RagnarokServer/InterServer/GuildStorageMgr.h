@@ -17,7 +17,7 @@ public:
     MESSAGE_CHECK_PERMISSION = 0x730004,
   };
 
-private:
+public:
   struct lcMessage {
     /* 0000 */ unsigned int m_Message;
     /* 0004 */ unsigned int m_Param1;
@@ -32,6 +32,7 @@ private:
     }
   };
 
+private:
   typedef std::tuple<bool, const unsigned int, const unsigned int, const unsigned int, const unsigned int, const unsigned int> lcResult;
 
   static CGuildStorageMgr* m_cpSelf;
