@@ -1758,11 +1758,11 @@ void CIGuildInfo::fn_00992(char type, int zsid, int AID, int GID, int GDID, int 
   packet.PacketType = 0x295D;
   packet.Type = type;
   packet.GDID = GDID;
-  packet.Right = 0;
-  packet.AID = AID;
   packet.GID = GID;
+  packet.AID = AID;
 
   if (GDID != 0) {
+    packet.Right = 0;
     packet.EmblemVersion = emblemVersion;
     const char* guildName = m_guildName;
     if (guildName != NULL) {
@@ -1785,6 +1785,7 @@ void CIGuildInfo::fn_00992(char type, int zsid, int AID, int GID, int GDID, int 
       packet.IsMaster = false;
     }
   } else {
+    packet.Right = 0;
     packet.EmblemVersion = 0;
     packet.IsMaster = false;
     packet.GuildName[0] = '\0';
