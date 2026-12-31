@@ -3,6 +3,7 @@
 #include <list>
 #include <map>
 #include <string>
+#include <tuple>
 
 struct MakerRankInfo {
   /* 0000 */ int charId;
@@ -28,6 +29,7 @@ public:
   /* 0000 */ std::list<MakerRankInfo> m_Infos;
 
   void Update(const MakerRankInfo& in_Info);
+  std::tuple<bool, MakerRankInfo, MakerRankInfo> UpdateTopRanker(const MakerRankInfo& in_Info);
 };
 
 static_assert(sizeof(MakerRankList) == 0x8, "");
@@ -62,6 +64,7 @@ public:
   }
   void fn_01715(const MakerRankInfo& in_Info);
   void fn_01716(const int in_Type, const MakerRankInfo& in_Info);
+  void Update(const int in_Type, const MakerRankInfo& in_Info);
   void SendRankList(const int in_Type);
   void SendAllRankLists();
 };
