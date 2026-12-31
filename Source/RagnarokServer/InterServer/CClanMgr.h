@@ -32,6 +32,7 @@ public:
   void AddClanMember(int clanID, int AID, int GID);
   void DeleteClanMember(int AID, int clanID, int GID);
   void UpdateClanMember(int clanID, int AID, int GID, int type);
+  void fn_01230(int zoneServerID);
   void SendClanMessage(unsigned long clanID, int GID, const char* message, int length);
 
 private:

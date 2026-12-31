@@ -28,6 +28,22 @@ struct PACKET_IZ_CLAN_MESSAGE {
 
 static_assert(sizeof(PACKET_IZ_CLAN_MESSAGE) == 0x8, "");
 
+struct PACKET_IZ_CLAN_INFO_LIST {
+  /* 0000 */ short m_PacketType;
+  /* 0002 */ short m_PacketLength;
+  /* 0004 */ unsigned short m_Count;
+};
+
+static_assert(sizeof(PACKET_IZ_CLAN_INFO_LIST) == 0x6, "");
+
+struct ClanInfo {
+  /* 0000 */ unsigned long m_ClanID;
+  /* 0004 */ unsigned short m_OnlineCount;
+  /* 0006 */ unsigned short m_MemberCount;
+};
+
+static_assert(sizeof(ClanInfo) == 0x8, "");
+
 
 namespace std {
 typedef pair<const unsigned long, list<pair<int, int> > > ClanMembersPair;
@@ -37,6 +53,28 @@ typedef _Tmap_traits<unsigned long, list<pair<int, int> >, less<unsigned long>, 
 typedef _List_node<pair<int, int>, void*> ClanMemberNode;
 typedef _Tree_val<_Tree_simple_types<ClanMembersPair> > ClanMembersTreeVal;
 
+template <>
+vector<ClanInfo>::size_type vector<ClanInfo>::_Calculate_growth(const size_type _Newsize) const;
+template <>
+void vector<ClanInfo>::_Change_array(const pointer _Newvec, const size_type _Newsize, const size_type _Newcapacity);
+template <>
+void vector<ClanInfo>::_Tidy();
+template <>
+allocator<ClanInfo>::pointer allocator<ClanInfo>::allocate(const size_type _Count);
+template <>
+void list<pair<int, int> >::_Incsize(size_type _Count);
+template <>
+list<pair<int, int> >::iterator list<pair<int, int> >::erase(const_iterator _Where);
+template <>
+void _Tree<ClanMembersTraits>::_Destroy_if_node(ClanMembersNode* _Newnode);
+template <>
+void _Tree<ClanMembersTraits>::_Erase(ClanMembersNode* _Rootnode);
+template <>
+void _Tree<ClanMembersTraits>::clear() noexcept;
+template <>
+_Tree<ClanMembersTraits>::iterator _Tree<ClanMembersTraits>::erase(const_iterator _First, const_iterator _Last);
+template <>
+_Tree<ClanMembersTraits>::iterator _Tree<ClanMembersTraits>::erase(const_iterator _Where);
 template <>
 map<unsigned long, list<pair<int, int> > >::map();
 template <>
@@ -315,6 +353,138 @@ vector<pair<int, int> >::~vector() noexcept {
   _Tidy();
 }
 
+// OFFSET: 0x004244FC
+// FUNCTION: fn_01232
+template <>
+vector<ClanInfo>::size_type vector<ClanInfo>::_Calculate_growth(const size_type _Newsize) const {
+  const size_type _Oldcapacity = capacity();
+  if (_Oldcapacity > max_size() - _Oldcapacity / 2) {
+    return (_Newsize);
+  }
+  const size_type _Geometric = _Oldcapacity + _Oldcapacity / 2;
+  if (_Geometric < _Newsize) {
+    return (_Newsize);
+  }
+  return (_Geometric);
+}
+
+// OFFSET: 0x00424525
+// FUNCTION: fn_01233
+template <>
+void vector<ClanInfo>::_Change_array(const pointer _Newvec, const size_type _Newsize, const size_type _Newcapacity) {
+  this->_Orphan_all();
+  if (this->_Myfirst() != pointer()) {
+    _Destroy(this->_Myfirst(), this->_Mylast());
+    this->_Getal().deallocate(this->_Myfirst(), capacity());
+  }
+  this->_Myfirst() = _Newvec;
+  this->_Mylast() = _Newvec + _Newsize;
+  this->_Myend() = _Newvec + _Newcapacity;
+}
+
+// OFFSET: 0x0042455E
+// FUNCTION: fn_01234
+template <>
+void _Tree<ClanMembersTraits>::_Destroy_if_node(ClanMembersNode* _Newnode) {
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Newnode->_Myval));
+  ClanMembersNode::_Freenode0(_Al, _Newnode);
+}
+
+// OFFSET: 0x0042457E
+// FUNCTION: fn_01235
+template <>
+void _Tree<ClanMembersTraits>::_Erase(ClanMembersNode* _Rootnode) {
+  for (ClanMembersNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, addressof(_Rootnode->_Myval));
+    ClanMembersNode::_Freenode0(_Al, _Rootnode);
+  }
+}
+
+// OFFSET: 0x004245C0
+// FUNCTION: fn_01236
+template <>
+void list<pair<int, int> >::_Incsize(size_type _Count) {
+  if (max_size() - this->_Mysize() - 1 < _Count) {
+    _Xlength_error("list<T> too long");
+  }
+  this->_Mysize() += _Count;
+}
+
+// OFFSET: 0x004245EB
+// FUNCTION: fn_01237
+template <>
+void vector<ClanInfo>::_Tidy() {
+  this->_Orphan_all();
+  if (this->_Myfirst() != pointer()) {
+    _Destroy(this->_Myfirst(), this->_Mylast());
+    this->_Getal().deallocate(this->_Myfirst(), capacity());
+    this->_Myfirst() = pointer();
+    this->_Mylast() = pointer();
+    this->_Myend() = pointer();
+  }
+}
+
+// OFFSET: 0x00424611
+// FUNCTION: fn_01238
+template <>
+allocator<ClanInfo>::pointer allocator<ClanInfo>::allocate(const size_type _Count) {
+  return (static_cast<pointer>(_Allocate<_New_alignof<value_type>>(_Get_size_of_n<sizeof(value_type)>(_Count))));
+}
+
+// OFFSET: 0x00424632
+// FUNCTION: fn_01239
+template <>
+void _Tree<ClanMembersTraits>::clear() noexcept {
+  ClanMembersTreeVal& _My_data = this->_Get_data();
+  ClanMembersNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
+
+// OFFSET: 0x0042469B
+// FUNCTION: fn_01241
+template <>
+_Tree<ClanMembersTraits>::iterator _Tree<ClanMembersTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return iterator(_First._Ptr, addressof(this->_Get_data()));
+}
+
+// OFFSET: 0x004246E8
+// FUNCTION: fn_01242
+template <>
+_Tree<ClanMembersTraits>::iterator _Tree<ClanMembersTraits>::erase(const_iterator _Where) {
+  ClanMembersTreeVal& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  ClanMembersNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Erasednode->_Myval));
+  ClanMembersNode::_Freenode0(_Al, _Erasednode);
+  return iterator(_Successor._Ptr, addressof(_My_data));
+}
+
+// OFFSET: 0x0042472A
+// FUNCTION: fn_01243
+template <>
+list<pair<int, int> >::iterator list<pair<int, int> >::erase(const_iterator _Where) {
+  _Nodeptr _Pnode = this->_Unlinknode(_Where++);
+  this->_Freenode(_Pnode);
+  return (this->_Make_iter(_Where));
+}
+
 template void vector<pair<int, int> >::push_back(const pair<int, int>&);
 template vector<pair<int, int> >::~vector();
 
@@ -477,3 +647,30 @@ unsigned short CClanMgr::InsertOnlineMember(unsigned long clanID, int AID, int G
   return 0;
 }
 
+// OFFSET: 0x004243C4
+// FUNCTION: fn_01230
+void CClanMgr::fn_01230(int zoneServerID) {
+  std::vector<ClanInfo> clans;
+  for (std::map<unsigned long, std::list<std::pair<int, int>>>::iterator clan = m_ClanMembers.begin(); clan != m_ClanMembers.end(); ++clan) {
+    ClanInfo info = {0};
+    info.m_ClanID = clan->first;
+    std::map<unsigned long, std::list<std::pair<int, int>>>::iterator onlineClan = m_OnlineClanMembers.find(info.m_ClanID);
+    if (m_OnlineClanMembers.end() != onlineClan) {
+      info.m_OnlineCount = onlineClan->second.size();
+    } else {
+      info.m_OnlineCount = 0;
+    }
+    info.m_MemberCount = clan->second.size();
+    clans.push_back(info);
+  }
+
+  if (clans.size() != 0) {
+    PACKET_IZ_CLAN_INFO_LIST packet;
+    packet.m_PacketType = 0x2AA5;
+    packet.m_Count = clans.size();
+    int length = packet.m_Count * sizeof(ClanInfo);
+    packet.m_PacketLength = sizeof(packet) + length;
+    CZsvrMgr::GetObj()->Send(zoneServerID, sizeof(packet), reinterpret_cast<const char*>(&packet));
+    CZsvrMgr::GetObj()->Send(zoneServerID, length, reinterpret_cast<const char*>(clans.data()));
+  }
+}
