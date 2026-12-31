@@ -20,10 +20,12 @@ void list<pair<int, int> >::splice(list<pair<int, int> >::const_iterator, list<p
 }
 
 
+#include "RagnarokServer/InterServer/AsyncWork/CAsyncWorkMgr.h"
 #include "RagnarokServer/InterServer/CClanMgr.h"
 #include "RagnarokServer/InterServer/CCommandBroadcaster.h"
 #include "RagnarokServer/InterServer/CEntryQueueMgr.h"
 #include "RagnarokServer/InterServer/CNpcProvideExpInfoMgr.h"
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkUpdatePartyMemberInfo.h"
 #include "RagnarokServer/InterServer/PartyMgr.h"
 #include "RagnarokServer/InterServer/Ranking/CRankingMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
@@ -869,6 +871,12 @@ struct PACKET_ZS_SEND_00721 {
   /* 0026 */ char characterName[24];
 };
 
+struct PACKET_ZS_00731 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned short length;
+  /* 0004 */ char text[1];
+};
+
 struct PACKET_ZS_00741 {
   /* 0000 */ short header;
   /* 0002 */ int unknown_0002;
@@ -1376,26 +1384,6 @@ public:
   void fn_02615(const char* path, int line, int unknown1, unsigned long unknown2, const char* format, ...);
 };
 
-class CAsyncWorkUpdatePartyMemberInfo {
-public:
-  void Set(unsigned long groupId, unsigned long characterId, short value002C, short value002E);
-};
-
-class CZSAsyncWorkPool {
-public:
-  std::shared_ptr<CAsyncWorkUpdatePartyMemberInfo> fn_02244(std::string name);
-};
-
-class CZSAsyncMgr3098 {
-public:
-  /* 0000 */ char unknown_0000[0x24];
-  /* 0024 */ CZSAsyncWorkPool m_pool;
-  void fn_02254(std::shared_ptr<CAsyncWorkUpdatePartyMemberInfo> work);
-};
-
-// GLOBAL: gl_00186
-CZSAsyncMgr3098* g_zsAsyncMgr3098;
-
 // GLOBAL: gl_00185
 int g_broadcastLog;
 
@@ -1509,7 +1497,7 @@ public:
   void fn_00722(int length);
   void fn_00723(int length);
   void fn_00727(int length);
-  void fn_00731(char* packet);
+  void fn_00731(const PACKET_ZS_00731* packet);
   void fn_00741(const PACKET_ZS_00741* packet);
   void fn_00746(char* packet);
   void fn_00750(const PACKET_ZS_00750* packet);
@@ -3187,21 +3175,23 @@ void CZPacketHandler::fn_00727(int length) {
 
 // OFFSET: 0x00412A8E
 // FUNCTION: fn_00731
-void CZPacketHandler::fn_00731(char* packet) {
-  unsigned short length = *(unsigned short*)(packet + 2);
-  char* sendBuffer = (char*)_malloca(length);
-  if (sendBuffer != NULL) {
-    *(short*)sendBuffer = 0x291F;
-    *(unsigned short*)(sendBuffer + 2) = length;
-    memcpy_s(sendBuffer + 4, length - 4, packet + 4, length - 4);
-    CZsvrMgr::GetObj()->fn_00622(length, sendBuffer);
-    _freea(sendBuffer);
+void CZPacketHandler::fn_00731(const PACKET_ZS_00731* packet) {
+  unsigned short length = packet->length;
+  const char* text = packet->text;
+  int textLength = length - 4;
+  PACKET_ZS_00731* sendPacket = static_cast<PACKET_ZS_00731*>(_malloca(length));
+  if (sendPacket != NULL) {
+    sendPacket->header = 0x291F;
+    sendPacket->length = length;
+    memcpy_s(sendPacket->text, length - 4, text, textLength);
+    CZsvrMgr::GetObj()->fn_00622(sendPacket->length, sendPacket);
+    _freea(sendPacket);
   }
   if (g_broadcastLog == 1) {
     FILE* file = fopen("BroadCastLog.log", "a");
     if (file != NULL) {
-      std::string text(packet + 4, length - 4);
-      fprintf(file, " BroadCastLog = %s \n", text.c_str());
+      std::string broadcastText(text, textLength);
+      fprintf(file, " BroadCastLog = %s \n", broadcastText.c_str());
       fclose(file);
     }
   }
@@ -3210,14 +3200,14 @@ void CZPacketHandler::fn_00731(char* packet) {
 // OFFSET: 0x00412EFC
 // FUNCTION: fn_00741
 void CZPacketHandler::fn_00741(const PACKET_ZS_00741* packet) {
-  int zsid = g_zsMgr2ec8->fn_01178(std::string(packet->name));
+  int zsid = CEntryQueueMgr::GetObj()->SearchZoneServerID(std::string(packet->name));
   if (zsid == -1) {
     PACKET_ZS_SEND_00741_FAIL sendPacket = {};
     sendPacket.header = 0x2A53;
     sendPacket.unknown_0002 = packet->unknown_0006;
     sendPacket.result = 3;
     strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
-    m_client->fn_00585(sizeof(sendPacket), (char*)&sendPacket);
+    m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
   } else {
     PACKET_ZS_SEND_00741 sendPacket = {};
     sendPacket.header = 0x2A51;
@@ -3227,7 +3217,7 @@ void CZPacketHandler::fn_00741(const PACKET_ZS_00741* packet) {
     strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
     sendPacket.unknown_0032 = packet->unknown_0032;
     sendPacket.unknown_0036 = packet->unknown_0036;
-    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), (char*)&sendPacket);
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
   }
 }
 
@@ -3275,17 +3265,19 @@ void CZPacketHandler::fn_00750(const PACKET_ZS_00750* packet) {
   CUserData* user = g_userMgr.SearchUser(packet->AID, packet->GID);
   if (user != NULL) {
     user->m_job = packet->job;
-    if (packet->job == 0xFA1)
+    if (4001 == user->m_job) {
       user->m_level = 1;
+    }
     CParty* party = g_partyMgr.SearchParty(user->m_groupID);
     if (party != NULL) {
       CHARINFO_IN_GROUP* member = party->SearchMember(user->m_AID);
       if (member != NULL) {
-        member->m_job = packet->job;
-        std::shared_ptr<CAsyncWorkUpdatePartyMemberInfo> work = g_zsAsyncMgr3098->m_pool.fn_02244("UpdatePartyMemberInfo");
-        if (work) {
+        member->m_job = user->m_job;
+        NAsyncWorkPtr workPtr(CAsyncWorkMgr::GetObj()->GetRecycleObjectPoolMgr(), CAsyncWorkUpdatePartyMemberInfo::m_cpWorkName);
+        CAsyncWorkUpdatePartyMemberInfo* work = static_cast<CAsyncWorkUpdatePartyMemberInfo*>(workPtr.Get());
+        if (work != NULL) {
           work->Set(user->m_groupID, user->m_GID, user->m_level, user->m_job);
-          g_zsAsyncMgr3098->fn_02254(work);
+          CAsyncWorkMgr::GetObj()->Request(workPtr);
         }
       }
     }
@@ -3295,7 +3287,7 @@ void CZPacketHandler::fn_00750(const PACKET_ZS_00750* packet) {
 // OFFSET: 0x0041358D
 // FUNCTION: fn_00752
 void CZPacketHandler::fn_00752(const PACKET_ZS_00752* packet) {
-  int zsid = g_zsMgr2ec8->fn_01178(std::string(packet->mapName));
+  int zsid = CEntryQueueMgr::GetObj()->SearchZoneServerID(std::string(packet->mapName));
   if (zsid == -1) {
     PACKET_ZS_SEND_00752_FAIL sendPacket = {};
     sendPacket.header = 0x2A5D;
@@ -3303,7 +3295,7 @@ void CZPacketHandler::fn_00752(const PACKET_ZS_00752* packet) {
     sendPacket.result = 3;
     strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
     strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
-    m_client->fn_00585(sizeof(sendPacket), (char*)&sendPacket);
+    m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
   } else {
     PACKET_ZS_SEND_00752 sendPacket = {};
     sendPacket.header = 0x2A5B;
@@ -3314,14 +3306,14 @@ void CZPacketHandler::fn_00752(const PACKET_ZS_00752* packet) {
     strncpy_s(sendPacket.unknown_003A, sizeof(sendPacket.unknown_003A), packet->unknown_003A, _TRUNCATE);
     sendPacket.unknown_004A = packet->unknown_004A;
     sendPacket.unknown_004E = packet->unknown_004E;
-    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), (char*)&sendPacket);
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
   }
 }
 
 // OFFSET: 0x004136B9
 // FUNCTION: fn_00753
 void CZPacketHandler::fn_00753(const PACKET_ZS_00753* packet) {
-  int zsid = g_zsMgr2ec8->fn_01178(std::string(packet->mapName));
+  int zsid = CEntryQueueMgr::GetObj()->SearchZoneServerID(std::string(packet->mapName));
   if (zsid == -1) {
     PACKET_ZS_SEND_00752_FAIL sendPacket = {};
     sendPacket.header = 0x2A61;
@@ -3329,7 +3321,7 @@ void CZPacketHandler::fn_00753(const PACKET_ZS_00753* packet) {
     sendPacket.result = 3;
     strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
     strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
-    m_client->fn_00585(sizeof(sendPacket), (char*)&sendPacket);
+    m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
   } else {
     PACKET_ZS_SEND_00753 sendPacket = {};
     sendPacket.header = 0x2A5F;
@@ -3337,7 +3329,7 @@ void CZPacketHandler::fn_00753(const PACKET_ZS_00753* packet) {
     sendPacket.unknown_0006 = packet->unknown_0006;
     strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
     strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
-    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), (char*)&sendPacket);
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
   }
 }
 
