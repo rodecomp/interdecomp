@@ -1,0 +1,273 @@
+#include "RagnarokServer/shared/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionMgr.h"
+
+#include <stdio.h>
+#include <string.h>
+#include <algorithm>
+#include <new>
+
+#include "RagnarokServer/shared/N3MessageMgr.h"
+#include "RagnarokServer/shared/N3SyncObject.h"
+#include "RagnarokServer/shared/N3Thread.h"
+#include "RagnarokServer/shared/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionObject.h"
+
+class NODBCSessionThread : public N3Object, public N3Thread, public N3Inter {
+private:
+  /* 0038 */ bool m_bOK;
+  /* 003C */ N3MessageQueue m_MessageQueue;
+
+public:
+  NODBCSessionThread();
+  virtual ~NODBCSessionThread();
+
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+  bool fn_03272();
+  void fn_03273();
+  virtual void PostThreadQuitMessage();
+  virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
+
+private:
+  virtual unsigned int ThreadFunction();
+};
+
+static_assert(sizeof(NODBCSessionThread) == 0x74, "");
+
+// GLOBAL: gl_00147
+NODBCSessionMgr* NODBCSessionMgr::m_cpSelf = NULL;
+
+// OFFSET: 0x0045410B
+// FUNCTION: fn_02703
+NODBCSessionMgr::NODBCSessionMgr() : m_cpThread(NULL) {
+  m_bOK = false;
+  ::InitializeCriticalSection(&m_CS);
+  N3MessageMgr::GetObj()->Insert(GetMyID(), this);
+  if (this->Init(10))
+    m_bOK = true;
+}
+
+// OFFSET: 0x0045421E
+// FUNCTION: fn_02705
+NODBCSessionMgr::lcSession::lcSession(std::string in_Name, std::string in_ConnectStr, unsigned int in_SessionCnt)
+    : m_Name(in_Name), m_ConnectStr(in_ConnectStr), m_SessionCnt(in_SessionCnt) {
+}
+
+// OFFSET: 0x00454466
+// FUNCTION: fn_02712
+NODBCSessionMgr::~NODBCSessionMgr() {
+  this->Destroy();
+  N3MessageMgr::GetObj()->Remove(GetMyID(), this);
+  ::DeleteCriticalSection(&m_CS);
+}
+
+// OFFSET: 0x00454508
+// FUNCTION: fn_02713
+NODBCSessionMgr::lcSession::~lcSession() {
+}
+
+// OFFSET: 0x004545D3
+// FUNCTION: fn_02717
+bool NODBCSessionMgr::Init(int in_ThreadCnt) {
+  m_cpThread = new (std::nothrow) NODBCSessionThread();
+  if (m_cpThread == NULL)
+    return false;
+  if (!m_cpThread->isOK()) {
+    delete m_cpThread;
+    m_cpThread = NULL;
+    return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x00454638
+// FUNCTION: fn_02718
+bool NODBCSessionMgr::CreateInstance() {
+  if (m_cpSelf != NULL)
+    return false;
+  m_cpSelf = new (std::nothrow) NODBCSessionMgr();
+  if (m_cpSelf == NULL)
+    return false;
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x004546A5
+// FUNCTION: fn_02719
+void NODBCSessionMgr::Destroy() {
+  if (m_cpThread != NULL)
+    m_cpThread->fn_03273();
+
+  for (SESSIONMAPITOR itor = m_SessionMap.begin(); itor != m_SessionMap.end(); ++itor) {
+    lcSession& session = itor->second;
+    for (std::vector<NODBCSessionObject*>::iterator object = session.m_SessionList.begin(); object != session.m_SessionList.end(); ++object)
+      (*object)->Disconnect();
+  }
+
+  for (SESSIONMAPITOR itor = m_SessionMap.begin(); itor != m_SessionMap.end(); ++itor) {
+    lcSession& session = itor->second;
+    for (std::vector<NODBCSessionObject*>::iterator object = session.m_SessionList.begin(); object != session.m_SessionList.end(); ++object)
+      delete *object;
+  }
+
+  if (m_cpThread != NULL) {
+    delete m_cpThread;
+    m_cpThread = NULL;
+  }
+}
+
+// OFFSET: 0x00454720
+// FUNCTION: fn_02720
+void NODBCSessionMgr::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
+
+// OFFSET: 0x00454738
+// FUNCTION: fn_02721
+void NODBCSessionMgr::ProcessMessage() {
+  std::tr1::tuple<bool, const unsigned int, const unsigned int, const unsigned int> message = m_MessageQueue.Get();
+  if (std::tr1::get<0>(message) != true)
+    return;
+  if (std::tr1::get<1>(message) != MSG_CONNECT_COMPLETE)
+    return;
+
+  NODBCSessionObject* cpSessionObject = reinterpret_cast<NODBCSessionObject*>(std::tr1::get<2>(message));
+  if (cpSessionObject == NULL)
+    return;
+
+  SESSIONMAPITOR itor = m_SessionMap.find(cpSessionObject->GetName());
+  if (itor == m_SessionMap.end())
+    return;
+
+  lcSession& session = itor->second;
+  std::vector<NODBCSessionObject*>::iterator object = std::find(session.m_DisconnectList.begin(), session.m_DisconnectList.end(), cpSessionObject);
+  if (object == session.m_DisconnectList.end())
+    return;
+
+  if (cpSessionObject->isConnect()) {
+    session.m_ReadyQueue.push_back(cpSessionObject);
+    session.m_DisconnectList.erase(object);
+  } else {
+    N3MessageMgr::GetObj()->Post(m_cpThread->GetMyID(), MSG_REQUEST_CONNECT, reinterpret_cast<unsigned int>(cpSessionObject), 0);
+  }
+}
+
+// OFFSET: 0x0045480B
+// FUNCTION: fn_02722
+NODBCSessionObject* NODBCSessionMgr::GetSession(std::string in_Name) {
+  N3SyncObject sync(m_CS);
+
+  SESSIONMAPITOR itor = m_SessionMap.find(in_Name);
+  if (itor == m_SessionMap.end())
+    return NULL;
+
+  lcSession& session = itor->second;
+  if (!session.m_ReadyQueue.empty()) {
+    NODBCSessionObject* cpSessionObject = session.m_ReadyQueue.front();
+    session.m_ReadyQueue.pop_front();
+    return cpSessionObject;
+  }
+
+  this->ProcessMessage();
+
+  if (session.m_DisconnectList.empty()) {
+    NODBCSessionObject* cpSessionObject = new (std::nothrow) NODBCSessionObject(session.m_Name, session.m_ConnectStr);
+    if (cpSessionObject == NULL)
+      return NULL;
+    if (!cpSessionObject->isOK()) {
+      delete cpSessionObject;
+      return NULL;
+    }
+    session.m_SessionList.push_back(cpSessionObject);
+    session.m_DisconnectList.push_back(cpSessionObject);
+    N3MessageMgr::GetObj()->Post(m_cpThread->GetMyID(), MSG_REQUEST_CONNECT, reinterpret_cast<unsigned int>(cpSessionObject), 0);
+  }
+  return NULL;
+}
+
+// OFFSET: 0x00454967
+// FUNCTION: fn_02723
+void NODBCSessionMgr::ReturnSession(NODBCSessionObject* in_cpSessionObject) {
+  N3SyncObject sync(m_CS);
+  if (in_cpSessionObject == NULL)
+    return;
+
+  SESSIONMAPITOR itor = m_SessionMap.find(in_cpSessionObject->GetName());
+  if (itor == m_SessionMap.end())
+    return;
+
+  lcSession& session = itor->second;
+  if (std::find(session.m_SessionList.begin(), session.m_SessionList.end(), in_cpSessionObject) == session.m_SessionList.end())
+    return;
+
+  if (in_cpSessionObject->isConnect()) {
+    session.m_ReadyQueue.push_back(in_cpSessionObject);
+  } else {
+    session.m_DisconnectList.push_back(in_cpSessionObject);
+    N3MessageMgr::GetObj()->Post(m_cpThread->GetMyID(), MSG_REQUEST_CONNECT, reinterpret_cast<unsigned int>(in_cpSessionObject), 0);
+  }
+}
+
+// OFFSET: 0x00454A2A
+// FUNCTION: fn_02724
+void NODBCSessionMgr::Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+  m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
+}
+
+// OFFSET: 0x00454A36
+// FUNCTION: fn_02725
+std::pair<bool, std::string> NODBCSessionMgr::InsertSession(std::string in_Name, std::string in_ConnectStr, unsigned int in_SessionCnt) {
+  N3SyncObject sync(m_CS);
+
+  std::pair<SESSIONMAPITOR, bool> ret = m_SessionMap.insert(std::make_pair(in_Name, lcSession(in_Name, in_ConnectStr, in_SessionCnt)));
+  if (!ret.second)
+    return std::make_pair(false, "m_SessionMap.insert()");
+
+  lcSession& session = ret.first->second;
+  for (unsigned int i = 1; i <= session.m_SessionCnt; ++i) {
+    char text[1024];
+    memset(text, 0, sizeof(text));
+    _snprintf_s(text, sizeof(text), _TRUNCATE, "-%02d;", i);
+
+    NODBCSessionObject* cpSessionObject = new (std::nothrow) NODBCSessionObject(session.m_Name, session.m_ConnectStr + std::string(text));
+    if (cpSessionObject == NULL)
+      return std::make_pair(false, "new( nothrow ) NODBCSessionObject()");
+    if (!cpSessionObject->isOK()) {
+      delete cpSessionObject;
+      return std::make_pair(false, "cpSessionObject->isOK()");
+    }
+    session.m_SessionList.push_back(cpSessionObject);
+  }
+
+  for (std::vector<NODBCSessionObject*>::iterator itor = session.m_SessionList.begin(); itor != session.m_SessionList.end(); ++itor) {
+    NODBCSessionObject* cpSessionObject = *itor;
+    if (!cpSessionObject->Connect())
+      return std::make_pair(false, fn_02418("cpSessionObject->Connect()\n%s", fn_02419(in_ConnectStr).c_str()));
+    session.m_ReadyQueue.push_back(cpSessionObject);
+  }
+
+  return std::make_pair(true, "good");
+}
+
+// OFFSET: 0x00454DBF
+// FUNCTION: fn_02726
+bool NODBCSessionMgr::Begin() {
+  N3SyncObject sync(m_CS);
+  if (!m_cpThread->fn_03272())
+    return false;
+  return true;
+}
+
+// OFFSET: 0x00454E01
+// FUNCTION: fn_02727
+void NODBCSessionMgr::End() {
+  N3SyncObject sync(m_CS);
+  m_cpThread->fn_03273();
+}

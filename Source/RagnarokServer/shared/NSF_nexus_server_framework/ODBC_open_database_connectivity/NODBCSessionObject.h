@@ -21,6 +21,14 @@ public:
   void Disconnect();
   bool isConnect() const;
   bool isOK() const;
+  // FOLDED: fn_00205
+  std::string GetName() const {
+    return m_Name;
+  }
+  // INLINED
+  SQLHDBC GetDBC() const {
+    return m_hDbc;
+  }
 
 private:
   bool Init();
