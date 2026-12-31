@@ -874,8 +874,9 @@ void CClanMgr::fn_01225(int GID) {
     for (std::list<std::pair<int, int>>::iterator member = members.begin(); member != members.end(); ++member) {
       if (GID == member->second) {
         CCharacterDBWorkPtr work = CCharacterDBManager::GetObj()->AllocWork("CUpdateClanMemberADBWork");
+        const auto clanID = clan->first;
         if (work.Get() != NULL) {
-          static_cast<CUpdateClanMemberADBWork*>(work.Get())->Set(member->first, GID, clan->first, 0);
+          static_cast<CUpdateClanMemberADBWork*>(work.Get())->Set(member->first, GID, clanID, 0);
           CCharacterDBManager::GetObj()->fn_00818(work);
         }
         return;
