@@ -1865,6 +1865,17 @@ void CZPacketHandler::fn_00715(int length) {
 }
 
 
+// OFFSET: 0x0041212E
+// FUNCTION: fn_00718
+void CZPacketHandler::fn_00718(int length) {
+  PACKET_ZS_00718 packet = {};
+  m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+  PACKET_ZS_SEND_00718 sendPacket;
+  memset(&sendPacket, 0, sizeof(sendPacket));
+  memcpy(sendPacket.unknown_0002, packet.unknown_0006, 16);
+  sendPacket.header = 0x2AFE;
+  CMsvrMgr::GetObj()->fn_00872(packet.unknown_0002, sizeof(sendPacket), &sendPacket);
+}
 
 
 
