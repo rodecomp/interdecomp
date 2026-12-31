@@ -246,7 +246,7 @@ public:
   /* 0004 */ CPacketQueue* m_recvQueue;
 
   virtual int OnProcess() = 0;
-  virtual int OnRecvHook(int length, char* data) = 0;
+  virtual int OnRecvHook(int length, char* data);
   virtual void OnRecvOverflow(int length) = 0;
   virtual void OnRecv(int length) = 0;
   virtual void OnClose();
@@ -342,6 +342,12 @@ int CMCPacketHandler::DispatchPacket(short header, int length) {
     return 0;
   }
   return -1;
+}
+
+// OFFSET: 0x00437ECA
+// FUNCTION: fn_01916
+int CPacketHandler::OnRecvHook(int length, char* data) {
+  return 0;
 }
 
 // OFFSET: 0x00417375
