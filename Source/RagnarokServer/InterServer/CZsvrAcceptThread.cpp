@@ -16,8 +16,9 @@
 
 const char* fn_02420(const NIPAddr& in_IPAddr);
 
+
 class CZsvrAcceptThread : public N3Thread, public N3Inter, public N3Object {
-private:
+public:
   class lCSession {
   public:
     /* 0004 */ SOCKET m_Socket;
@@ -26,9 +27,10 @@ private:
     /* 0010 */ bool m_bAuth;
     /* 0014 */ int m_ZSID;
     /* 0018 */ int m_ErrorCnt;
-    /* 001C */ std::vector<char> m_RecvBuffer;
+    /* 001C */ std::vector<unsigned char> m_RecvBuffer;
 
     lCSession(const SOCKET in_Socket, const unsigned long in_IPAddr);
+    lCSession(const lCSession& in_Session);
     virtual ~lCSession();
   };
 
@@ -68,10 +70,37 @@ public:
 // GLOBAL: gl_00045
 CZsvrAcceptThread* CZsvrAcceptThread::m_cpSelf = NULL;
 
+// OFFSET: 0x0040BF09
+// FUNCTION: fn_00525
+CZsvrAcceptThread::CZsvrAcceptThread(const unsigned long in_IPAddr, const short in_Port)
+    : N3Thread("CZsvrAcceptThread"), m_ListenSocket(INVALID_SOCKET), m_IPAddr(in_IPAddr), m_Port(in_Port) {
+  m_bOK = false;
+  if (CreateListenSocket())
+    m_bOK = true;
+}
+
+// OFFSET: 0x0040C185
+// FUNCTION: fn_00532
+CZsvrAcceptThread::~CZsvrAcceptThread() {
+  CloseListenSocket();
+}
+
 // OFFSET: 0x0040C019
 // FUNCTION: fn_00527
 CZsvrAcceptThread::lCSession::lCSession(const SOCKET in_Socket, const unsigned long in_IPAddr)
     : m_Socket(in_Socket), m_AcceptTime(timeGetTime()), m_IPAddr(in_IPAddr), m_bAuth(false), m_ZSID(0), m_ErrorCnt(0) {
+}
+
+// OFFSET: 0x0040BFC1
+// FUNCTION: fn_00526
+CZsvrAcceptThread::lCSession::lCSession(const lCSession& in_Session)
+    : m_Socket(in_Session.m_Socket),
+      m_AcceptTime(in_Session.m_AcceptTime),
+      m_IPAddr(in_Session.m_IPAddr),
+      m_bAuth(in_Session.m_bAuth),
+      m_ZSID(in_Session.m_ZSID),
+      m_ErrorCnt(in_Session.m_ErrorCnt),
+      m_RecvBuffer(in_Session.m_RecvBuffer) {
 }
 
 // OFFSET: 0x0040C223
@@ -163,4 +192,65 @@ void CZsvrAcceptThread::PostThreadQuitMessage() {
 bool CZsvrAcceptThread::Begin() {
   NOutputTextMgr::GetObj()->InsertFmt("ZSVR wait %s(%d)", fn_02420(NIPAddr(m_IPAddr)), m_Port);
   return N3Thread::Begin();
+}
+
+
+
+namespace std {
+// OFFSET: 0x0040BC20
+// FUNCTION: fn_00518
+template <>
+template <>
+typename _Tree<_Tmap_traits<SOCKET, CZsvrAcceptThread::lCSession, less<SOCKET>, allocator<pair<const SOCKET, CZsvrAcceptThread::lCSession>>, false>>::_Nodeptr _Tree<_Tmap_traits<SOCKET, CZsvrAcceptThread::lCSession, less<SOCKET>, allocator<pair<const SOCKET, CZsvrAcceptThread::lCSession>>, false>>::_Buynode<const pair<const SOCKET, CZsvrAcceptThread::lCSession>&>(const pair<const SOCKET, CZsvrAcceptThread::lCSession>& _Val) {
+  _Nodeptr _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), _STD addressof(_Pnode->_Myval), _Val);
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+// OFFSET: 0x0040BD92
+// FUNCTION: fn_00521
+template <>
+template <>
+typename _Tree<_Tmap_traits<SOCKET, CZsvrAcceptThread::lCSession, less<SOCKET>, allocator<pair<const SOCKET, CZsvrAcceptThread::lCSession>>, false>>::_Pairib _Tree<_Tmap_traits<SOCKET, CZsvrAcceptThread::lCSession, less<SOCKET>, allocator<pair<const SOCKET, CZsvrAcceptThread::lCSession>>, false>>::_Insert_nohint<const pair<const SOCKET, CZsvrAcceptThread::lCSession>&, _Not_a_node_tag>(bool _Leftish, const pair<const SOCKET, CZsvrAcceptThread::lCSession>& _Val, _Not_a_node_tag _Newnode) {
+  auto& _My_data = this->_Get_data();
+  _TRY_BEGIN
+  _Nodeptr _Wherenode = _My_data._Myhead;
+  _Nodeptr _Trynode = _Wherenode->_Parent;
+  bool _Addleft = true;
+  while (!_Trynode->_Isnil) {
+    _Wherenode = _Trynode;
+    if (_Leftish) {
+      _Addleft = !_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Trynode), this->_Kfn(_Val));
+    } else {
+      _Addleft = _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Trynode));
+    }
+    _Trynode = _Addleft ? _Trynode->_Left : _Trynode->_Right;
+  }
+  {
+    iterator _Where = iterator(_Wherenode, _STD addressof(_My_data));
+    if (!_Addleft) {
+    } else if (_Where == begin()) {
+      return (_Pairib(_Insert_at(true, _Wherenode, _Val, _Newnode), true));
+    } else {
+      --_Where;
+    }
+    if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Ptr), this->_Kfn(_Val))) {
+      return (_Pairib(_Insert_at(_Addleft, _Wherenode, _Val, _Newnode), true));
+    } else {
+      _Destroy_if_node(_Newnode);
+      return (_Pairib(_Where, false));
+    }
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Newnode);
+  _RERAISE;
+  _CATCH_END
+}
+
 }
