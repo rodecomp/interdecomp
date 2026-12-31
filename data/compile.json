@@ -86,6 +86,7 @@
   "Source/RagnarokServer/shared/NIPAddr.cpp": 0,
   "Source/RagnarokServer/shared/NODBCSessionHandler.cpp": 0,
   "Source/RagnarokServer/shared/NOutputTextMgr.cpp": 0,
+  "Source/RagnarokServer/shared/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionObject.cpp": 0,
   "Source/RagnarokServer/shared/NSyncObject.cpp": 0,
   "Source/RagnarokServer/shared/TimeValue.cpp": 0,
   "Source/RagnarokServer/shared/shared.cpp": 0,
