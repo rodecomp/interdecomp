@@ -7,6 +7,7 @@
 #include "RagnarokServer/InterServer/FriendDB.h"
 #include "RagnarokServer/InterServer/PartyDB.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
+#include "RagnarokServer/shared/NODBCSessionHandler.h"
 
 namespace std {
 typedef _Tset_traits<int, less<int>, allocator<int>, false> FriendGIDTraits;
@@ -99,24 +100,6 @@ _Tree<FriendGIDTraits>::_Pairib _Tree<FriendGIDTraits>::_Insert_nohint<int, _Not
 }
 }
 
-class NODBCSessionHandler {
-public:
-  /* 0004 */ bool m_ready;
-  /* 0008 */ void* m_session;
-  /* 000C */ SQLHSTMT m_statement;
-
-  NODBCSessionHandler(std::string databaseName);
-  virtual ~NODBCSessionHandler();
-
-  SQLRETURN fn_01920(SQLUSMALLINT column, SQLSMALLINT targetType, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
-  SQLRETURN fn_01921(SQLUSMALLINT parameter, SQLSMALLINT inputOutputType, SQLSMALLINT valueType, SQLSMALLINT parameterType, SQLULEN columnSize,
-                     SQLSMALLINT decimalDigits, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
-  SQLRETURN fn_01922(std::string query);
-  SQLRETURN fn_01923();
-  void fn_02263(const char* file, int line, const char* message);
-  void fn_02260();
-};
-
 struct FriendRecord {
   /* 0000 */ unsigned long AID;
   /* 0004 */ unsigned long GID;
@@ -148,15 +131,15 @@ bool CFriendDB::InsertFriend(unsigned long GID, unsigned long friendGID, unsigne
   SQLLEN lengthGID = 0;
   SQLLEN lengthFriendGID = 0;
   SQLLEN lengthFriendAID = 0;
-  session.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramGID, 0, &lengthGID);
-  session.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramFriendGID, 0, &lengthFriendGID);
-  session.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramFriendAID, 0, &lengthFriendAID);
+  session.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramGID, 0, &lengthGID);
+  session.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramFriendGID, 0, &lengthFriendGID);
+  session.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramFriendAID, 0, &lengthFriendAID);
 
-  SQLRETURN result = session.fn_01922("{ call usp_InsertFriend_Rebuild( ?, ?, ? ) }");
+  SQLRETURN result = session.ExecDirect("{ call usp_InsertFriend_Rebuild( ?, ?, ? ) }");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 469, NULL);
-      session.fn_02260();
+      session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 469, NULL);
+      session.Disconnect();
     }
     return false;
   }
@@ -172,26 +155,26 @@ int CFriendDB::DeleteFriend(unsigned long GID, unsigned long friendGID) {
   unsigned long paramFriendGID = friendGID;
   SQLLEN lengthGID = 0;
   SQLLEN lengthFriendGID = 0;
-  session.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramGID, 0, &lengthGID);
-  session.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramFriendGID, 0, &lengthFriendGID);
+  session.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramGID, 0, &lengthGID);
+  session.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramFriendGID, 0, &lengthFriendGID);
 
-  SQLRETURN result = session.fn_01922("{ call usp_DeleteFriend_Rebuild( ?, ? ) }");
+  SQLRETURN result = session.ExecDirect("{ call usp_DeleteFriend_Rebuild( ?, ? ) }");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 492, NULL);
-      session.fn_02260();
+      session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 492, NULL);
+      session.Disconnect();
     }
     return -1;
   }
 
   int deleted = 0;
   SQLLEN lengthDeleted = 0;
-  session.fn_01920(1, SQL_C_LONG, &deleted, 0, &lengthDeleted);
-  result = session.fn_01923();
+  session.BindCol(1, SQL_C_LONG, &deleted, 0, &lengthDeleted);
+  result = session.Fetch();
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 506, NULL);
-      session.fn_02260();
+      session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 506, NULL);
+      session.Disconnect();
       return -1;
     }
     return 0;
@@ -205,12 +188,12 @@ void CFriendDB::DeleteFriends(unsigned long GID) {
   NODBCSessionHandler session(g_characterDSN);
 
   SQLLEN lengthGID = 0;
-  session.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &GID, 0, &lengthGID);
+  session.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &GID, 0, &lengthGID);
 
-  SQLRETURN result = session.fn_01922("{call DeleteFriends(?)}");
+  SQLRETURN result = session.ExecDirect("{call DeleteFriends(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-    session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 382, NULL);
-    session.fn_02260();
+    session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 382, NULL);
+    session.Disconnect();
   }
 }
 
@@ -225,13 +208,13 @@ int CFriendDB::GetFriends(unsigned long GID, FriendInfo* friends) {
 
   unsigned long paramGID = GID;
   SQLLEN lengthGID = 0;
-  session.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramGID, 0, &lengthGID);
+  session.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramGID, 0, &lengthGID);
 
-  SQLRETURN result = session.fn_01922("{call GetFriends(?)}");
+  SQLRETURN result = session.ExecDirect("{call GetFriends(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 266, NULL);
-      session.fn_02260();
+      session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 266, NULL);
+      session.Disconnect();
     }
     return -1;
   }
@@ -239,14 +222,14 @@ int CFriendDB::GetFriends(unsigned long GID, FriendInfo* friends) {
   SQLLEN lengthFriends = SQL_NTS;
   friends->AID = 0;
   friends->GID = 0;
-  session.fn_01920(1, SQL_C_BINARY, friends, sizeof(FriendInfo) * MAX_FRIENDS_LIST, &lengthFriends);
-  result = session.fn_01923();
+  session.BindCol(1, SQL_C_BINARY, friends, sizeof(FriendInfo) * MAX_FRIENDS_LIST, &lengthFriends);
+  result = session.Fetch();
   if (SQL_NO_DATA == result) {
     return 0;
   }
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-    session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 283, NULL);
-    session.fn_02260();
+    session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 283, NULL);
+    session.Disconnect();
     return -1;
   }
   if (lengthFriends == SQL_NULL_DATA) {
@@ -266,13 +249,13 @@ int CFriendDB::GetFriendsRebuild(unsigned long GID, FriendInfo* friends) {
 
   unsigned long paramGID = GID;
   SQLLEN lengthGID = 0;
-  session.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramGID, 0, &lengthGID);
+  session.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramGID, 0, &lengthGID);
 
-  SQLRETURN result = session.fn_01922("{ call usp_GetFriends_Rebuild( ? ) }");
+  SQLRETURN result = session.ExecDirect("{ call usp_GetFriends_Rebuild( ? ) }");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 416, NULL);
-      session.fn_02260();
+      session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 416, NULL);
+      session.Disconnect();
     }
     return -1;
   }
@@ -281,9 +264,9 @@ int CFriendDB::GetFriendsRebuild(unsigned long GID, FriendInfo* friends) {
   FriendInfo info = {};
   SQLLEN lengthFriendGID = 0;
   SQLLEN lengthFriendAID = 0;
-  session.fn_01920(1, SQL_C_SLONG, &info.GID, 0, &lengthFriendGID);
-  session.fn_01920(2, SQL_C_SLONG, &info.AID, 0, &lengthFriendAID);
-  result = session.fn_01923();
+  session.BindCol(1, SQL_C_SLONG, &info.GID, 0, &lengthFriendGID);
+  session.BindCol(2, SQL_C_SLONG, &info.AID, 0, &lengthFriendAID);
+  result = session.Fetch();
   if (SQL_NO_DATA == result) {
     return this->MigrateFriends(GID, friends);
   }
@@ -300,11 +283,11 @@ int CFriendDB::GetFriendsRebuild(unsigned long GID, FriendInfo* friends) {
       ++friends;
       break;
     default:
-      session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 445, NULL);
-      session.fn_02260();
+      session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 445, NULL);
+      session.Disconnect();
       return -1;
     }
-    result = session.fn_01923();
+    result = session.Fetch();
   } while (result != SQL_NO_DATA);
   return count;
 }
@@ -320,13 +303,13 @@ int CFriendDB::MigrateFriends(unsigned long GID, FriendInfo* friends) {
 
   unsigned long paramGID = GID;
   SQLLEN lengthGID = 0;
-  session.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramGID, 0, &lengthGID);
+  session.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &paramGID, 0, &lengthGID);
 
-  SQLRETURN result = session.fn_01922("{ call GetFriends( ? ) }");
+  SQLRETURN result = session.ExecDirect("{ call GetFriends( ? ) }");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 528, NULL);
-      session.fn_02260();
+      session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 528, NULL);
+      session.Disconnect();
     }
     return -1;
   }
@@ -335,8 +318,8 @@ int CFriendDB::MigrateFriends(unsigned long GID, FriendInfo* friends) {
   FriendRecord records[MAX_FRIENDS_LIST];
   SecureZeroMemory(records, sizeof(records));
   SQLLEN lengthRecords = SQL_NTS;
-  session.fn_01920(1, SQL_C_BINARY, records, sizeof(records), &lengthRecords);
-  result = session.fn_01923();
+  session.BindCol(1, SQL_C_BINARY, records, sizeof(records), &lengthRecords);
+  result = session.Fetch();
   switch (result) {
   case SQL_ERROR:
   case SQL_NO_DATA:
@@ -358,8 +341,8 @@ int CFriendDB::MigrateFriends(unsigned long GID, FriendInfo* friends) {
     this->DeleteFriends(GID);
   } break;
   default:
-    session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 572, NULL);
-    session.fn_02260();
+    session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 572, NULL);
+    session.Disconnect();
     return -1;
   }
   return count;
@@ -385,18 +368,18 @@ void CFriendDB::SaveFriend(unsigned long GID, const FriendInfo* friends, int cou
   SQLLEN lengthGID = 0;
   SQLLEN lengthFriends = count * sizeof(FriendInfo);
   memcpy(buffer, friends, count * sizeof(FriendInfo));
-  session.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &GID, 0, &lengthGID);
-  session.fn_01921(2, SQL_PARAM_INPUT, SQL_C_BINARY, SQL_VARBINARY, count * sizeof(FriendInfo), 0, buffer, 0, &lengthFriends);
+  session.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &GID, 0, &lengthGID);
+  session.BindParameter(2, SQL_PARAM_INPUT, SQL_C_BINARY, SQL_VARBINARY, count * sizeof(FriendInfo), 0, buffer, 0, &lengthFriends);
 
-  SQLRETURN result = session.fn_01922("{call UpdateFriends(?, ?)}");
+  SQLRETURN result = session.ExecDirect("{call UpdateFriends(?, ?)}");
   if (SQL_NO_DATA == result) {
-    result = session.fn_01922("{call InsertFriends(?, ?)}");
+    result = session.ExecDirect("{call InsertFriends(?, ?)}");
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-      session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 58, NULL);
-      session.fn_02260();
+      session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 58, NULL);
+      session.Disconnect();
     }
   } else if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-    session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 66, NULL);
-    session.fn_02260();
+    session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\frienddb.cpp", 66, NULL);
+    session.Disconnect();
   }
 }
