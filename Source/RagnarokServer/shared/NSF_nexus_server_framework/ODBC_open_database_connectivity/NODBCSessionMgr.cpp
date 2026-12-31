@@ -10,6 +10,43 @@
 #include "RagnarokServer/shared/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionObject.h"
 #include "RagnarokServer/shared/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionThread.h"
 
+
+namespace std {
+typedef pair<const string, NODBCSessionMgr::lcSession> _SessionPair;
+typedef _List_simple_types<_SessionPair> _SessionListTypes;
+typedef _List_val<_SessionListTypes> _SessionListVal;
+typedef _List_alloc<_List_base_types<_SessionPair, allocator<_SessionPair>>> _SessionListAlloc;
+typedef _List_buy<_SessionPair, allocator<_SessionPair>> _SessionListBuy;
+typedef list<_SessionPair, allocator<_SessionPair>> _SessionList;
+// OFFSET: 0x00453DC3
+// FUNCTION: fn_02693
+template <>
+template <>
+_SessionListBuy::_Nodeptr _SessionListBuy::_Buynode<const _SessionPair&>(_Nodeptr _Next, _Nodeptr _Prev, const _SessionPair& _Val) {
+  _Nodeptr _Pnode = this->_Buynode0(_Next, _Prev);
+  _Alnode& _Al = this->_Getal();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Myval), _Val);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+// OFFSET: 0x00453F6C
+// FUNCTION: fn_02696
+template <>
+template <>
+void _SessionList::_Insert<const _SessionPair&>(_Unchecked_const_iterator _Where, const _SessionPair& _Val) {
+  const _Nodeptr _Rightnode = _Where._Ptr;
+  const _Nodeptr _Leftnode = _Rightnode->_Prev;
+  const _Nodeptr _Newnode = this->_Buynode(_Rightnode, _Leftnode, _Val);
+  _Incsize(1);
+  _Rightnode->_Prev = _Newnode;
+  _Leftnode->_Next = _Newnode;
+}
+}
+
 // GLOBAL: gl_00147
 NODBCSessionMgr* NODBCSessionMgr::m_cpSelf = NULL;
 

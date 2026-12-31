@@ -20,7 +20,7 @@ public:
     MSG_CONNECT_COMPLETE = N3MSGID(113, 0),
   };
 
-private:
+public:
   class lcSession {
   public:
     /* 0004 */ std::string m_Name;
@@ -35,6 +35,8 @@ private:
   };
 
   static_assert(sizeof(lcSession) == 0x64, "");
+
+private:
 
   typedef stdext::hash_map<std::string, lcSession> SESSIONMAP;
   typedef SESSIONMAP::iterator SESSIONMAPITOR;

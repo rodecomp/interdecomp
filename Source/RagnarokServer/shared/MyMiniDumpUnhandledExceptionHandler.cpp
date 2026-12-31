@@ -68,6 +68,26 @@ inline const char* GetSystemTimeFmtStr(const SYSTEMTIME& in_Time) {
 }
 
 namespace std {
+// OFFSET: 0x00453987
+// FUNCTION: fn_02678
+template <>
+allocator<string>::pointer allocator<string>::allocate(const size_type _Count) {
+  return (static_cast<pointer>(_Allocate<_New_alignof<value_type>>(_Get_size_of_n<sizeof(value_type)>(_Count))));
+}
+// OFFSET: 0x0045383D
+// FUNCTION: fn_02673
+template <>
+vector<string>::size_type vector<string>::_Calculate_growth(const size_type _Newsize) const {
+  const size_type _Oldcapacity = capacity();
+  if (_Oldcapacity > max_size() - _Oldcapacity / 2) {
+    return (_Newsize);
+  }
+  const size_type _Geometric = _Oldcapacity + _Oldcapacity / 2;
+  if (_Geometric < _Newsize) {
+    return (_Newsize);
+  }
+  return (_Geometric);
+}
 // OFFSET: 0x00452635
 // FUNCTION: fn_02653
 template <>
