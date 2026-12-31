@@ -1,73 +1,14 @@
-#include <windows.h>
-#include <timeapi.h>
-#include <memory>
+#include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CCharacterDBManager.h"
+
 #include <new>
-#include <set>
+
 #include "RagnarokServer/InterServer/CIsvrSchedulerIdentity.h"
-#include "RagnarokServer/shared/N3Inter.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
-#include "RagnarokServer/shared/N3Object.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/NOutputTextMgr.h"
 
-template <class T> class N3SchedulerTask {
-public:
-  /* 0004 */ const unsigned long m_Identity;
-  /* 0008 */ unsigned long m_Time;
-
-  // OFFSET: 0x0040208B
-  // FUNCTION: fn_00076
-  virtual bool operator()(T* owner) {
-    return true;
-  }
-  // INLINED
-  virtual ~N3SchedulerTask() {
-  }
-
-  // INLINED
-  N3SchedulerTask(unsigned long identity, unsigned long time) : m_Identity(identity), m_Time(time) {
-  }
-
-  // INLINED
-  unsigned long GetExecuteTime() const {
-    return m_Time;
-  }
-};
-
-template <class T> class N3Scheduler {
-public:
-  typedef std::shared_ptr<N3SchedulerTask<T>> TaskPtr;
-
-  struct TaskPriority {
-    // INLINED
-    bool operator()(const TaskPtr& left, const TaskPtr& right) const {
-      return left->GetExecuteTime() < right->GetExecuteTime();
-    }
-  };
-
-  /* 0004 */ std::multiset<TaskPtr, TaskPriority> m_Tasks;
-
-  virtual ~N3Scheduler();
-
-  // OFFSET: 0x00402489
-  // FUNCTION: fn_00094
-  void Insert(const TaskPtr& task) {
-    if (task.get() == NULL) {
-      return;
-    }
-    m_Tasks.insert(task);
-  }
-};
-
-class CCharacterDBManager : public N3Inter, public N3Object {
-public:
-  /* 000C */ char unknown_000C[0x3C];
-  /* 0048 */ N3Scheduler<CCharacterDBManager> m_scheduler;
-
-  void OnConnectFail(unsigned int id);
-  void OnConnectSuccess(unsigned int id);
-  void OnDisconnect(unsigned int id);
-};
+// GLOBAL: gl_00229
+CCharacterDBManager* CCharacterDBManager::m_cpSelf = NULL;
 
 namespace {
 class lcCharacterinfoDBConnect : public N3SchedulerTask<CCharacterDBManager> {
@@ -89,6 +30,93 @@ public:
 };
 
 static_assert(sizeof(lcCharacterinfoDBConnect) == 0x10, "");
+}
+
+// OFFSET: 0x00402214
+// FUNCTION: fn_00087
+void CCharacterDBManager::ProcessResponse() {
+  std::pair<bool, CCharacterDBWorkPtr> response = m_Response.Pop();
+  if (response.first == true)
+    response.second.Get()->OnComplete();
+}
+
+// OFFSET: 0x004022C4
+// FUNCTION: fn_00089
+void CCharacterDBManager::Connect() {
+  for (std::vector<CCharacterDBThread*>::iterator itor = m_Threads.begin(); itor != m_Threads.end(); ++itor) {
+    CCharacterDBThread* thread = *itor;
+    m_scheduler.Insert(N3Scheduler<CCharacterDBManager>::TaskPtr(new (std::nothrow) lcCharacterinfoDBConnect(thread->GetMyID(), 1000)));
+  }
+}
+
+// OFFSET: 0x00402354
+// FUNCTION: fn_00090
+bool CCharacterDBManager::Init() {
+  for (int i = 0; i < m_ThreadCnt; ++i) {
+    CCharacterDBThread* thread = new (std::nothrow) CCharacterDBThread(m_ConnectStr, &m_Request, &m_Response);
+    if (thread == NULL)
+      return false;
+
+    if (!thread->N3Thread::isOK()) {
+      delete thread;
+      return false;
+    }
+
+    m_Threads.push_back(thread);
+  }
+  return true;
+}
+
+// OFFSET: 0x004023F7
+// FUNCTION: fn_00091
+bool CCharacterDBManager::CreateInstance(const std::string& in_ConnectStr) {
+  m_cpSelf = new (std::nothrow) CCharacterDBManager(2, in_ConnectStr);
+  if (m_cpSelf == NULL)
+    return false;
+
+  if (!m_cpSelf->isOK())
+    return false;
+
+  return true;
+}
+
+// OFFSET: 0x0040244A
+// FUNCTION: fn_00092
+void CCharacterDBManager::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
+
+// OFFSET: 0x00402463
+// FUNCTION: fn_00093
+void CCharacterDBManager::Release() {
+  for (std::vector<CCharacterDBThread*>::iterator itor = m_Threads.begin(); itor != m_Threads.end(); ++itor) {
+    delete *itor;
+  }
+}
+
+// OFFSET: 0x004024AC
+// FUNCTION: fn_00095
+void CCharacterDBManager::ProcessMessage() {
+  if (::WaitForSingleObject(m_MessageQueue.GetSemaphoreHandle(), 0) != WAIT_OBJECT_0)
+    return;
+
+  std::tr1::tuple<bool, const unsigned int, const unsigned int, const unsigned int> message = m_MessageQueue.Get();
+  if (std::tr1::get<0>(message) == true) {
+    switch (std::tr1::get<1>(message)) {
+    case MSG_CONNECT_FAIL:
+      this->OnConnectFail(std::tr1::get<2>(message));
+      break;
+    case MSG_DISCONNECT:
+      this->OnDisconnect(std::tr1::get<2>(message));
+      break;
+    case MSG_CONNECT_SUCCESS:
+      this->OnConnectSuccess(std::tr1::get<2>(message));
+      break;
+    }
+  }
 }
 
 // OFFSET: 0x0040250F
@@ -120,4 +148,37 @@ void CCharacterDBManager::OnDisconnect(unsigned int id) {
       "[CharacterDB (%d) ] disconnect", id);
 
   m_scheduler.Insert(N3Scheduler<CCharacterDBManager>::TaskPtr(new (std::nothrow) lcCharacterinfoDBConnect(id, 1000)));
+}
+
+// OFFSET: 0x0040271C
+// FUNCTION: fn_00100
+void CCharacterDBManager::Process() {
+  this->ProcessMessage();
+  m_scheduler.Process(this);
+  this->ProcessResponse();
+}
+
+// OFFSET: 0x00402735
+// FUNCTION: fn_00101
+void CCharacterDBManager::Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+  m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
+}
+
+// OFFSET: 0x00402741
+// FUNCTION: fn_00102
+bool CCharacterDBManager::Begin() {
+  for (std::vector<CCharacterDBThread*>::iterator itor = m_Threads.begin(); itor != m_Threads.end(); ++itor) {
+    if (!(*itor)->Begin())
+      return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x0040276C
+// FUNCTION: fn_00103
+void CCharacterDBManager::End() {
+  for (std::vector<CCharacterDBThread*>::iterator itor = m_Threads.begin(); itor != m_Threads.end(); ++itor) {
+    if (*itor != NULL)
+      (*itor)->End();
+  }
 }
