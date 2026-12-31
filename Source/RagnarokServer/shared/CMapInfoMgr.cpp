@@ -8,6 +8,18 @@
 #include "RagnarokServer/shared/N3ODBCCtrl.h"
 #include "RagnarokServer/shared/N3ODBCHandler.h"
 
+namespace std {
+typedef pair<const unsigned int, CMapInfo> CMapInfoPair;
+typedef _Tmap_traits<unsigned int, CMapInfo, less<unsigned int>, allocator<CMapInfoPair>, 0> CMapInfoTraits;
+
+// OFFSET: 0x004466E6
+// FUNCTION: fn_02568
+template <>
+_Tree_comp_alloc<CMapInfoTraits>::~_Tree_comp_alloc() noexcept {
+  _Freeheadnode(_Get_data()._Myhead);
+}
+}
+
 // GLOBAL: gl_00080
 CMapInfoMgr* CMapInfoMgr::m_cpSelf = NULL;
 
