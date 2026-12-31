@@ -4,6 +4,7 @@
 #include <new>
 #include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 #include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBThread.h"
 #include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CRecycleGlobalDBMgr.h"
@@ -59,7 +60,6 @@ public:
   N3Scheduler() {
   }
 
-  // INLINED
   virtual ~N3Scheduler() {
     m_Tasks.clear();
   }
@@ -89,6 +89,8 @@ public:
 
 class CGlobalDBManager : public N3Inter, public N3Object {
 private:
+  static CGlobalDBManager* m_cpSelf;
+
   /* 000C */ bool m_bOK;
   /* 0010 */ N3MessageQueue m_MessageQueue;
   /* 0048 */ N3Scheduler<CGlobalDBManager> m_scheduler;
@@ -102,6 +104,10 @@ private:
 public:
   CGlobalDBManager(const int in_ThreadCnt, const std::string& in_ConnectStr);
   virtual ~CGlobalDBManager();
+
+  static bool CreateInstance(const std::string& in_ConnectStr);
+  static void DestroyInstance();
+  void fn_01818();
 
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
   void fn_01822();
@@ -187,4 +193,47 @@ void CGlobalDBManager::Process() {
   fn_01822();
   m_scheduler.Process(this);
   ProcessResponse();
+}
+
+
+// OFFSET: 0x00435BFB
+// FUNCTION: fn_01818
+void CGlobalDBManager::fn_01818() {
+  for (std::vector<CGlobalDBThread*>::iterator it = m_Threads.begin(); it != m_Threads.end(); ++it) {
+    m_scheduler.Insert(N3Scheduler<CGlobalDBManager>::TaskPtr(new (std::nothrow) lcGlobalinfoDBConnect((*it)->GetMyID(), 1000)));
+  }
+}
+
+
+
+// OFFSET: 0x00435D81
+// FUNCTION: fn_01821
+void CGlobalDBManager::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
+
+// OFFSET: 0x00435D9A
+// FUNCTION: fn_01822
+void CGlobalDBManager::fn_01822() {
+  if (::WaitForSingleObject(m_MessageQueue.GetSemaphoreHandle(), 0) != WAIT_OBJECT_0)
+    return;
+
+  std::tr1::tuple<bool, const unsigned int, const unsigned int, const unsigned int> message = m_MessageQueue.Get();
+  if (std::tr1::get<0>(message) != true)
+    return;
+
+  switch (std::tr1::get<1>(message)) {
+  case N3MSGID(N3Object::GlobalDBMgr, 0):
+    OnConnectFail(std::tr1::get<2>(message));
+    break;
+  case N3MSGID(N3Object::GlobalDBMgr, 1):
+    OnDisconnect(std::tr1::get<2>(message));
+    break;
+  case N3MSGID(N3Object::GlobalDBMgr, 2):
+    OnConnectSuccess(std::tr1::get<2>(message));
+    break;
+  }
 }
