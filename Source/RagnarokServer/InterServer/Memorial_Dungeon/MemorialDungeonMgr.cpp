@@ -293,6 +293,20 @@ void CMemorialDungeonMgr::DestroyInstance() {
   }
 }
 
+// OFFSET: 0x0042FA73
+// FUNCTION: fn_01601
+void CMemorialDungeonMgr::DisconnectZSvr(const int in_ZSID) {
+  N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.begin();
+  while (itor != m_Dungeons.end()) {
+    CMemorialDungeon* dungeon = *itor;
+    if (in_ZSID == dungeon->m_ZSID) {
+      N3MessageMgr::GetObj()->Post(dungeon->GetMyID(), 0xB0003, 0, 0);
+    }
+    ++itor;
+  }
+}
+
+
 // OFFSET: 0x0042FB8A
 // FUNCTION: fn_01603
 std::string CMemorialDungeon::GetName() {
