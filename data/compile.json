@@ -49,6 +49,7 @@
   "Source/RagnarokServer/InterServer/ExpParameter.cpp": 0,
   "Source/RagnarokServer/InterServer/FriendDB.cpp": 0,
   "Source/RagnarokServer/InterServer/GVar.cpp": 0,
+  "Source/RagnarokServer/InterServer/GuildStorageMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/IGuildInfo.cpp": 0,
   "Source/RagnarokServer/InterServer/IGuildInfoDB.cpp": 0,
   "Source/RagnarokServer/InterServer/IGuildMgr.cpp": 0,

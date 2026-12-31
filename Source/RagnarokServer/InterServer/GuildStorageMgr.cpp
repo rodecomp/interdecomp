@@ -1,0 +1,177 @@
+#include "RagnarokServer/InterServer/GuildStorageMgr.h"
+#include <winsock2.h>
+#include <windows.h>
+#include <cstddef>
+#include <new>
+#include <string.h>
+#include <utility>
+
+#include "RagnarokServer/InterServer/IGuildInfo.h"
+#include "RagnarokServer/InterServer/IGuildInfoDB.h"
+#include "RagnarokServer/InterServer/IGuildMgr.h"
+#include "RagnarokServer/InterServer/UserMgr.h"
+#include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
+
+enum {
+  HEADER_IZ_ACK_GUILDSTORAGE_PERMISSION = 0x2AC7,
+};
+
+#pragma pack(push, 1)
+struct PACKET_IZ_ACK_GUILDSTORAGE_PERMISSION {
+  /* 0000 */ short header;
+  /* 0002 */ short result;
+  /* 0004 */ short right;
+  /* 0006 */ unsigned long GID;
+};
+#pragma pack(pop)
+
+static_assert(sizeof(PACKET_IZ_ACK_GUILDSTORAGE_PERMISSION) == 0xA, "");
+
+// GLOBAL: gl_00129
+CGuildStorageMgr* CGuildStorageMgr::m_cpSelf = NULL;
+
+// OFFSET: 0x00407BC8
+// FUNCTION: fn_00374
+CGuildStorageMgr::CGuildStorageMgr() {
+  m_bOK = true;
+}
+
+// OFFSET: 0x00407CAA
+// FUNCTION: fn_00377
+CGuildStorageMgr::~CGuildStorageMgr() {
+}
+
+// OFFSET: 0x00407D45
+// FUNCTION: fn_00380
+bool CGuildStorageMgr::CreateInstance() {
+  if (m_cpSelf != NULL)
+    return false;
+
+  m_cpSelf = new (std::nothrow) CGuildStorageMgr();
+  if (m_cpSelf == NULL)
+    return false;
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x00407DAF
+// FUNCTION: fn_00381
+void CGuildStorageMgr::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
+
+// OFFSET: 0x00407DC7
+// FUNCTION: fn_00382
+CGuildStorageMgr::lcResult CGuildStorageMgr::fn_00382() {
+  if (m_Queue.empty())
+    return std::make_tuple(false, 0, 0, 0, 0, 0);
+
+  lcMessage message = m_Queue.front();
+  m_Queue.pop();
+  return lcResult(true, message.m_Message, message.m_Param1, message.m_Param2, message.m_Param3, message.m_Param4);
+}
+
+// OFFSET: 0x00407E52
+// FUNCTION: fn_00383
+void CGuildStorageMgr::fn_00383(unsigned long GID, short right, int zsid) {
+  PACKET_IZ_ACK_GUILDSTORAGE_PERMISSION packet;
+  packet.header = HEADER_IZ_ACK_GUILDSTORAGE_PERMISSION;
+  packet.result = 1;
+  packet.GID = GID;
+  packet.right = right;
+  CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
+}
+
+// OFFSET: 0x00407FB3
+// FUNCTION: fn_00385
+void CGuildStorageMgr::fn_00385(unsigned long GID, int zsid, short result) {
+  PACKET_IZ_ACK_GUILDSTORAGE_PERMISSION packet;
+  packet.right = 0;
+  packet.header = HEADER_IZ_ACK_GUILDSTORAGE_PERMISSION;
+  packet.result = result;
+  packet.GID = GID;
+  CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
+}
+
+// OFFSET: 0x00408098
+// FUNCTION: fn_00387
+void CGuildStorageMgr::fn_00387(unsigned long GDID, unsigned long GID, int zsid) {
+  CIGuildInfo* guild = CIGuildMgr::GetObj()->fn_00508(GDID);
+  if (guild == NULL) {
+    CGuildStorageMgr::GetObj()->fn_00389(MESSAGE_REFUSE_PERMISSION, GID, zsid, 2, 0);
+    return;
+  }
+  if (guild->FindMember(GID) == 0) {
+    CGuildStorageMgr::GetObj()->fn_00389(MESSAGE_REFUSE_PERMISSION, GID, zsid, 2, 0);
+    return;
+  }
+  if (guild->GetPosStorageRight(guild->GetGuildPosID(GID)) == 0) {
+    CGuildStorageMgr::GetObj()->fn_00389(MESSAGE_ACK_PERMISSION, GID, 0, zsid, 0);
+    return;
+  }
+
+  std::pair<bool, unsigned long> permission = g_guildInfoDB.GetGuildStorePermission(GDID);
+  if (!permission.first) {
+    CGuildStorageMgr::GetObj()->fn_00389(MESSAGE_REFUSE_PERMISSION, GID, zsid, 0, 0);
+    return;
+  }
+  if (permission.second != 0 && GID != permission.second) {
+    GUILD_MEMBER_INFO member;
+    memset(&member, 0, sizeof(member));
+    guild->GetMemberInfo(permission.second, &member);
+    if (member.AID != 0 && g_userMgr.SearchUser(member.AID, member.GID) != NULL) {
+      CGuildStorageMgr::GetObj()->fn_00389(MESSAGE_REFUSE_PERMISSION, GID, zsid, 3, 0);
+      return;
+    }
+  }
+  if (!g_guildInfoDB.UpdateGuildStorePermission(GDID, GID, zsid)) {
+    CGuildStorageMgr::GetObj()->fn_00389(MESSAGE_REFUSE_PERMISSION, GID, zsid, 0, 0);
+    return;
+  }
+  CGuildStorageMgr::GetObj()->fn_00389(MESSAGE_ACK_PERMISSION, GID, 1, zsid, 0);
+}
+
+// OFFSET: 0x004081BE
+// FUNCTION: fn_00388
+void CGuildStorageMgr::Process() {
+  lcResult message = CGuildStorageMgr::GetObj()->fn_00382();
+  if (std::get<0>(message) != true)
+    return;
+
+  switch (std::get<1>(message)) {
+  case MESSAGE_REQ_PERMISSION:
+    fn_00387(std::get<2>(message), std::get<3>(message), std::get<4>(message));
+    break;
+  case MESSAGE_ACK_PERMISSION:
+    fn_00383(std::get<2>(message), std::get<3>(message), std::get<4>(message));
+    break;
+  case MESSAGE_CLOSE:
+    fn_00386(std::get<2>(message), std::get<3>(message), std::get<4>(message), std::get<5>(message));
+    break;
+  case MESSAGE_REFUSE_PERMISSION:
+    fn_00385(std::get<2>(message), std::get<3>(message), std::get<4>(message));
+    break;
+  case MESSAGE_CHECK_PERMISSION:
+    fn_00384(std::get<2>(message), std::get<3>(message), std::get<4>(message));
+    break;
+  }
+}
+
+// OFFSET: 0x00408258
+// FUNCTION: fn_00389
+void CGuildStorageMgr::fn_00389(const unsigned int in_Message, const unsigned int in_Param1, const unsigned int in_Param2, const unsigned int in_Param3,
+                                const unsigned int in_Param4) {
+  m_Queue.push(lcMessage(in_Message, in_Param1, in_Param2, in_Param3, in_Param4));
+}
+
+// OFFSET: 0x0040828C
+// FUNCTION: fn_00390
+void CGuildStorageMgr::Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+}
