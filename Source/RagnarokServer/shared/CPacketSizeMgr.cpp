@@ -67,6 +67,92 @@ _Tree<PacketSizeTraits>::iterator _Tree<PacketSizeTraits>::erase(const_iterator 
   return iterator(_First._Ptr, addressof(this->_Get_data()));
 }
 
+// OFFSET: 0x00447388
+// FUNCTION: fn_02593
+template <>
+template <>
+PacketSizeNode* _Tree_comp_alloc<PacketSizeTraits>::_Buynode<pair<int, CPacketSizeMgr::PacketSize>>(
+    pair<int, CPacketSizeMgr::PacketSize>&& _Val) {
+  PacketSizeNode* _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), forward<pair<int, CPacketSizeMgr::PacketSize>>(_Val));
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return _Pnode;
+}
+
+// OFFSET: 0x004473DE
+// FUNCTION: fn_02594
+template <>
+template <>
+_Tree_iterator<PacketSizeTreeVal> _Tree<PacketSizeTraits>::_Insert_at<PacketSizePair&, PacketSizeNode*>(
+    bool _Addleft, PacketSizeNode* _Wherenode, PacketSizePair& _Val, PacketSizeNode* _Node) {
+  PacketSizeTreeVal& _My_data = this->_Get_data();
+  if (max_size() - 1 <= _My_data._Mysize) {
+    _Destroy_if_node(_Node);
+    _Xlength_error("map/set<T> too long");
+  }
+  PacketSizeNode* _Newnode = _Buy_if_not_node(_Node, forward<PacketSizePair&>(_Val));
+  ++_My_data._Mysize;
+  _Newnode->_Parent = _Wherenode;
+  if (_Wherenode == _My_data._Myhead) {
+    _My_data._Root() = _Newnode;
+    _My_data._Lmost() = _Newnode;
+    _My_data._Rmost() = _Newnode;
+  } else if (_Addleft) {
+    _Wherenode->_Left = _Newnode;
+    if (_Wherenode == _My_data._Lmost()) {
+      _My_data._Lmost() = _Newnode;
+    }
+  } else {
+    _Wherenode->_Right = _Newnode;
+    if (_Wherenode == _My_data._Rmost()) {
+      _My_data._Rmost() = _Newnode;
+    }
+  }
+  for (PacketSizeNode* _Pnode = _Newnode; _Pnode->_Parent->_Color == this->_Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      _Wherenode = _Pnode->_Parent->_Parent->_Right;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Lrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      _Wherenode = _Pnode->_Parent->_Parent->_Left;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Rrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+  _My_data._Root()->_Color = this->_Black;
+  return _Tree_iterator<PacketSizeTreeVal>(_Newnode, addressof(_My_data));
+}
+
 // OFFSET: 0x004475D6
 // FUNCTION: fn_02596
 template <>
