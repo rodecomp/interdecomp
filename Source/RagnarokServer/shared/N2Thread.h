@@ -23,11 +23,13 @@ public:
   virtual ~N2Thread();
 
 private:
+  static unsigned int __stdcall ThreadFunctionCaller(void* in_pParam);
   virtual unsigned int ThreadFunction() = 0;
 
 public:
   virtual void PostThreadQuitMessage() = 0;
 
+  bool Begin();
   void End();
   void Resume();
 };

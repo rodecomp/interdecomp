@@ -7,32 +7,7 @@
 #include <string>
 
 #include "RagnarokServer/shared/N2SyncObject.h"
-
-class N2Thread {
-public:
-  enum enumState {
-    STATE_NONE = 0,
-    STATE_RUN = 1,
-    STATE_SUSPEND = 2,
-  };
-
-private:
-  /* 0004 */ unsigned long m_ThreadID;
-  /* 0008 */ bool m_bOK;
-  /* 000C */ enumState m_State;
-  /* 0010 */ HANDLE m_hThread;
-  /* 0014 */ const std::string m_Name;
-
-public:
-  N2Thread(const std::string in_Name);
-  virtual ~N2Thread();
-
-private:
-  virtual unsigned int ThreadFunction() = 0;
-
-public:
-  virtual void PostThreadQuitMessage() = 0;
-};
+#include "RagnarokServer/shared/N2Thread.h"
 
 static_assert(sizeof(N2Thread) == 0x2C, "");
 
@@ -160,6 +135,11 @@ private:
 public:
   N2DBLogThread(N2DBLogRequestQueue* in_pRequestQueue, std::string in_ConnectStr);
   virtual ~N2DBLogThread();
+
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
 
 private:
   bool Init();

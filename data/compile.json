@@ -94,6 +94,7 @@
   "Source/RagnarokServer/shared/N2IDGenerator36.cpp": 0,
   "Source/RagnarokServer/shared/N2SyncObject.cpp": 0,
   "Source/RagnarokServer/shared/N2System/DBLog/N2DBLog.cpp": 0,
+  "Source/RagnarokServer/shared/N2System/DBLog/N2DBLogMgr.cpp": 0,
   "Source/RagnarokServer/shared/N2System/DBLog/N2DBLogRequestQueue.cpp": 0,
   "Source/RagnarokServer/shared/N2System/DBLog/N2DBLogThread.cpp": 0,
   "Source/RagnarokServer/shared/N2System/N2IDAllocator.cpp": 0,
