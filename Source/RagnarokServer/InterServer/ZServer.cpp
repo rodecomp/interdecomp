@@ -10,6 +10,127 @@
 #include "RagnarokServer/shared/CServerInfoMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 
+namespace std {
+typedef pair<const string, int> ZServerMapPair;
+typedef _Tree_node<ZServerMapPair, void*> ZServerMapNode;
+typedef _Tmap_traits<string, int, less<string>, allocator<ZServerMapPair>, false> ZServerMapTraits;
+typedef _Tree_val<_Tree_simple_types<ZServerMapPair> > ZServerMapTreeVal;
+
+
+
+
+// OFFSET: 0x0040D083
+// FUNCTION: fn_00555
+template <>
+template <>
+_Tree_iterator<ZServerMapTreeVal> _Tree<ZServerMapTraits>::_Insert_at(bool _Addleft, ZServerMapNode* _Wherenode,
+                                                                      const ZServerMapPair& _Val,
+                                                                      ZServerMapNode* _Node) {
+  ZServerMapTreeVal& _My_data = this->_Get_data();
+  if (max_size() - 1 <= _My_data._Mysize) {
+    _Destroy_if_node(_Node);
+    _Xlength_error("map/set<T> too long");
+  }
+  ZServerMapNode* _Newnode = _Buy_if_not_node(_Node, _Val);
+  ++_My_data._Mysize;
+  _Newnode->_Parent = _Wherenode;
+  if (_Wherenode == _My_data._Myhead) {
+    _My_data._Root() = _Newnode;
+    _My_data._Lmost() = _Newnode;
+    _My_data._Rmost() = _Newnode;
+  } else if (_Addleft) {
+    _Wherenode->_Left = _Newnode;
+    if (_Wherenode == _My_data._Lmost()) {
+      _My_data._Lmost() = _Newnode;
+    }
+  } else {
+    _Wherenode->_Right = _Newnode;
+    if (_Wherenode == _My_data._Rmost()) {
+      _My_data._Rmost() = _Newnode;
+    }
+  }
+  for (ZServerMapNode* _Pnode = _Newnode; _Pnode->_Parent->_Color == this->_Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      _Wherenode = _Pnode->_Parent->_Parent->_Right;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Lrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      _Wherenode = _Pnode->_Parent->_Parent->_Left;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Rrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+  _My_data._Root()->_Color = this->_Black;
+  return (_Tree_iterator<ZServerMapTreeVal>(_Newnode, addressof(_My_data)));
+}
+
+// OFFSET: 0x0040D1A8
+// FUNCTION: fn_00556
+template <>
+template <>
+pair<_Tree_iterator<ZServerMapTreeVal>, bool> _Tree<ZServerMapTraits>::_Insert_nohint(bool _Leftish,
+                                                                                      const ZServerMapPair& _Val,
+                                                                                      ZServerMapNode* _Newnode) {
+  ZServerMapTreeVal& _My_data = this->_Get_data();
+  _TRY_BEGIN
+  ZServerMapNode* _Wherenode = _My_data._Myhead;
+  ZServerMapNode* _Trynode = _Wherenode->_Parent;
+  bool _Addleft = true;
+  while (!_Trynode->_Isnil) {
+    _Wherenode = _Trynode;
+    if (_Leftish) {
+      _Addleft = !_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Trynode), this->_Kfn(_Val));
+    } else {
+      _Addleft = _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Trynode));
+    }
+    _Trynode = _Addleft ? _Trynode->_Left : _Trynode->_Right;
+  }
+  _Tree_iterator<ZServerMapTreeVal> _Where = _Tree_iterator<ZServerMapTreeVal>(_Wherenode, addressof(_My_data));
+  if (!_Addleft) {
+  } else if (_Where == begin()) {
+    return (pair<_Tree_iterator<ZServerMapTreeVal>, bool>(_Insert_at(true, _Wherenode, _Val, _Newnode), true));
+  } else {
+    --_Where;
+  }
+  if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Ptr), this->_Kfn(_Val))) {
+    return (pair<_Tree_iterator<ZServerMapTreeVal>, bool>(_Insert_at(_Addleft, _Wherenode, _Val, _Newnode), true));
+  } else {
+    _Destroy_if_node(_Newnode);
+    return (pair<_Tree_iterator<ZServerMapTreeVal>, bool>(_Where, false));
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Newnode);
+  _RERAISE;
+  _CATCH_END
+}
+
+}
+
+
 enum {
   HEADER_ZI_CONNECT = 0x29C8,
   HEADER_IZ_INSTANTMAP_RESULT = 0x2A47,
@@ -52,6 +173,7 @@ public:
   lcZSVRLivePing() : N3SchedulerTask<CZServer>(1, timeGetTime() + 3000) {
   }
   virtual bool Execute(CZServer* in_pObject);
+
 };
 
 // OFFSET: 0x0040D610
@@ -68,6 +190,9 @@ bool lcZSVRLivePing::Execute(CZServer* in_pObject) {
   m_Time += 3000;
   return false;
 }
+}
+
+namespace std {
 }
 
 // OFFSET: 0x0040D3A7

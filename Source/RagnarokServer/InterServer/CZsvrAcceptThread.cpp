@@ -197,6 +197,92 @@ bool CZsvrAcceptThread::Begin() {
 
 
 namespace std {
+typedef _Tree_node<pair<const SOCKET, CZsvrAcceptThread::lCSession>, void*> CZsvrSessionNode;
+typedef _Tmap_traits<SOCKET, CZsvrAcceptThread::lCSession, less<SOCKET>,
+                     allocator<pair<const SOCKET, CZsvrAcceptThread::lCSession> >, 0>
+    CZsvrSessionTraits;
+typedef _Tree_val<_Tree_simple_types<pair<const SOCKET, CZsvrAcceptThread::lCSession> > > CZsvrSessionTreeVal;
+
+// OFFSET: 0x0040CF3D
+// FUNCTION: fn_00550
+template <>
+void allocator<CZsvrSessionNode>::deallocate(CZsvrSessionNode* _Ptr, size_t _Count) {
+  _Deallocate<8, 0>(_Ptr, _Count * sizeof(CZsvrSessionNode));
+}
+
+// OFFSET: 0x0040CDF9
+// FUNCTION: fn_00545
+template <>
+CZsvrSessionNode* _Tree_comp_alloc<CZsvrSessionTraits>::_Buyheadnode() {
+  _Alnode& _Al = _Getal();
+  CZsvrSessionNode* _Pnode = _Al.allocate(1);
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _Pnode);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _Pnode);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _Pnode);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  _Pnode->_Color = _Black;
+  _Pnode->_Isnil = true;
+  return _Pnode;
+}
+
+// OFFSET: 0x0040CE46
+// FUNCTION: fn_00546
+template <>
+CZsvrSessionNode* _Tree_comp_alloc<CZsvrSessionTraits>::_Buynode0() {
+  _Alnode& _Al = _Getal();
+  CZsvrSessionNode* _Pnode = _Al.allocate(1);
+  CZsvrSessionTreeVal& _My_data = _Get_data();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _My_data._Myhead);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return _Pnode;
+}
+
+
+// OFFSET: 0x0040CED9
+// FUNCTION: fn_00548
+template <>
+void _Tree_comp_alloc<CZsvrSessionTraits>::_Freenode0(CZsvrSessionNode* _Pnode) {
+  CZsvrSessionNode::_Freenode0(_Getal(), _Pnode);
+}
+
+// OFFSET: 0x0040CEEC
+// FUNCTION: fn_00549
+template <>
+void _Tree<CZsvrSessionTraits>::clear() noexcept {
+  CZsvrSessionTreeVal& _My_data = this->_Get_data();
+  CZsvrSessionNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
+
+
+// OFFSET: 0x0040CF53
+// FUNCTION: fn_00551
+template <>
+_Tree<CZsvrSessionTraits>::iterator _Tree<CZsvrSessionTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return iterator(_First._Ptr, addressof(this->_Get_data()));
+}
+
 // OFFSET: 0x0040BC20
 // FUNCTION: fn_00518
 template <>
