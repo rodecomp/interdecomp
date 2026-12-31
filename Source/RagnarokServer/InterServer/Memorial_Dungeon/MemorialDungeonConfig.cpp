@@ -83,7 +83,7 @@ BoolInfoPair::pair(const bool& _Val1, const CMemorialDungeonConfig::CInfo& _Val2
 // OFFSET: 0x004205EB
 // FUNCTION: fn_01099
 template <>
-list<CMemorialDungeonConfig::CMap>::list() : _Mybase() {
+_List_buy<CMemorialDungeonConfig::CMap, allocator<CMemorialDungeonConfig::CMap> >::_List_buy() : _Mybase() {
 }
 
 // OFFSET: 0x00420995
