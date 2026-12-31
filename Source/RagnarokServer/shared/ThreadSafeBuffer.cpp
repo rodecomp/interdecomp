@@ -381,14 +381,39 @@ void RxParser::_AtomEscape();
 
 template <>
 template <>
-void RxUintVec::assign(const unsigned int* _First, const unsigned int* _Last);
+void RxUintVec::_Assign_range(unsigned int* _First, unsigned int* _Last, forward_iterator_tag);
 template <>
 template <>
-void RxGrpVec::assign(const _Tgt_state_t<const char*>::_Grp_t* _First, const _Tgt_state_t<const char*>::_Grp_t* _Last);
+void RxGrpVec::_Assign_range(RxGrp* _First, RxGrp* _Last, forward_iterator_tag);
+
+struct RxGrpDefault {
+  /* 0000 */ RxGrpVec* _Vec;
+
+  RxGrp* operator()(RxGrp* _Dest, const size_t _Count) const;
+};
+
+struct RxSubDefault {
+  /* 0000 */ RxSubVec* _Vec;
+
+  sub_match<const char*>* operator()(sub_match<const char*>* _Dest, const size_t _Count) const;
+};
+
 template <>
-void RxGrpVec::resize(size_type _Newsize);
 template <>
-void RxSubVec::resize(size_type _Newsize);
+void RxGrpVec::_Resize<RxGrpDefault>(const size_type _Newsize, RxGrpDefault _Udefault_or_fill);
+template <>
+template <>
+void RxSubVec::_Resize<RxSubDefault>(const size_type _Newsize, RxSubDefault _Udefault_or_fill);
+// INLINED
+template <>
+inline void RxGrpVec::resize(const size_type _Newsize) {
+  _Resize(_Newsize, RxGrpDefault{this});
+}
+// INLINED
+template <>
+inline void RxSubVec::resize(const size_type _Newsize) {
+  _Resize(_Newsize, RxSubDefault{this});
+}
 template <>
 template <>
 bool RxMatcher::_Match(match_results<const char*, allocator<sub_match<const char*> > >* _Matches, bool _Full_match);
@@ -739,11 +764,21 @@ sub_match<const char*>* _Uninitialized_value_construct_n<sub_match<const char*>*
                                                           decltype(_Unfancy(_First))> > >{}));
 }
 
+// INLINED
+inline RxGrp* RxGrpDefault::operator()(RxGrp* _Dest, const size_t _Count) const {
+  return (_Uninitialized_value_construct_n(_Dest, _Count, _Vec->_Getal()));
+}
+
+// INLINED
+inline sub_match<const char*>* RxSubDefault::operator()(sub_match<const char*>* _Dest, const size_t _Count) const {
+  return (_Uninitialized_value_construct_n(_Dest, _Count, _Vec->_Getal()));
+}
+
 // OFFSET: 0x0043F1D8
 // FUNCTION: fn_02268
 template <>
 template <>
-void RxUintVec::assign(const unsigned int* _First, const unsigned int* _Last) {
+void RxUintVec::_Assign_range(unsigned int* _First, unsigned int* _Last, forward_iterator_tag) {
   const size_type _Newsize = _Convert_size<size_type>(static_cast<size_t>(distance(_First, _Last)));
   this->_Orphan_all();
   const size_type _Oldsize = size();
@@ -775,7 +810,7 @@ void RxUintVec::assign(const unsigned int* _First, const unsigned int* _Last) {
 // FUNCTION: fn_02269
 template <>
 template <>
-void RxGrpVec::assign(const _Tgt_state_t<const char*>::_Grp_t* _First, const _Tgt_state_t<const char*>::_Grp_t* _Last) {
+void RxGrpVec::_Assign_range(RxGrp* _First, RxGrp* _Last, forward_iterator_tag) {
   const size_type _Newsize = _Convert_size<size_type>(static_cast<size_t>(distance(_First, _Last)));
   this->_Orphan_all();
   const size_type _Oldsize = size();
@@ -806,7 +841,8 @@ void RxGrpVec::assign(const _Tgt_state_t<const char*>::_Grp_t* _First, const _Tg
 // OFFSET: 0x004401EC
 // FUNCTION: fn_02300
 template <>
-void RxGrpVec::resize(size_type _Newsize) {
+template <>
+void RxGrpVec::_Resize<RxGrpDefault>(const size_type _Newsize, RxGrpDefault _Udefault_or_fill) {
   const size_type _Oldsize = size();
   const size_type _Oldcapacity = capacity();
   if (_Newsize > _Oldcapacity) {
@@ -818,7 +854,7 @@ void RxGrpVec::resize(size_type _Newsize) {
     const pointer _Appended_first = _Newvec + _Oldsize;
     pointer _Appended_last = _Appended_first;
     _TRY_BEGIN
-    _Appended_last = _Udefault(_Appended_first, _Newsize - _Oldsize);
+    _Appended_last = _Udefault_or_fill(_Appended_first, _Newsize - _Oldsize);
     _Umove_if_noexcept(this->_Myfirst(), this->_Mylast(), _Newvec);
     _CATCH_ALL
     _Destroy(_Appended_first, _Appended_last);
@@ -828,7 +864,7 @@ void RxGrpVec::resize(size_type _Newsize) {
     _Change_array(_Newvec, _Newsize, _Newcapacity);
   } else if (_Newsize > _Oldsize) {
     const pointer _Oldlast = this->_Mylast();
-    this->_Mylast() = _Udefault(_Oldlast, _Newsize - _Oldsize);
+    this->_Mylast() = _Udefault_or_fill(_Oldlast, _Newsize - _Oldsize);
     _Orphan_range(_Oldlast, _Oldlast);
   } else if (_Newsize == _Oldsize) {
   } else {
@@ -842,7 +878,8 @@ void RxGrpVec::resize(size_type _Newsize) {
 // OFFSET: 0x00440388
 // FUNCTION: fn_02302
 template <>
-void RxSubVec::resize(size_type _Newsize) {
+template <>
+void RxSubVec::_Resize<RxSubDefault>(const size_type _Newsize, RxSubDefault _Udefault_or_fill) {
   const size_type _Oldsize = size();
   const size_type _Oldcapacity = capacity();
   if (_Newsize > _Oldcapacity) {
@@ -854,7 +891,7 @@ void RxSubVec::resize(size_type _Newsize) {
     const pointer _Appended_first = _Newvec + _Oldsize;
     pointer _Appended_last = _Appended_first;
     _TRY_BEGIN
-    _Appended_last = _Udefault(_Appended_first, _Newsize - _Oldsize);
+    _Appended_last = _Udefault_or_fill(_Appended_first, _Newsize - _Oldsize);
     _Umove_if_noexcept(this->_Myfirst(), this->_Mylast(), _Newvec);
     _CATCH_ALL
     _Destroy(_Appended_first, _Appended_last);
@@ -864,7 +901,7 @@ void RxSubVec::resize(size_type _Newsize) {
     _Change_array(_Newvec, _Newsize, _Newcapacity);
   } else if (_Newsize > _Oldsize) {
     const pointer _Oldlast = this->_Mylast();
-    this->_Mylast() = _Udefault(_Oldlast, _Newsize - _Oldsize);
+    this->_Mylast() = _Udefault_or_fill(_Oldlast, _Newsize - _Oldsize);
     _Orphan_range(_Oldlast, _Oldlast);
   } else if (_Newsize == _Oldsize) {
   } else {
