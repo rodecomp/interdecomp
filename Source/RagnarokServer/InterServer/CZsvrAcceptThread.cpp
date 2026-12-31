@@ -281,6 +281,18 @@ CZsvrSessionNode* _Tree_comp_alloc<CZsvrSessionTraits>::_Buynode0() {
   return _Pnode;
 }
 
+// OFFSET: 0x0040CE99
+// FUNCTION: fn_00547
+template <>
+void _Tree<CZsvrSessionTraits>::_Erase(CZsvrSessionNode* _Rootnode) {
+  for (CZsvrSessionNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, addressof(_Rootnode->_Myval));
+    _Al.deallocate(_Rootnode, 1);
+  }
+}
 
 // OFFSET: 0x0040CED9
 // FUNCTION: fn_00548
@@ -302,6 +314,19 @@ void _Tree<CZsvrSessionTraits>::clear() noexcept {
   _My_data._Mysize = 0;
 }
 
+// OFFSET: 0x0040CFA0
+// FUNCTION: fn_00552
+template <>
+_Tree<CZsvrSessionTraits>::iterator _Tree<CZsvrSessionTraits>::erase(const_iterator _Where) {
+  auto& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  CZsvrSessionNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Erasednode->_Myval));
+  _Al.deallocate(_Erasednode, 1);
+  return iterator(_Successor._Ptr, addressof(_My_data));
+}
 
 // OFFSET: 0x0040CF53
 // FUNCTION: fn_00551
