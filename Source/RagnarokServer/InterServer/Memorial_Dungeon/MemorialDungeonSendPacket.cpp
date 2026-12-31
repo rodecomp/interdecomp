@@ -1,7 +1,23 @@
 #include <cstring>
+#include <malloc.h>
+#include <string>
 
+#include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 #include "RagnarokServer/InterServer/PartyMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
+#include "RagnarokServer/shared/NCriticalErrorLog.h"
+#include "RagnarokServer/shared/NMemoryHelper.h"
+
+class CZSUnknown681 {
+public:
+  /* 0000 */ char unknown_0000[8];
+  /* 0008 */ int m_unknown0008;
+  /* 000C */ char unknown_000C[4];
+  /* 0010 */ __int64 m_unknown0010;
+  /* 0018 */ __int64 m_unknown0018;
+
+  int fn_00681(__int64 unknown1);
+};
 
 #pragma pack(push, 1)
 struct PACKET_IZ_MEMORIALDUNGEON_29D9 {
@@ -73,3 +89,55 @@ void SendMemorialDungeonOrder(int in_ServerType, unsigned long in_PartyID, short
   packet.Order = in_Order;
   g_partyMgr.fn_00511(in_ServerType, in_PartyID, sizeof(packet), &packet);
 }
+
+// OFFSET: 0x0042BE88
+// FUNCTION: fn_01481
+void fn_01481(const int in_ZSID, const unsigned long in_hPartyID, const int in_Code, const std::string in_Name) {
+  int length = static_cast<int>(in_Name.size()) + 0x10;
+  char* buffer = static_cast<char*>(_malloca(length));
+  if (buffer == NULL) {
+    NCriticalErrorLog::GetObj()->WriteFmt(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonsendpacket.cpp", 0x4C,
+        "Stack Memory Buffer is NULL.");
+    return;
+  }
+  NMemoryHelper helper(buffer, length);
+  char* packet = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(0x10));
+  *reinterpret_cast<short*>(packet) = 0x2A7B;
+  *reinterpret_cast<int*>(packet + 0x0C) = in_Code;
+  if (!in_Name.empty()) {
+    char* name = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(in_Name.size()));
+    memcpy_s(name, in_Name.size(), in_Name.c_str(), in_Name.size());
+  }
+  *reinterpret_cast<short*>(packet + 2) = static_cast<short>(helper.m_AllocatedSize);
+  g_partyMgr.fn_00512(in_ZSID, in_hPartyID, static_cast<short>(helper.m_AllocatedSize), packet);
+  _freea(buffer);
+}
+
+// OFFSET: 0x0042C03E
+// FUNCTION: fn_01484
+void fn_01484(const int in_ZSID, const unsigned long in_hPartyID, const std::string in_Name, const unsigned long in_Value1,
+              const unsigned long in_Value2) {
+  int length = static_cast<int>(in_Name.size()) + 0x14;
+  char* buffer = static_cast<char*>(_malloca(length));
+  if (buffer == NULL) {
+    NCriticalErrorLog::GetObj()->WriteFmt(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonsendpacket.cpp", 0x89,
+        "Stack Memory Buffer is NULL.");
+    return;
+  }
+  NMemoryHelper helper(buffer, length);
+  char* packet = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(0x14));
+  *reinterpret_cast<unsigned long*>(packet + 0x0C) = in_Value1;
+  *reinterpret_cast<short*>(packet) = 0x2A7D;
+  *reinterpret_cast<unsigned long*>(packet + 0x10) = in_Value2;
+  if (!in_Name.empty()) {
+    char* name = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(in_Name.size()));
+    memcpy_s(name, in_Name.size(), in_Name.c_str(), in_Name.size());
+  }
+  *reinterpret_cast<short*>(packet + 2) = static_cast<short>(helper.m_AllocatedSize);
+  g_partyMgr.fn_00512(in_ZSID, in_hPartyID, static_cast<short>(helper.m_AllocatedSize), packet);
+  _freea(buffer);
+}
+
+
