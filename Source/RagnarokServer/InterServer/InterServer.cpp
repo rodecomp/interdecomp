@@ -395,3 +395,34 @@ std::string CInterServerConfigMgr::GetScriptPwd() {
 // GLOBAL: gl_00224
 HWND g_mainWindow;
 
+// OFFSET: 0x0042589D
+// FUNCTION: fn_01281
+BOOL InitWindow(HINSTANCE in_hInstance, int in_nCmdShow) {
+  WNDCLASSEXA windowClass;
+  windowClass.cbSize = sizeof(WNDCLASSEXA);
+  windowClass.style = CS_DBLCLKS | CS_CLASSDC;
+  windowClass.lpfnWndProc = WndProc;
+  windowClass.cbClsExtra = 0;
+  windowClass.cbWndExtra = 0;
+  windowClass.hInstance = GetModuleHandleA(NULL);
+  windowClass.hIcon = NULL;
+  windowClass.hCursor = NULL;
+  windowClass.hbrBackground = NULL;
+  windowClass.lpszMenuName = NULL;
+  windowClass.lpszClassName = "Ragnarok";
+  windowClass.hIconSm = NULL;
+  RegisterClassExA(&windowClass);
+
+  char title[260] = "INTER";
+  memset(title + 6, 0, 254);
+  sprintf_s(title, sizeof(title), "INTER - INTERNATIONAL SC%d.%d.X (%s)", 14, 2, "Mar 23 2020 16:25:42");
+
+  HWND hWnd = CreateWindowExA(0, "Ragnarok", title, WS_OVERLAPPEDWINDOW, 100, 100, 700, 400, GetDesktopWindow(), NULL, windowClass.hInstance, NULL);
+  if (hWnd == NULL)
+    return FALSE;
+  ShowWindow(hWnd, in_nCmdShow);
+  UpdateWindow(hWnd);
+  SetTimer(hWnd, 0, 1000, NULL);
+  g_mainWindow = hWnd;
+  return TRUE;
+}
