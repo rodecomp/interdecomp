@@ -65,6 +65,16 @@ template basic_string<char>::size_type basic_string<char>::find_last_of(const ch
 #include <map>
 #include <cstring>
 
+namespace std {
+typedef pair<const string, int> StringIntPair;
+typedef _Tree_node<StringIntPair, void*> StringIntNode;
+typedef _Tmap_traits<string, int, less<string>, allocator<StringIntPair>, 0> StringIntTraits;
+typedef _Tree_val<_Tree_simple_types<StringIntPair> > StringIntTreeVal;
+
+
+}
+
+
 #include "RagnarokServer/shared/N2Thread.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/NOutputTextMgr.h"
@@ -389,6 +399,97 @@ map<unsigned int, int>::_Pairib map<unsigned int, int>::_Try_emplace(const key_t
   return _Pairib(where, false);
 }
 
+}
+
+// OFFSET: 0x00427C31
+// FUNCTION: fn_01307
+template <>
+int CMemoryMgr<CParty>::GetFreeSize() {
+  N3SyncObject sync(m_cs);
+  int count = 0;
+  for (int i = 0; i < m_MemoryCnt; ++i) {
+    if (!m_MemoryPool[i].m_bUsed)
+      ++count;
+  }
+  return count;
+}
+
+
+// OFFSET: 0x0042804C
+// FUNCTION: fn_01314
+unsigned int CProcessThread::ThreadFunction() {
+  CProcessResultPair result = fn_01312();
+  if (!result.m_Result.m_bOK) {
+    std::string file = result.m_Result.m_File;
+    std::string message = result.m_Result.m_Message;
+    std::string::size_type pos = file.find_last_of("\\", std::string::npos);
+    if (pos != std::string::npos)
+      file.assign(file.begin() + pos, file.end());
+    char buffer[1024];
+    memset(buffer, 0, sizeof(buffer));
+    _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "%s(%d)\n %s", file.data(), result.m_Result.m_Line, message.data());
+    MessageBoxA(NULL, buffer, "StartupError", 0);
+    DestroyProcess();
+    ExitProcess(0);
+  }
+
+  int count = 0;
+  while (!m_bQuit) {
+    DWORD startTime = timeGetTime();
+    CFullDumpAnalysisHelper::GetObj()->fn_00304();
+    CMemorialDungeonMgr::GetObj()->Update();
+    CInstantMapMgr::GetObj()->Process();
+    CStatisticsMgr::GetObj()->Process();
+    CGlobalDBManager::m_cpSelf->fn_01826();
+    CCharacterDBManager::m_cpSelf->Process();
+    CZsvrMgr::m_cpSelf->Process();
+    CIGuildMgr::GetObj()->Update();
+    CMsvrMgr::GetObj()->Process();
+    CNpcProvideExpInfoMgr::GetObj()->Process();
+    CGuildStorageMgr::GetObj()->Process();
+    CAsyncWorkMgr::GetObj()->Process(1000);
+
+    if (count % 3 == 0) {
+      g_userCount = g_userMgr.GetUserCount();
+      g_freeUserCount = g_userMgr.GetFreeUserCount();
+      g_partyExpOption = reinterpret_cast<int*>(&g_partyMgr)[2];
+      g_userPoolAllocSize = g_partyMgr.m_partyPool.GetFreeSize();
+      g_guildCount = static_cast<int>(CIGuildMgr::GetObj()->m_guilds.size());
+      g_guildPoolAllocSize = CIGuildMgr::GetObj()->m_guildMPool.GetFreeSize();
+    }
+
+    DWORD elapsed = timeGetTime() - startTime;
+    if (g_maxProcessTime < elapsed)
+      g_maxProcessTime = elapsed;
+
+    if (g_unknown4e2f20 == 1) {
+      char packet[6];
+      *reinterpret_cast<short*>(packet) = 0x29af;
+      *reinterpret_cast<int*>(packet + 2) = static_cast<int>(time(NULL));
+      CZsvrMgr::m_cpSelf->SendAll(6, packet);
+      g_unknown4e2f20 = 0;
+    }
+
+    if (count > 100)
+      Sleep(g_sleepTime);
+    count = count < 101 ? count + 1 : 0;
+  }
+
+  DestroyProcess();
+  return 0;
+}
+
+namespace std {
+// OFFSET: 0x004286A7
+// FUNCTION: fn_01325
+template <>
+template <>
+map<string, int>::_Pairib map<string, int>::_Try_emplace(const key_type& in_Key) {
+  iterator where = lower_bound(in_Key);
+  if (where == end() || key_comp()(in_Key, where->first))
+    return _Pairib(emplace_hint(where, piecewise_construct, forward_as_tuple(in_Key), forward_as_tuple()), true);
+  return _Pairib(where, false);
+}
 }
 
 template class std::map<std::string, int>;

@@ -185,3 +185,16 @@ template <class T> int CMemoryMgr<T>::GetAllocSize() {
   return count;
 }
 
+// FOLDED: fn_01307
+template <class T> int CMemoryMgr<T>::GetFreeSize() {
+  N3SyncObject sync(m_cs);
+
+  int count = 0;
+  for (int i = 0; i < m_MemoryCnt; ++i) {
+    if (!m_MemoryPool[i].m_bUsed) {
+      ++count;
+    }
+  }
+
+  return count;
+}
