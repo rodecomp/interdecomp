@@ -70,6 +70,35 @@ public:
 // GLOBAL: gl_00045
 CZsvrAcceptThread* CZsvrAcceptThread::m_cpSelf = NULL;
 
+namespace std {
+typedef _Tree_node<pair<const SOCKET, CZsvrAcceptThread::lCSession>, void*> CZsvrSessionNode;
+typedef _Tmap_traits<SOCKET, CZsvrAcceptThread::lCSession, less<SOCKET>,
+                     allocator<pair<const SOCKET, CZsvrAcceptThread::lCSession> >, 0>
+    CZsvrSessionTraits;
+typedef _Tree_val<_Tree_simple_types<pair<const SOCKET, CZsvrAcceptThread::lCSession> > > CZsvrSessionTreeVal;
+
+// OFFSET: 0x0040C0C0
+// FUNCTION: fn_00529
+template <>
+_Tree_comp_alloc<CZsvrSessionTraits>::~_Tree_comp_alloc() noexcept {
+  _Freeheadnode(_Get_data()._Myhead);
+}
+
+// OFFSET: 0x0040C067
+// FUNCTION: fn_00528
+template <>
+_Tree<CZsvrSessionTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x0040BE4A
+// FUNCTION: fn_00522
+template <>
+map<SOCKET, CZsvrAcceptThread::lCSession>::map() : _Mybase(key_compare()) {
+}
+
+}
+
 // OFFSET: 0x0040BF09
 // FUNCTION: fn_00525
 CZsvrAcceptThread::CZsvrAcceptThread(const unsigned long in_IPAddr, const short in_Port)
@@ -197,12 +226,6 @@ bool CZsvrAcceptThread::Begin() {
 
 
 namespace std {
-typedef _Tree_node<pair<const SOCKET, CZsvrAcceptThread::lCSession>, void*> CZsvrSessionNode;
-typedef _Tmap_traits<SOCKET, CZsvrAcceptThread::lCSession, less<SOCKET>,
-                     allocator<pair<const SOCKET, CZsvrAcceptThread::lCSession> >, 0>
-    CZsvrSessionTraits;
-typedef _Tree_val<_Tree_simple_types<pair<const SOCKET, CZsvrAcceptThread::lCSession> > > CZsvrSessionTreeVal;
-
 // OFFSET: 0x0040CF3D
 // FUNCTION: fn_00550
 template <>
