@@ -36,14 +36,19 @@
   "Source/RagnarokServer/InterServer/ZSvr/CZsvrMgr.cpp": 0,
   "Source/RagnarokServer/NetLib/AsyncStream.cpp": 0,
   "Source/RagnarokServer/NetLib/PacketQueue.cpp": 0,
+  "Source/RagnarokServer/shared/N2SyncObject.cpp": 0,
   "Source/RagnarokServer/shared/N3MessageMgr.cpp": 0,
   "Source/RagnarokServer/shared/N3MessageQueue.cpp": 0,
+  "Source/RagnarokServer/shared/N3ODBCCtrl.cpp": 0,
   "Source/RagnarokServer/shared/N3ODBCHandler.cpp": 0,
   "Source/RagnarokServer/shared/N3Object.cpp": 0,
   "Source/RagnarokServer/shared/N3SyncObject.cpp": 0,
   "Source/RagnarokServer/shared/N3Thread.cpp": 0,
+  "Source/RagnarokServer/shared/NCriticalErrorLog.cpp": 0,
+  "Source/RagnarokServer/shared/NFileLog.cpp": 0,
   "Source/RagnarokServer/shared/NIPAddr.cpp": 0,
   "Source/RagnarokServer/shared/NODBCSessionHandler.cpp": 0,
+  "Source/RagnarokServer/shared/NOutputTextMgr.cpp": 0,
   "Source/RagnarokServer/shared/NSyncObject.cpp": 0
  }
 }
