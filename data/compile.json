@@ -121,6 +121,7 @@
   "Source/RagnarokServer/shared/CServerInfoMgr.cpp": 0,
   "Source/RagnarokServer/shared/Client.cpp": 0,
   "Source/RagnarokServer/shared/Guild/Guild.cpp": 0,
+  "Source/RagnarokServer/shared/Guild/GuildDB.cpp": 0,
   "Source/RagnarokServer/shared/Guild/GuildMgr.cpp": 0,
   "Source/RagnarokServer/shared/MemorialDungeonName.cpp": 0,
   "Source/RagnarokServer/shared/MyMiniDumpUnhandledExceptionHandler.cpp": 0,
