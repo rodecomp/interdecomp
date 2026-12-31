@@ -1,0 +1,30 @@
+#pragma once
+
+#include "RagnarokServer/InterServer/AsyncWork/CAsyncWorkRecycleObjectPoolMgr.h"
+#include "RagnarokServer/shared/NSF_nexus_server_framework/AsyncWork/NAsyncWorkMgr.h"
+
+class CAsyncWorkMgr : public NAsyncWorkMgr {
+private:
+  static CAsyncWorkMgr* m_cpSelf;
+
+public:
+  static bool CreateInstance(int in_ThreadNum);
+  static void DestroyInstance();
+
+private:
+  /* 0020 */ bool m_bOK;
+  /* 0024 */ CAsyncWorkRecycleObjectPoolMgr m_RecycleObjectPoolMgr;
+
+  CAsyncWorkMgr(const unsigned int in_ThreadNum);
+  virtual ~CAsyncWorkMgr();
+
+  bool fn_01052();
+
+public:
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+};
+
+static_assert(sizeof(CAsyncWorkMgr) == 0x54, "");
