@@ -1871,7 +1871,7 @@ void CZPacketHandler::fn_00718(int length) {
   PACKET_ZS_00718 packet = {};
   m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
   PACKET_ZS_SEND_00718 sendPacket;
-  memset(&sendPacket, 0, sizeof(sendPacket));
+  SecureZeroMemory(&sendPacket, sizeof(sendPacket));
   memcpy(sendPacket.unknown_0002, packet.unknown_0006, 16);
   sendPacket.header = 0x2AFE;
   CMsvrMgr::GetObj()->fn_00872(packet.unknown_0002, sizeof(sendPacket), &sendPacket);
@@ -1893,8 +1893,7 @@ void CZPacketHandler::fn_00720(int length) {
 void CZPacketHandler::fn_00724(int length) {
   PACKET_ZS_00724 packet;
   m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
-  MakerRankInfo info(packet.unknown_0004, std::string(packet.unknown_000C), packet.unknown_0008);
-  CRankingMgr::GetObj()->Update(packet.unknown_0002, info);
+  CRankingMgr::GetObj()->Update(packet.unknown_0002, MakerRankInfo(packet.unknown_0004, packet.unknown_000C, packet.unknown_0008));
 }
 
 // OFFSET: 0x004121A6
