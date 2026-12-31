@@ -1,0 +1,154 @@
+#include <winsock2.h>
+#include <windows.h>
+#include <cstddef>
+#include <map>
+#include <new>
+#include <vector>
+
+#include "RagnarokServer/shared/N3Inter.h"
+#include "RagnarokServer/shared/N3MessageQueue.h"
+#include "RagnarokServer/shared/N3Object.h"
+#include "RagnarokServer/shared/N3Thread.h"
+#include "RagnarokServer/shared/NCriticalErrorLog.h"
+#include "RagnarokServer/shared/NIPAddr.h"
+#include "RagnarokServer/shared/NOutputTextMgr.h"
+
+const char* fn_02420(const NIPAddr& in_IPAddr);
+
+class CZsvrAcceptThread : public N3Thread, public N3Inter, public N3Object {
+private:
+  class lCSession {
+  public:
+    /* 0004 */ SOCKET m_Socket;
+    /* 0008 */ unsigned long m_AcceptTime;
+    /* 000C */ unsigned long m_IPAddr;
+    /* 0010 */ bool m_bAuth;
+    /* 0014 */ int m_ZSID;
+    /* 0018 */ int m_ErrorCnt;
+    /* 001C */ std::vector<char> m_RecvBuffer;
+
+    lCSession(const SOCKET in_Socket, const unsigned long in_IPAddr);
+    virtual ~lCSession();
+  };
+
+  static CZsvrAcceptThread* m_cpSelf;
+
+public:
+  static bool CreateInstance(const unsigned long in_IPAddr, const short in_Port);
+  static void DestroyInstance();
+
+private:
+  /* 0038 */ bool m_bOK;
+  /* 003C */ N3MessageQueue m_MessageQueue;
+  /* 0074 */ SOCKET m_ListenSocket;
+  /* 0078 */ fd_set m_ReadSet;
+  /* 017C */ unsigned long m_IPAddr;
+  /* 0180 */ short m_Port;
+  /* 0184 */ std::map<SOCKET, lCSession> m_Sessions;
+
+  CZsvrAcceptThread(const unsigned long in_IPAddr, const short in_Port);
+  virtual ~CZsvrAcceptThread();
+
+  virtual unsigned int ThreadFunction();
+  virtual void PostThreadQuitMessage();
+  virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
+
+  bool CreateListenSocket();
+  void CloseListenSocket();
+
+public:
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+  bool Begin();
+};
+
+// GLOBAL: gl_00045
+CZsvrAcceptThread* CZsvrAcceptThread::m_cpSelf = NULL;
+
+// OFFSET: 0x0040C2F7
+// FUNCTION: fn_00538
+bool CZsvrAcceptThread::CreateListenSocket() {
+  static_assert(sizeof(lCSession) == 0x28, "");
+  static_assert(sizeof(CZsvrAcceptThread) == 0x18C, "");
+
+  m_ListenSocket = WSASocketA(AF_INET, SOCK_STREAM, 0, NULL, 0, WSA_FLAG_OVERLAPPED);
+  if (m_ListenSocket == INVALID_SOCKET) {
+    MessageBoxA(NULL, "WSASocket() failed: listener", "error", MB_OK);
+    return false;
+  }
+
+  sockaddr_in addr;
+  memset(&addr, 0, sizeof(addr));
+  addr.sin_family = AF_INET;
+  addr.sin_addr.s_addr = m_IPAddr;
+  addr.sin_port = htons(m_Port);
+
+  if (bind(m_ListenSocket, (sockaddr*)&addr, sizeof(addr)) == SOCKET_ERROR) {
+    MessageBoxA(NULL, "bind() failed: listener", "error", MB_OK);
+    return false;
+  }
+
+  if (listen(m_ListenSocket, 20) == SOCKET_ERROR) {
+    MessageBoxA(NULL, "listen() failed: listener", "error", MB_OK);
+    return false;
+  }
+
+  FD_ZERO(&m_ReadSet);
+  FD_SET(m_ListenSocket, &m_ReadSet);
+
+  NOutputTextMgr::GetObj()->InsertFmt("[listen] ZSVR %s:%d", fn_02420(NIPAddr(m_IPAddr)), m_Port);
+  NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\czsvracceptthread.cpp", 109,
+                                        "[listen] ZSVR %s:%d", fn_02420(NIPAddr(m_IPAddr)), m_Port);
+  return true;
+}
+
+// OFFSET: 0x0040C447
+// FUNCTION: fn_00539
+bool CZsvrAcceptThread::CreateInstance(const unsigned long in_IPAddr, const short in_Port) {
+  if (m_cpSelf != NULL)
+    return false;
+
+  m_cpSelf = new (std::nothrow) CZsvrAcceptThread(in_IPAddr, in_Port);
+  if (m_cpSelf == NULL)
+    return false;
+
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x0040C4BA
+// FUNCTION: fn_00540
+void CZsvrAcceptThread::CloseListenSocket() {
+  if (m_ListenSocket != INVALID_SOCKET) {
+    closesocket(m_ListenSocket);
+    m_ListenSocket = INVALID_SOCKET;
+  }
+}
+
+// OFFSET: 0x0040C4D2
+// FUNCTION: fn_00541
+void CZsvrAcceptThread::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
+
+// OFFSET: 0x0040C4EA
+// FUNCTION: fn_00542
+void CZsvrAcceptThread::PostThreadQuitMessage() {
+  m_MessageQueue.Put(N3MSGID(N3Object::CZsvrAcceptThread, 0), 0, 0);
+}
+
+// OFFSET: 0x0040C4FC
+// FUNCTION: fn_00543
+bool CZsvrAcceptThread::Begin() {
+  NOutputTextMgr::GetObj()->InsertFmt("ZSVR wait %s(%d)", fn_02420(NIPAddr(m_IPAddr)), m_Port);
+  return N3Thread::Begin();
+}
