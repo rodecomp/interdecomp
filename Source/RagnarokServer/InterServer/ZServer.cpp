@@ -16,6 +16,15 @@ typedef _Tree_node<ZServerMapPair, void*> ZServerMapNode;
 typedef _Tmap_traits<string, int, less<string>, allocator<ZServerMapPair>, false> ZServerMapTraits;
 typedef _Tree_val<_Tree_simple_types<ZServerMapPair> > ZServerMapTreeVal;
 
+// OFFSET: 0x0040DEC7
+// FUNCTION: fn_00599
+template <>
+void _Tree<ZServerMapTraits>::_Destroy_if_node(ZServerMapNode* _Newnode) {
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Newnode->_Myval));
+  ZServerMapNode::_Freenode0(_Al, _Newnode);
+}
+
 
 
 
@@ -127,6 +136,125 @@ pair<_Tree_iterator<ZServerMapTreeVal>, bool> _Tree<ZServerMapTraits>::_Insert_n
   _RERAISE;
   _CATCH_END
 }
+
+// OFFSET: 0x0040DFA3
+// FUNCTION: fn_00603
+template <>
+void allocator<ZServerMapNode>::deallocate(ZServerMapNode* _Ptr, size_t _Count) {
+  _Deallocate<8, 0>(_Ptr, _Count * sizeof(ZServerMapNode));
+}
+
+// OFFSET: 0x0040DE27
+// FUNCTION: fn_00597
+template <>
+ZServerMapNode* _Tree_comp_alloc<ZServerMapTraits>::_Buyheadnode() {
+  _Alnode& _Al = _Getal();
+  ZServerMapNode* _Pnode = _Al.allocate(1);
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _Pnode);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _Pnode);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _Pnode);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  _Pnode->_Color = _Black;
+  _Pnode->_Isnil = true;
+  return _Pnode;
+}
+
+// OFFSET: 0x0040DE74
+// FUNCTION: fn_00598
+template <>
+ZServerMapNode* _Tree_comp_alloc<ZServerMapTraits>::_Buynode0() {
+  _Alnode& _Al = _Getal();
+  ZServerMapNode* _Pnode = _Al.allocate(1);
+  ZServerMapTreeVal& _My_data = _Get_data();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _My_data._Myhead);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return _Pnode;
+}
+
+// OFFSET: 0x0040DEF4
+// FUNCTION: fn_00600
+template <>
+void _Tree<ZServerMapTraits>::_Erase(ZServerMapNode* _Rootnode) {
+  for (ZServerMapNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, addressof(_Rootnode->_Myval));
+    _Al.deallocate(_Rootnode, 1);
+  }
+}
+
+// OFFSET: 0x0040DF3F
+// FUNCTION: fn_00601
+template <>
+void _Tree_comp_alloc<ZServerMapTraits>::_Freenode0(ZServerMapNode* _Pnode) {
+  ZServerMapNode::_Freenode0(_Getal(), _Pnode);
+}
+
+
+// OFFSET: 0x0040DF52
+// FUNCTION: fn_00602
+template <>
+void _Tree<ZServerMapTraits>::clear() noexcept {
+  ZServerMapTreeVal& _My_data = this->_Get_data();
+  ZServerMapNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
+
+// OFFSET: 0x0040E006
+// FUNCTION: fn_00605
+template <>
+_Tree<ZServerMapTraits>::iterator _Tree<ZServerMapTraits>::erase(const_iterator _Where) {
+  auto& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  ZServerMapNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Erasednode->_Myval));
+  _Al.deallocate(_Erasednode, 1);
+  return iterator(_Successor._Ptr, addressof(_My_data));
+}
+
+// OFFSET: 0x0040DFB9
+// FUNCTION: fn_00604
+template <>
+_Tree<ZServerMapTraits>::iterator _Tree<ZServerMapTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return iterator(_First._Ptr, addressof(this->_Get_data()));
+}
+
+struct _Mutex_count_pair {
+  /* 0000 */ int _Count;
+
+  _Mutex_count_pair() : _Count(0) {
+  }
+};
+typedef pair<void* const, _Mutex_count_pair> ZServerMutexPair;
+typedef _Tree_node<ZServerMutexPair, void*> ZServerMutexNode;
+typedef _Tmap_traits<void*, _Mutex_count_pair, less<void*>, allocator<ZServerMutexPair>, false> ZServerMutexTraits;
+typedef _Tree_val<_Tree_simple_types<ZServerMutexPair> > ZServerMutexTreeVal;
+
+
 
 }
 
