@@ -43,15 +43,15 @@ public:
   bool Exist(const unsigned long in_MemorialDungeonID);
   void fn_01604(const int in_ZSID, unsigned long* in_pTime);
   void NotifyQueue();
-  void fn_01606(const unsigned long in_hPartyID, unsigned long* in_pAID, unsigned long* in_pGID, const std::string in_Name);
+  void fn_01606(const unsigned long in_hPartyID, const unsigned long in_AID, const unsigned long in_GID, const std::string in_MapName);
   void fn_01607(const unsigned long in_AID, const unsigned long in_GID, const std::string in_Name);
-  void fn_01608(const unsigned long in_AID, unsigned long* in_pAID, unsigned long* in_pGID, const unsigned long in_hPartyID,
-                const std::string in_Name);
+  void fn_01608(const int in_ZSID, const unsigned long in_AID, const unsigned long in_GID, const unsigned long in_hPartyID,
+                const std::string in_MapName);
   void fn_01609(const unsigned long in_MemorialDungeonID);
   void fn_01610(const unsigned long in_MemorialDungeonID, const unsigned long in_GID, const unsigned long in_AID);
   void Update();
-  void Subscription(const int in_ZSID, const unsigned long in_MasterGID, const std::string in_MemorialDungeonName, const std::string in_Name,
-                    const unsigned long in_hPartyID, const std::string in_PartyName);
+  void Subscription(const int in_ZSID, const unsigned long in_MasterGID, const unsigned long in_AID, const std::string in_MemorialDungeonName,
+                    const std::string in_Name, const unsigned long in_hPartyID, const std::string in_PartyName);
   void fn_01613(const int in_unknown_0002, const unsigned long in_AID, const unsigned long in_hPartyID);
   bool fn_01637(const unsigned long in_hPartyID);
 };

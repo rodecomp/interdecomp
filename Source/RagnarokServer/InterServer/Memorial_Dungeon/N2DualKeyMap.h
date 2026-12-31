@@ -12,7 +12,9 @@ public:
 
     CObject() {
     }
-    CObject(const T& in_Value, const K2& in_Key2) : m_Value(in_Value), m_Key2(in_Key2) {
+    // OFFSET: 0x0042ECDA
+    // FUNCTION: fn_01572
+    CObject(const T in_Value, const K2 in_Key2) : m_Value(in_Value), m_Key2(in_Key2) {
     }
     // OFFSET: 0x0042F00E
     // FUNCTION: fn_01582
@@ -62,28 +64,29 @@ public:
   virtual ~N2DualKeyMap() {
   }
 
-  // INLINED
   Iterator begin() {
     return Iterator(m_Map1.begin());
   }
-  // INLINED
   Iterator end() {
     return Iterator(m_Map1.end());
   }
-  // INLINED
+  // OFFSET: 0x00430FCB
+  // FUNCTION: fn_01632
   Iterator find(const K1 in_Key1) {
     return Iterator(m_Map1.find(in_Key1));
   }
-  // INLINED
+  // OFFSET: 0x00431089
+  // FUNCTION: fn_01634
   Iterator find2(const K2 in_Key2) {
     typename MAP2::iterator itor = m_Map2.find(in_Key2);
     if (itor == m_Map2.end()) {
-      return end();
+      return Iterator(m_Map1.end());
     }
     return find(itor->second);
   }
-  // INLINED
-  bool insert(const K1& in_Key1, const K2& in_Key2, const T& in_Value) {
+  // OFFSET: 0x004311AA
+  // FUNCTION: fn_01636
+  bool insert(const K1 in_Key1, const K2 in_Key2, const T in_Value) {
     std::pair<typename MAP1::iterator, bool> result = m_Map1.insert(std::make_pair(in_Key1, CObject(in_Value, in_Key2)));
     if (!result.second) {
       return false;
@@ -95,16 +98,14 @@ public:
     }
     return true;
   }
-  // INLINED
+  // OFFSET: 0x00430DE8
+  // FUNCTION: fn_01626
   Iterator erase(const Iterator in_Itor) {
     typename MAP2::iterator itor2 = m_Map2.find(in_Itor.m_Itor->second.m_Key2);
     if (itor2 != m_Map2.end()) {
       m_Map2.erase(itor2);
     }
-    typename MAP1::iterator itor = in_Itor.m_Itor;
-    ++itor;
-    m_Map1.erase(in_Itor.m_Itor);
-    return Iterator(itor);
+    return Iterator(m_Map1.erase(in_Itor.m_Itor));
   }
   // INLINED
   void clear() {

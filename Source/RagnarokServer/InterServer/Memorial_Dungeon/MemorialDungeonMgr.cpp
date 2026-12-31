@@ -1,13 +1,22 @@
+#include <winsock2.h>
 #include <windows.h>
+#include <timeapi.h>
 #include <cstring>
 #include <new>
 #include <string>
+#include <utility>
 
 #include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonConfig.h"
 #include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonDBLogMgr.h"
 #include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonFactorGenerator.h"
 #include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonMgr.h"
+#include "RagnarokServer/InterServer/PartyMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
+#include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
+#include "RagnarokServer/shared/CMapInfoMgr.h"
+#include "RagnarokServer/shared/CMemorialDungeonFileLog.h"
+#include "RagnarokServer/shared/CServerInfoMgr.h"
+#include "RagnarokServer/shared/MemorialDungeonName.h"
 #include "RagnarokServer/shared/N2System/N2IDAllocator.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
@@ -26,6 +35,24 @@ typedef pair<const unsigned int, unsigned long> MemorialDungeonKeyPair;
 typedef _Tree_node<MemorialDungeonKeyPair, void*> MemorialDungeonKeyNode;
 typedef _Tmap_traits<unsigned int, unsigned long, less<unsigned int>, allocator<MemorialDungeonKeyPair>, 0> MemorialDungeonKeyTraits;
 typedef _Tree_val<_Tree_simple_types<MemorialDungeonKeyPair> > MemorialDungeonKeyTreeVal;
+typedef _Tree_val<_Tree_simple_types<MemorialReservedPair> > MemorialReservedTreeVal;
+
+template <>
+MemorialReservedNode* _Tree_comp_alloc<MemorialReservedTraits>::_Buynode0();
+template <>
+void _Tree_comp_alloc<MemorialReservedTraits>::_Freenode0(MemorialReservedNode* _Pnode);
+template <>
+void _Tree<MemorialDungeonTraits>::_Destroy_if_node(MemorialDungeonNode* _Newnode);
+template <>
+void _Tree<MemorialDungeonTraits>::_Erase(MemorialDungeonNode* _Rootnode);
+template <>
+void _Tree<MemorialDungeonTraits>::clear() noexcept;
+template <>
+void _Tree<MemorialReservedTraits>::_Destroy_if_node(MemorialReservedNode* _Newnode);
+template <>
+void _Tree<MemorialReservedTraits>::_Erase(MemorialReservedNode* _Rootnode);
+template <>
+void _Tree<MemorialReservedTraits>::clear() noexcept;
 
 // OFFSET: 0x0042E582
 // FUNCTION: fn_01554
@@ -71,83 +98,164 @@ MemorialReservedNode* _Tree_comp_alloc<MemorialReservedTraits>::_Buynode(pair<un
   return (_Pnode);
 }
 
+// OFFSET: 0x0042EA8A
+// FUNCTION: fn_01563
+template <>
+pair<unsigned long, MemorialDungeonObject> make_pair(const unsigned long& _Val1, MemorialDungeonObject&& _Val2) {
+  return (pair<unsigned long, MemorialDungeonObject>(_STD forward<const unsigned long&>(_Val1), _STD forward<MemorialDungeonObject>(_Val2)));
 }
 
-class CMemorialDungeonFileLog {
-private:
-  static CMemorialDungeonFileLog* m_cpSelf;
+// OFFSET: 0x0042EABC
+// FUNCTION: fn_01564
+template <>
+pair<unsigned long, MemorialReservedObject> make_pair(const unsigned long& _Val1, MemorialReservedObject&& _Val2) {
+  return (pair<unsigned long, MemorialReservedObject>(_STD forward<const unsigned long&>(_Val1), _STD forward<MemorialReservedObject>(_Val2)));
+}
 
-public:
-  // INLINED
-  static CMemorialDungeonFileLog* GetObj() {
-    return m_cpSelf;
+// OFFSET: 0x00430B37
+// FUNCTION: fn_01615
+template <>
+MemorialReservedNode* _Tree_comp_alloc<MemorialReservedTraits>::_Buynode0() {
+  _Alnode& _Al = _Getal();
+  MemorialReservedNode* _Pnode = _Al.allocate(1);
+  MemorialReservedTreeVal& _My_data = _Get_data();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Left), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Parent), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Right), _My_data._Myhead);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+// OFFSET: 0x00430C53
+// FUNCTION: fn_01620
+template <>
+void _Tree_comp_alloc<MemorialReservedTraits>::_Freenode0(MemorialReservedNode* _Pnode) {
+  MemorialReservedNode::_Freenode0(_Getal(), _Pnode);
+}
+
+
+// OFFSET: 0x00430BCE
+// FUNCTION: fn_01618
+template <>
+void _Tree<MemorialDungeonTraits>::_Erase(MemorialDungeonNode* _Rootnode) {
+  for (MemorialDungeonNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, _STD addressof(_Rootnode->_Myval));
+    MemorialDungeonNode::_Freenode0(_Al, _Rootnode);
   }
-  void fn_02615(const char* in_pSourceFileName, int in_SourceLineNum, int in_Type, unsigned long in_hPartyID, const char* in_pFmt, ...);
-};
+}
 
-struct MemorialDungeonConfig {
-  /* 0000 */ bool m_bExist;
-  /* 0004 */ std::string unknown_0004;
-  /* 001C */ char unknown_001C[0x2C];
-  /* 0048 */ std::string m_MapName;
-};
+// OFFSET: 0x00430C9D
+// FUNCTION: fn_01622
+template <>
+void _Tree<MemorialDungeonTraits>::clear() noexcept {
+  MemorialDungeonTreeVal& _My_data = this->_Get_data();
+  MemorialDungeonNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
 
-class CMemorialDungeonConfigMgr {
-private:
-  static CMemorialDungeonConfigMgr* m_cpSelf;
+// OFFSET: 0x00430EAC
+// FUNCTION: fn_01628
+template <>
+_Tree<MemorialDungeonTraits>::iterator _Tree<MemorialDungeonTraits>::erase(const_iterator _Where) {
+  MemorialDungeonTreeVal& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  MemorialDungeonNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, _STD addressof(_Erasednode->_Myval));
+  MemorialDungeonNode::_Freenode0(_Al, _Erasednode);
+  return (iterator(_Successor._Ptr, _STD addressof(_My_data)));
+}
 
-public:
-  /* 0030 */ int m_Timeout;
-
-  // INLINED
-  static CMemorialDungeonConfigMgr* GetObj() {
-    return m_cpSelf;
+// OFFSET: 0x00430E5F
+// FUNCTION: fn_01627
+template <>
+_Tree<MemorialDungeonTraits>::iterator _Tree<MemorialDungeonTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return (begin());
   }
-  MemorialDungeonConfig fn_01121(const std::string in_Name);
-};
-
-class CPlaceMgr {
-private:
-  static CPlaceMgr* m_cpSelf;
-
-public:
-  // INLINED
-  static CPlaceMgr* GetObj() {
-    return m_cpSelf;
+  while (_First != _Last) {
+    erase(_First++);
   }
-  int fn_02578(const std::string in_MapName);
-};
+  return (iterator(_First._Ptr, _STD addressof(this->_Get_data())));
+}
 
-class CServerMgr {
-private:
-  static CServerMgr* m_cpSelf;
+// OFFSET: 0x00430BAD
+// FUNCTION: fn_01617
+template <>
+void _Tree<MemorialReservedTraits>::_Destroy_if_node(MemorialReservedNode* _Newnode) {
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, _STD addressof(_Newnode->_Myval));
+  MemorialReservedNode::_Freenode0(_Al, _Newnode);
+}
 
-public:
-  // INLINED
-  static CServerMgr* GetObj() {
-    return m_cpSelf;
+// OFFSET: 0x00430C10
+// FUNCTION: fn_01619
+template <>
+void _Tree<MemorialReservedTraits>::_Erase(MemorialReservedNode* _Rootnode) {
+  for (MemorialReservedNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, _STD addressof(_Rootnode->_Myval));
+    MemorialReservedNode::_Freenode0(_Al, _Rootnode);
   }
-  int fn_02540(const int in_PlaceID, const int in_Type);
-};
+}
 
-class CZsvrMgr {
-public:
-  static CZsvrMgr* m_cpSelf;
+// OFFSET: 0x00430CEE
+// FUNCTION: fn_01623
+template <>
+void _Tree<MemorialReservedTraits>::clear() noexcept {
+  MemorialReservedTreeVal& _My_data = this->_Get_data();
+  MemorialReservedNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
 
-  int fn_00633(const int in_ZSID, const int in_PlaceID);
-};
+// OFFSET: 0x00430F3B
+// FUNCTION: fn_01630
+template <>
+_Tree<MemorialReservedTraits>::iterator _Tree<MemorialReservedTraits>::erase(const_iterator _Where) {
+  MemorialReservedTreeVal& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  MemorialReservedNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, _STD addressof(_Erasednode->_Myval));
+  MemorialReservedNode::_Freenode0(_Al, _Erasednode);
+  return (iterator(_Successor._Ptr, _STD addressof(_My_data)));
+}
 
-class CPartyMgr {
-private:
-  static CPartyMgr* m_cpSelf;
-
-public:
-  // INLINED
-  static CPartyMgr* GetObj() {
-    return m_cpSelf;
+// OFFSET: 0x00430EEE
+// FUNCTION: fn_01629
+template <>
+_Tree<MemorialReservedTraits>::iterator _Tree<MemorialReservedTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return (begin());
   }
-  unsigned long fn_00497(const unsigned long in_hPartyID);
-};
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return (iterator(_First._Ptr, _STD addressof(this->_Get_data())));
+}
+
+}
 
 #pragma pack(push, 1)
 struct PACKET_IZ_MEMORIALDUNGEON_29D8 {
@@ -163,7 +271,6 @@ struct PACKET_IZ_MEMORIALDUNGEON_29D8 {
 
 static_assert(sizeof(PACKET_IZ_MEMORIALDUNGEON_29D8) == 0x26, "");
 
-unsigned long fn_02776(const std::string in_Name);
 void fn_01481(const int in_ZSID, const unsigned long in_hPartyID, const int in_Code, const std::string in_Name);
 void fn_01482(const int in_ZSID, const unsigned long in_GID, const unsigned long in_AID, const int in_Code);
 void fn_01484(const int in_ZSID, const unsigned long in_hPartyID, const std::string in_Name, const unsigned long in_Value1,
@@ -171,7 +278,10 @@ void fn_01484(const int in_ZSID, const unsigned long in_hPartyID, const std::str
 void fn_01485(const int in_ZSID, const unsigned long in_hPartyID, const int in_Code, const int in_Value);
 void fn_01486(const int in_ZSID, const unsigned long in_hPartyID, const short in_Queue, const std::string in_Name);
 void fn_01487(const int in_ZSID, const unsigned long in_hPartyID, const short in_Queue);
-void fn_01488(const int in_ZSID, const int in_TargetZSID, const unsigned long in_MemorialDungeonID, const void* in_pInfo);
+void fn_01488(const int in_RequestZSID, const int in_TargetZSID, const unsigned long in_ObjectID, const std::string in_MemorialDungeonName,
+              const unsigned long in_hPartyID, const std::string in_PartyName, const int in_ZSID, const int in_MemorialDungeonID,
+              const int in_Value);
+void SendMemorialDungeonCommand(int in_ServerType, unsigned long in_AID, int in_unknown_0002, int in_unknown_000A);
 void SendMemorialDungeonCommand(unsigned long in_AID, int in_unknown_0002, int in_unknown_000A);
 void SendMemorialDungeonChange(int in_ServerType, unsigned long in_PartyID, int in_unknown_000A, int in_unknown_000E);
 void SendMemorialDungeonOrder(int in_ServerType, unsigned long in_PartyID, short in_Order);
@@ -283,6 +393,8 @@ bool CMemorialDungeonMgr::CreateInstance() {
   }
   return true;
 }
+
+
 // OFFSET: 0x0042F990
 // FUNCTION: fn_01599
 void CMemorialDungeonMgr::Destroy() {
@@ -333,6 +445,69 @@ std::string CMemorialDungeon::GetName() {
   return m_MapName;
 }
 
+
+
+
+
+// OFFSET: 0x004305DE
+// FUNCTION: fn_01612
+void CMemorialDungeonMgr::Subscription(const int in_ZSID, const unsigned long in_MasterGID, const unsigned long in_AID,
+                                       const std::string in_MemorialDungeonName, const std::string in_Name, const unsigned long in_hPartyID,
+                                       const std::string in_PartyName) {
+  const unsigned long masterGID = g_partyMgr.fn_00497(in_hPartyID);
+  if (masterGID != in_MasterGID) {
+    CMemorialDungeonFileLog::GetObj()->fn_02615(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 321, 0,
+        in_hPartyID, "fail Subscription only request Party Master(%d)", masterGID);
+    fn_01481(in_ZSID, in_hPartyID, 2, in_MemorialDungeonName);
+    return;
+  }
+
+  if (!m_bConfig) {
+    CMemorialDungeonFileLog::GetObj()->fn_02615(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 334, 0,
+        in_hPartyID, "fail Subscription Inter Server Configuration");
+    fn_01481(in_ZSID, in_hPartyID, 7, in_MemorialDungeonName);
+    return;
+  }
+
+  N2DualKeyMap<unsigned long, unsigned long, CMemorialDungeonReservedPlayer>::Iterator reservedItor = m_ReservedPlayers.find2(in_hPartyID);
+  if (m_ReservedPlayers.end() != reservedItor) {
+    CMemorialDungeonReservedPlayer& player = *reservedItor;
+    CMemorialDungeonFileLog::GetObj()->fn_02615(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 356, 0,
+        in_hPartyID, "fail Subscription duplicate");
+    fn_01481(in_ZSID, in_hPartyID, 1, player.m_Name);
+    return;
+  }
+
+  N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator dungeonItor = m_Dungeons.find(in_hPartyID);
+  if (m_Dungeons.end() != dungeonItor) {
+    CMemorialDungeon* dungeon = *dungeonItor;
+    CMemorialDungeonFileLog::GetObj()->fn_02615(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 378, 0,
+        in_hPartyID, "fail Subscription already used[%s]", dungeon->fn_01280().c_str());
+    fn_01481(in_ZSID, in_hPartyID, 3, dungeon->fn_01280());
+    return;
+  }
+
+  const int queue = m_ReservedPlayers.size() + 1;
+  ++g_memorialDungeonSeq;
+  if (m_ReservedPlayers.insert(g_memorialDungeonSeq, in_hPartyID,
+                               CMemorialDungeonReservedPlayer(in_ZSID, queue, in_MemorialDungeonName, in_Name, in_hPartyID, in_PartyName)) == true) {
+    CMemorialDungeonFileLog::GetObj()->fn_02615(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 407, 0,
+        in_hPartyID, "success Subscription");
+    fn_01486(in_ZSID, in_hPartyID, queue, in_MemorialDungeonName);
+    CMemorialDungeonDBLogMgr::GetObj()->fn_01543(0, in_MemorialDungeonName, in_PartyName, in_hPartyID, 0);
+  } else {
+    CMemorialDungeonFileLog::GetObj()->fn_02615(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 421, 0,
+        in_hPartyID, "fail Subscription unknwon");
+    fn_01481(in_ZSID, in_hPartyID, 0, in_MemorialDungeonName);
+  }
+}
+
 // OFFSET: 0x00430994
 // FUNCTION: fn_01613
 void CMemorialDungeonMgr::fn_01613(const int in_unknown_0002, const unsigned long in_AID, const unsigned long in_hPartyID) {
@@ -372,7 +547,6 @@ bool CMemorialDungeonMgr::fn_01637(const unsigned long in_hPartyID) {
   return m_ReservedPlayers.end() != itor;
 }
 
-
 // OFFSET: 0x004300F6
 // FUNCTION: fn_01609
 void CMemorialDungeonMgr::fn_01609(const unsigned long in_MemorialDungeonID) {
@@ -390,5 +564,4 @@ void CMemorialDungeonMgr::fn_01610(const unsigned long in_MemorialDungeonID, con
     (*itor)->fn_01518(in_GID, in_AID);
   }
 }
-
 
