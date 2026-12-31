@@ -45,6 +45,7 @@ public:
   CParty* SearchParty(unsigned long partyID);
   CParty* SearchPartyByName(const char* partyName);
   int fn_00510(unsigned long GID);
+  int GetPartyCount();
   void fn_00511(int serverType, unsigned long partyID, int length, void* data);
   void fn_00512(int serverType, unsigned long partyID, int length, void* data);
   void fn_00513(unsigned long AID, unsigned long partyID);

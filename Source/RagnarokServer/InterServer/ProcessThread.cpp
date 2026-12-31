@@ -231,7 +231,6 @@ struct CProcessResultBase {
   /* 0000 */ int m_Line;
   /* 0004 */ std::string m_File;
 
-  CProcessResultBase(bool in_bOK, const char* in_pFile, const int& in_Line);
   ~CProcessResultBase();
 };
 
@@ -239,8 +238,6 @@ struct CProcessResult : public CProcessResultBase {
   /* 001C */ std::string m_Message;
   /* 0034 */ bool m_bOK;
 
-  CProcessResult(bool in_bOK, const char* in_pMessage, const char* in_pFile, const int& in_Line);
-  CProcessResult(bool in_bOK, const std::string& in_Message, const char* in_pFile, const int& in_Line);
   ~CProcessResult();
 };
 
@@ -250,7 +247,9 @@ struct CProcessResultPair {
   ~CProcessResultPair();
 };
 
-CProcessResultPair fn_01312();
+typedef std::tuple<bool, std::string, std::string, int> ProcessResult;
+
+ProcessResult InitializeProcess();
 
 // GLOBAL: gl_00056
 const char* g_globalDSN = "global";
@@ -286,6 +285,13 @@ public:
 };
 
 static_assert(sizeof(CProcessThread) == 0x30, "");
+
+#pragma pack(push, 1)
+struct PACKET_IZ_TIME {
+  /* 0000 */ short PacketType;
+  /* 0002 */ __time32_t time;
+};
+#pragma pack(pop)
 
 // GLOBAL: gl_00225
 CProcessThread* CProcessThread::m_cpSelf = NULL;
@@ -471,7 +477,6 @@ CProcessResultBase::~CProcessResultBase() {
 CProcessResult::~CProcessResult() {
 }
 
-
 namespace std {
 // OFFSET: 0x00428642
 // FUNCTION: fn_01324
@@ -503,19 +508,21 @@ int CMemoryMgr<CParty>::GetFreeSize() {
 // OFFSET: 0x0042804C
 // FUNCTION: fn_01314
 unsigned int CProcessThread::ThreadFunction() {
-  CProcessResultPair result = fn_01312();
-  if (!result.m_Result.m_bOK) {
-    std::string file = result.m_Result.m_File;
-    std::string message = result.m_Result.m_Message;
+  const ProcessResult result = InitializeProcess();
+  if (!std::get<0>(result)) {
+    const std::string message = std::get<1>(result);
+    std::string file = std::get<2>(result);
+    const int line = std::get<3>(result);
     std::string::size_type pos = file.find_last_of("\\", std::string::npos);
     if (pos != std::string::npos)
-      file.assign(file.begin() + pos, file.end());
+      file = std::string(file.begin() + pos, file.end());
     char buffer[1024];
     memset(buffer, 0, sizeof(buffer));
-    _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "%s(%d)\n %s", file.data(), result.m_Result.m_Line, message.data());
+    _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "%s(%d)\n %s", file.data(), line, message.data());
     MessageBoxA(NULL, buffer, "StartupError", 0);
     DestroyProcess();
     ExitProcess(0);
+    return 0;
   }
 
   int count = 0;
@@ -537,7 +544,7 @@ unsigned int CProcessThread::ThreadFunction() {
     if (count % 3 == 0) {
       g_userCount = g_userMgr.GetUserCount();
       g_freeUserCount = g_userMgr.GetFreeUserCount();
-      g_partyExpOption = reinterpret_cast<int*>(&g_partyMgr)[2];
+      g_partyExpOption = g_partyMgr.GetPartyCount();
       g_userPoolAllocSize = g_partyMgr.m_partyPool.GetFreeSize();
       g_guildCount = static_cast<int>(CIGuildMgr::GetObj()->m_guilds.size());
       g_guildPoolAllocSize = CIGuildMgr::GetObj()->m_guildMPool.GetFreeSize();
@@ -548,16 +555,19 @@ unsigned int CProcessThread::ThreadFunction() {
       g_maxProcessTime = elapsed;
 
     if (g_unknown4e2f20 == 1) {
-      char packet[6];
-      *reinterpret_cast<short*>(packet) = 0x29af;
-      *reinterpret_cast<int*>(packet + 2) = static_cast<int>(time(NULL));
-      CZsvrMgr::m_cpSelf->SendAll(6, packet);
+      __time32_t timer;
+      const __time32_t currentTime = _time32(&timer);
+      PACKET_IZ_TIME packet;
+      packet.PacketType = 0x29af;
+      packet.time = currentTime;
+      CZsvrMgr::m_cpSelf->SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
       g_unknown4e2f20 = 0;
     }
 
-    if (count > 100)
+    if (count++ > 100) {
       Sleep(g_sleepTime);
-    count = count < 101 ? count + 1 : 0;
+      count = 0;
+    }
   }
 
   DestroyProcess();
@@ -579,8 +589,6 @@ map<string, int>::_Pairib map<string, int>::_Try_emplace(key_type&& in_Key) {
 
 template class std::map<std::string, int>;
 template class std::map<unsigned int, int>;
-
-typedef std::tuple<bool, std::string, std::string, int> ProcessResult;
 
 // OFFSET: 0x00427EAB
 // FUNCTION: fn_01312

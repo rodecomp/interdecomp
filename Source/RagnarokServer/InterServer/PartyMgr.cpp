@@ -417,6 +417,11 @@ int CPartyMgr::fn_00510(unsigned long GID) {
   return CPartyDB::GetObj()->GetMember(GID);
 }
 
+// FOLDED: fn_00432
+int CPartyMgr::GetPartyCount() {
+  return static_cast<int>(m_parties.size());
+}
+
 // OFFSET: 0x0040BA01
 // FUNCTION: fn_00511
 void CPartyMgr::fn_00511(int serverType, unsigned long partyID, int length, void* data) {
