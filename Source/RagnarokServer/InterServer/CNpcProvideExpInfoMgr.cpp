@@ -86,6 +86,12 @@ _InfoNode* _Tree_comp_alloc<_InfoTraits>::_Buynode0() {
   return (_Pnode);
 }
 
+// OFFSET: 0x00415BFB
+// FUNCTION: fn_00810
+template <>
+multiset<CNpcProvideExpInfoMgr::lcInfo>::multiset() : _Mybase(key_compare()) {
+}
+
 // OFFSET: 0x004167A3
 // FUNCTION: fn_00834
 template <>
