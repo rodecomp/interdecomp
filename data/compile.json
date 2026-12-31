@@ -47,6 +47,7 @@
   "Source/RagnarokServer/InterServer/IGuildInfo.cpp": 0,
   "Source/RagnarokServer/InterServer/IGuildInfoDB.cpp": 0,
   "Source/RagnarokServer/InterServer/IGuildMgr.cpp": 0,
+  "Source/RagnarokServer/InterServer/ITPMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/Instant_Map/InstantMap.cpp": 0,
   "Source/RagnarokServer/InterServer/Instant_Map/InstantMapConfiguration.cpp": 0,
   "Source/RagnarokServer/InterServer/Instant_Map/InstantMapIDGenerator.cpp": 0,
