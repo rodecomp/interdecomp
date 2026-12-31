@@ -1,0 +1,80 @@
+#pragma once
+
+#include <windows.h>
+#include <cstddef>
+#include <list>
+#include <vector>
+
+#include "RagnarokServer/NetLib/MemoryMgr.h"
+
+#pragma pack(push, 1)
+struct CHARINFO_IN_GROUP {
+  /* 0000 */ unsigned long m_AID;
+  /* 0004 */ unsigned long m_GID;
+  /* 0008 */ char m_characterName[24];
+  /* 0020 */ unsigned char m_role;
+  /* 0021 */ unsigned char m_state;
+  /* 0022 */ short m_job;
+  /* 0024 */ short m_level;
+};
+
+struct PARTY_ITEM_RULE {
+  /* 0000 */ unsigned char pickup;
+  /* 0001 */ unsigned char divide;
+};
+
+struct PARTY_OPTION {
+  /* 0000 */ int expOption;
+  /* 0004 */ PARTY_ITEM_RULE itemRule;
+};
+#pragma pack(pop)
+
+static_assert(sizeof(CHARINFO_IN_GROUP) == 0x26, "");
+static_assert(sizeof(PARTY_OPTION) == 6, "");
+
+class CParty {
+public:
+  /* 0004 */ unsigned long m_partyID;
+  /* 0008 */ unsigned int m_expOption;
+  /* 000C */ unsigned char m_itemPickupRule;
+  /* 000D */ unsigned char m_itemDivideRule;
+  /* 000E */ char m_partyName[24];
+  /* 0028 */ std::vector<CHARINFO_IN_GROUP*> m_members;
+  /* 0034 */ CMemoryMgr<CHARINFO_IN_GROUP> m_memberPool;
+
+  CParty();
+  virtual ~CParty();
+
+  BOOL AddMember(const CHARINFO_IN_GROUP* memberInfo, int unknown2);
+  void fn_00425(short length, char* data);
+  void fn_00426(PARTY_OPTION option);
+  void fn_00427();
+  void fn_00428();
+  BOOL fn_00429(unsigned long AID, unsigned long GID, unsigned char result);
+  int GetOnlineMemberCount();
+  unsigned int GetExpOption();
+  unsigned long fn_00433();
+  CHARINFO_IN_GROUP* SearchMember(unsigned long AID);
+  const char* fn_00435() const;
+  unsigned long fn_00436() const;
+  int GetMemberCount();
+  void GetOnlineMembers(std::list<unsigned long>& GIDs);
+  void Init();
+  BOOL IsMember(unsigned long AID);
+  BOOL fn_00444();
+  void fn_00445(unsigned long AID);
+  void SendExpOption(unsigned long AID, unsigned int expOption);
+  void fn_00447(int unknown1, int unknown2);
+  void SendChat(unsigned long AID, short length, const char* text);
+  unsigned long SearchMemberGID(const char* characterName);
+  void fn_00450(int serverType, int length, void* data);
+  void fn_00451(int serverType, int length, void* data);
+  void fn_00453(unsigned long partyID);
+  void SetPartyName(const char* partyName);
+  void SetItemRule(unsigned char itemPickupRule, unsigned char itemDivideRule);
+  void fn_00456(int unknown1, char unknown2);
+  void fn_00457(unsigned long AID, const char* mapName);
+  BOOL fn_00458(unsigned long AID, unsigned char state);
+};
+
+static_assert(sizeof(CParty) == 0x58, "");

@@ -1,0 +1,410 @@
+#include "RagnarokServer/InterServer/Party.h"
+
+#include <string.h>
+#include <algorithm>
+
+#include "RagnarokServer/InterServer/PartyMgr.h"
+#include "RagnarokServer/InterServer/UserMgr.h"
+
+#pragma pack(push, 1)
+struct PACKET_ZS_PARTY_MEMBER {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long receiverAID;
+  /* 0006 */ unsigned long AID;
+  /* 000A */ int role;
+  /* 000E */ unsigned char state;
+  /* 000F */ short level;
+  /* 0011 */ short job;
+  /* 0013 */ char partyName[24];
+  /* 002B */ char characterName[24];
+  /* 0043 */ char mapName[16];
+  /* 0053 */ unsigned char itemPickupRule;
+  /* 0054 */ unsigned char itemDivideRule;
+};
+
+struct PARTY_LIST_MEMBER {
+  /* 0000 */ unsigned long AID;
+  /* 0004 */ char characterName[24];
+  /* 001C */ char mapName[16];
+  /* 002C */ unsigned char role;
+  /* 002D */ unsigned char state;
+  /* 002E */ short job;
+  /* 0030 */ short level;
+};
+
+struct PACKET_ZS_PARTY_LIST {
+  enum { MAX_MEMBERS = 30 };
+
+  /* 0000 */ short header;
+  /* 0002 */ short length;
+  /* 0004 */ unsigned long AID;
+  /* 0008 */ unsigned int expOption;
+  /* 000C */ char partyName[24];
+  /* 0024 */ PARTY_LIST_MEMBER members[MAX_MEMBERS];
+};
+
+struct PACKET_ZS_PARTY_EXP_OPTION {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long partyID;
+  /* 000A */ unsigned int expOption;
+};
+
+struct PACKET_ZS_PARTY_CHAT {
+  /* 0000 */ short header;
+  /* 0002 */ short length;
+  /* 0004 */ unsigned long receiverAID;
+  /* 0008 */ unsigned long AID;
+};
+
+struct PACKET_ZS_PARTY_RELAY {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long GID;
+  /* 0006 */ unsigned long AID;
+};
+
+struct PACKET_ZS_PARTY_RELAY_VARIABLE {
+  /* 0000 */ short header;
+  /* 0002 */ short length;
+  /* 0004 */ unsigned long GID;
+  /* 0008 */ unsigned long AID;
+};
+#pragma pack(pop)
+
+static_assert(sizeof(PACKET_ZS_PARTY_MEMBER) == 0x55, "");
+static_assert(sizeof(PARTY_LIST_MEMBER) == 0x32, "");
+static_assert(sizeof(PACKET_ZS_PARTY_LIST) == 0x600, "");
+static_assert(sizeof(PACKET_ZS_PARTY_EXP_OPTION) == 0xE, "");
+static_assert(sizeof(PACKET_ZS_PARTY_CHAT) == 0xC, "");
+
+// OFFSET: 0x00408CE4
+// FUNCTION: fn_00413
+CParty::CParty() {
+  m_memberPool.Init(g_partyMgr.m_maxMemberCount + 2);
+}
+
+// OFFSET: 0x00408E80
+// FUNCTION: fn_00418
+CParty::~CParty() {
+}
+
+// OFFSET: 0x00408FA0
+// FUNCTION: fn_00423
+BOOL CParty::AddMember(const CHARINFO_IN_GROUP* memberInfo, int unknown2) {
+  CHARINFO_IN_GROUP* member = m_memberPool.Alloc();
+  if (SearchMember(memberInfo->m_AID) != NULL)
+    fn_00429(memberInfo->m_AID, memberInfo->m_GID, 0);
+  if (member != NULL) {
+    memcpy(member, memberInfo, sizeof(CHARINFO_IN_GROUP));
+    m_members.push_back(member);
+
+    PACKET_ZS_PARTY_MEMBER packet;
+    packet.header = 0x2EF2;
+    packet.AID = memberInfo->m_AID;
+    packet.state = memberInfo->m_state;
+    packet.role = memberInfo->m_role;
+    packet.job = memberInfo->m_job;
+    packet.level = memberInfo->m_level;
+    packet.itemPickupRule = m_itemPickupRule;
+    packet.itemDivideRule = m_itemDivideRule;
+    memcpy(packet.partyName, m_partyName, sizeof(packet.partyName));
+    memcpy(packet.characterName, memberInfo->m_characterName, sizeof(packet.characterName));
+    CUserData* user = g_userMgr.SearchUser(memberInfo->m_AID, memberInfo->m_GID);
+    if (user != NULL)
+      memcpy(packet.mapName, user->m_mapName, sizeof(packet.mapName));
+    else
+      packet.mapName[0] = 0;
+    fn_00425(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00427();
+    return TRUE;
+  }
+  return FALSE;
+}
+
+// OFFSET: 0x0040934A
+// FUNCTION: fn_00431
+int CParty::GetOnlineMemberCount() {
+  int count = 0;
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if ((*it)->m_state == 0)
+      count++;
+  }
+  return count;
+}
+
+// OFFSET: 0x00409387
+// FUNCTION: fn_00432
+unsigned int CParty::GetExpOption() {
+  return m_expOption;
+}
+
+// OFFSET: 0x0040938B
+// FUNCTION: fn_00433
+unsigned long CParty::fn_00433() {
+  return m_partyID;
+}
+
+// OFFSET: 0x0040938F
+// FUNCTION: fn_00434
+CHARINFO_IN_GROUP* CParty::SearchMember(unsigned long AID) {
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if ((*it)->m_AID == AID)
+      return *it;
+  }
+  return NULL;
+}
+
+// OFFSET: 0x004093B8
+// FUNCTION: fn_00435
+const char* CParty::fn_00435() const {
+  return m_partyName;
+}
+
+// OFFSET: 0x004093BC
+// FUNCTION: fn_00436
+unsigned long CParty::fn_00436() const {
+  for (std::vector<CHARINFO_IN_GROUP*>::const_iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if ((*it)->m_role == 0)
+      return (*it)->m_AID;
+  }
+  return 0;
+}
+
+// OFFSET: 0x004093D9
+// FUNCTION: fn_00437
+int CParty::GetMemberCount() {
+  return m_members.size();
+}
+
+// OFFSET: 0x004093E3
+// FUNCTION: fn_00438
+void CParty::GetOnlineMembers(std::list<unsigned long>& GIDs) {
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if ((*it)->m_state == 0) {
+      CUserData* user = g_userMgr.SearchUser((*it)->m_AID, (*it)->m_GID);
+      if (user != NULL)
+        GIDs.push_back(user->m_GID);
+    }
+  }
+}
+
+// OFFSET: 0x00409524
+// FUNCTION: fn_00440
+void CParty::Init() {
+  m_partyName[0] = 0;
+  m_itemDivideRule = 0;
+  m_itemPickupRule = 1;
+  m_partyID = 0;
+  m_expOption = 0;
+  fn_00428();
+}
+
+// OFFSET: 0x004095E0
+// FUNCTION: fn_00443
+BOOL CParty::IsMember(unsigned long AID) {
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if ((*it)->m_AID == AID)
+      return TRUE;
+  }
+  return FALSE;
+}
+
+// OFFSET: 0x0040960A
+// FUNCTION: fn_00444
+BOOL CParty::fn_00444() {
+  int maxLevel = 0;
+  int minLevel = 1000;
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if ((*it)->m_state == 0) {
+      CUserData* user = g_userMgr.SearchUser((*it)->m_AID, (*it)->m_GID);
+      if (user != NULL) {
+        if (user->m_level < minLevel)
+          minLevel = user->m_level;
+        if (user->m_level > maxLevel)
+          maxLevel = user->m_level;
+      }
+    }
+  }
+  return maxLevel - minLevel <= 15;
+}
+
+// OFFSET: 0x0040966A
+// FUNCTION: fn_00445
+void CParty::fn_00445(unsigned long AID) {
+  PACKET_ZS_PARTY_LIST packet;
+  packet.header = 0x2EF3;
+  packet.AID = AID;
+  packet.expOption = m_expOption;
+  memcpy_s(packet.partyName, sizeof(packet.partyName), m_partyName, sizeof(m_partyName));
+
+  int count = 0;
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if (count >= PACKET_ZS_PARTY_LIST::MAX_MEMBERS)
+      break;
+    CHARINFO_IN_GROUP* member = *it;
+    count++;
+    PARTY_LIST_MEMBER& info = packet.members[count - 1];
+    info.AID = member->m_AID;
+    memcpy_s(info.characterName, sizeof(info.characterName), member->m_characterName, sizeof(member->m_characterName));
+    info.role = member->m_role;
+    info.state = member->m_state;
+    info.job = member->m_job;
+    info.level = member->m_level;
+    if (member->m_state == 0) {
+      CUserData* user = g_userMgr.SearchUser(member->m_AID, member->m_GID);
+      if (user != NULL) {
+        memcpy_s(info.mapName, sizeof(info.mapName), user->m_mapName, sizeof(user->m_mapName));
+        info.job = user->m_job;
+        info.level = user->m_level;
+      } else {
+        info.state = 1;
+        fn_00458(member->m_AID, 1);
+      }
+    }
+  }
+
+  int length = offsetof(PACKET_ZS_PARTY_LIST, members) + sizeof(PARTY_LIST_MEMBER) * count;
+  packet.length = length;
+  g_userMgr.SendToZoneServer(AID, length, reinterpret_cast<char*>(&packet));
+}
+
+// OFFSET: 0x004097C5
+// FUNCTION: fn_00446
+void CParty::SendExpOption(unsigned long AID, unsigned int expOption) {
+  PACKET_ZS_PARTY_EXP_OPTION packet;
+  packet.header = 0x292C;
+  packet.AID = AID;
+  packet.partyID = fn_00433();
+  packet.expOption = expOption;
+  g_userMgr.SendToZoneServer(AID, sizeof(packet), reinterpret_cast<char*>(&packet));
+}
+
+// OFFSET: 0x00409923
+// FUNCTION: fn_00448
+void CParty::SendChat(unsigned long AID, short length, const char* text) {
+  PACKET_ZS_PARTY_CHAT packet;
+  packet.header = 0x292E;
+  packet.length = length + sizeof(packet);
+  packet.AID = AID;
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if ((*it)->m_state == 0) {
+      packet.receiverAID = (*it)->m_AID;
+      g_userMgr.SendToZoneServer((*it)->m_AID, sizeof(packet), reinterpret_cast<char*>(&packet));
+      g_userMgr.SendToZoneServer((*it)->m_AID, length, text);
+    }
+  }
+}
+
+// OFFSET: 0x004099A8
+// FUNCTION: fn_00449
+unsigned long CParty::SearchMemberGID(const char* characterName) {
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if (strcmp((*it)->m_characterName, characterName) == 0)
+      return (*it)->m_GID;
+  }
+  return 0;
+}
+
+// OFFSET: 0x004099DF
+// FUNCTION: fn_00450
+void CParty::fn_00450(int serverType, int length, void* data) {
+  PACKET_ZS_PARTY_RELAY* packet = static_cast<PACKET_ZS_PARTY_RELAY*>(data);
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    CHARINFO_IN_GROUP* member = *it;
+    if (member->m_state == 0) {
+      packet->GID = member->m_GID;
+      packet->AID = member->m_AID;
+      g_userMgr.SendToZoneServer(serverType, packet->AID, length, static_cast<char*>(data));
+    }
+  }
+}
+
+// OFFSET: 0x00409A26
+// FUNCTION: fn_00451
+void CParty::fn_00451(int serverType, int length, void* data) {
+  PACKET_ZS_PARTY_RELAY_VARIABLE* packet = static_cast<PACKET_ZS_PARTY_RELAY_VARIABLE*>(data);
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    CHARINFO_IN_GROUP* member = *it;
+    if (member->m_state == 0) {
+      packet->GID = member->m_GID;
+      packet->AID = member->m_AID;
+      g_userMgr.SendToZoneServer(serverType, packet->AID, length, static_cast<char*>(data));
+    }
+  }
+}
+
+// OFFSET: 0x00409BDF
+// FUNCTION: fn_00454
+void CParty::SetPartyName(const char* partyName) {
+  memcpy(m_partyName, partyName, sizeof(m_partyName));
+}
+
+// OFFSET: 0x00409BF7
+// FUNCTION: fn_00455
+void CParty::SetItemRule(unsigned char itemPickupRule, unsigned char itemDivideRule) {
+  m_itemPickupRule = itemPickupRule;
+  m_itemDivideRule = itemDivideRule;
+}
+
+// OFFSET: 0x00409C0A
+// FUNCTION: fn_00456
+void CParty::fn_00456(int unknown1, char unknown2) {
+  m_expOption = unknown1;
+  if (unknown2) {
+    for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+      if ((*it)->m_state == 0)
+        SendExpOption((*it)->m_AID, unknown1);
+    }
+  }
+}
+
+// OFFSET: 0x00409C44
+// FUNCTION: fn_00457
+void CParty::fn_00457(unsigned long AID, const char* mapName) {
+  CHARINFO_IN_GROUP* member = SearchMember(AID);
+  if (member != NULL) {
+    PACKET_ZS_PARTY_MEMBER packet;
+    packet.header = 0x2EF2;
+    packet.AID = member->m_AID;
+    packet.state = member->m_state;
+    packet.role = member->m_role;
+    packet.job = member->m_job;
+    packet.level = member->m_level;
+    packet.itemPickupRule = m_itemPickupRule;
+    packet.itemDivideRule = m_itemDivideRule;
+    memcpy(packet.characterName, member->m_characterName, sizeof(packet.characterName));
+    memcpy(packet.partyName, m_partyName, sizeof(packet.partyName));
+    memcpy(packet.mapName, mapName, sizeof(packet.mapName));
+    fn_00425(sizeof(packet), reinterpret_cast<char*>(&packet));
+  }
+}
+
+// OFFSET: 0x00409CEB
+// FUNCTION: fn_00458
+BOOL CParty::fn_00458(unsigned long AID, unsigned char state) {
+  CHARINFO_IN_GROUP* member = SearchMember(AID);
+  if (member != NULL) {
+    member->m_state = state;
+    PACKET_ZS_PARTY_MEMBER packet;
+    packet.header = 0x2EF2;
+    packet.AID = member->m_AID;
+    packet.state = member->m_state;
+    packet.role = member->m_role;
+    packet.job = member->m_job;
+    packet.level = member->m_level;
+    memcpy(packet.characterName, member->m_characterName, sizeof(packet.characterName));
+    memcpy(packet.partyName, m_partyName, sizeof(packet.partyName));
+    packet.itemPickupRule = m_itemPickupRule;
+    packet.itemDivideRule = m_itemDivideRule;
+    CUserData* user = g_userMgr.SearchUser(member->m_AID, member->m_GID);
+    if (user != NULL)
+      memcpy(packet.mapName, user->m_mapName, sizeof(packet.mapName));
+    else
+      packet.mapName[0] = 0;
+    fn_00425(sizeof(packet), reinterpret_cast<char*>(&packet));
+    if (state == 0)
+      fn_00427();
+    return TRUE;
+  }
+  return FALSE;
+}

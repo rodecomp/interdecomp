@@ -3,60 +3,11 @@
 #include <windows.h>
 #include <cstddef>
 #include <map>
-#include <vector>
 
+#include "RagnarokServer/InterServer/Party.h"
 #include "RagnarokServer/NetLib/MemoryMgr.h"
 
 class CUserData;
-
-#pragma pack(push, 1)
-struct CHARINFO_IN_GROUP {
-  /* 0000 */ unsigned long m_AID;
-  /* 0004 */ unsigned long m_GID;
-  /* 0008 */ char m_characterName[24];
-  /* 0020 */ unsigned char m_role;
-  /* 0021 */ unsigned char m_state;
-  /* 0022 */ short unknown_0022;
-  /* 0024 */ short unknown_0024;
-};
-#pragma pack(pop)
-
-static_assert(sizeof(CHARINFO_IN_GROUP) == 0x26, "");
-
-struct CZSUnknown426 {
-  /* 0000 */ int unknown_0000;
-  /* 0004 */ short unknown_0004;
-};
-
-class CParty {
-public:
-  /* 0004 */ unsigned long m_partyID;
-  /* 0008 */ unsigned int m_expOption;
-  /* 000C */ unsigned char m_itemPickupRule;
-  /* 000D */ unsigned char m_itemDivideRule;
-  /* 000E */ char m_partyName[24];
-  /* 0028 */ std::vector<CHARINFO_IN_GROUP*> m_members;
-  /* 0034 */ CMemoryMgr<CHARINFO_IN_GROUP> m_memberPool;
-
-  CParty();
-  virtual ~CParty();
-
-  void fn_00427();
-  unsigned long fn_00433();
-  void fn_00426(CZSUnknown426 unknown1);
-  BOOL fn_00444();
-  const char* fn_00435() const;
-  unsigned long fn_00436() const;
-  void fn_00445(unsigned long AID);
-  void fn_00447(int unknown1, int unknown2);
-  void fn_00450(int serverType, int length, void* data);
-  void fn_00451(int serverType, int length, void* data);
-  void fn_00456(int unknown1, char unknown2);
-  void fn_00457(unsigned long AID, const char* mapName);
-  BOOL fn_00458(unsigned long AID, unsigned char state);
-};
-
-static_assert(sizeof(CParty) == 0x58, "");
 
 class CPartyMgr {
 private:
