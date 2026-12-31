@@ -132,6 +132,7 @@ public:
   int SearchZoneServerID(unsigned long AID);
   int SearchZoneServerID(unsigned long GID, unsigned long AID);
   int SearchZoneServerID(const char* characterName, unsigned long* AID);
+  void fn_00784(int zoneServerID, short result, unsigned long AID, unsigned long friendAID, unsigned long friendGID, const char* friendName);
   void SendAddFriendResult(int zoneServerID, unsigned long AID, short result, unsigned long friendAID, unsigned long friendGID, const char* friendName);
   void SendAddFriendResult(int zoneServerID, unsigned long AID, short result, unsigned long friendAID, unsigned long friendGID, const char* friendName,
                            int friendCount);

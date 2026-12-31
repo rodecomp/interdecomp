@@ -7,6 +7,8 @@
 #include <vector>
 #include <list>
 #include <utility>
+#include <cstdio>
+#include <memory>
 
 #include "RagnarokServer/InterServer/CCommandBroadcaster.h"
 #include "RagnarokServer/InterServer/CEntryQueueMgr.h"
@@ -17,6 +19,10 @@
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/N3DataTransferMgr.h"
+#include "RagnarokServer/InterServer/CIsvrSchedulerIdentity.h"
+#include "RagnarokServer/shared/CPacketSizeMgr.h"
+#include "RagnarokServer/shared/CServerInfoMgr.h"
+#include "RagnarokServer/shared/NOutputTextMgr.h"
 
 #pragma pack(push, 1)
 struct PACKET_ZS_00684 {
@@ -648,6 +654,199 @@ struct PACKET_IZ_ENTRY_QUEUE_PARTY {
   /* 0024 */ short entryType;
 };
 
+struct PACKET_ZS_00683 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long GID;
+  /* 000A */ unsigned long friendAID;
+  /* 000E */ unsigned long friendGID;
+  /* 0012 */ short result;
+};
+
+struct PACKET_ZS_00701 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long partyID;
+  /* 000A */ int result;
+};
+
+struct PACKET_ZS_SEND_00701 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long unknown_0002;
+  /* 0006 */ char characterName[24];
+  /* 001E */ unsigned char result;
+};
+
+struct PACKET_ZS_SEND_00711 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long partyID;
+  /* 000A */ char partyName[24];
+};
+
+struct PACKET_ZS_00703 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long GID;
+  /* 000A */ int sex;
+  /* 000E */ short unknown_000E;
+  /* 0010 */ short unknown_0010;
+  /* 0012 */ short unknown_0012;
+  /* 0014 */ short unknown_0014;
+  /* 0016 */ char accountName[24];
+  /* 002E */ char characterName[24];
+  /* 0046 */ char mapName[16];
+};
+
+struct PACKET_ZS_00706 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ char mapName[16];
+};
+
+struct PACKET_ZS_00721 {
+  /* 0000 */ short header;
+  /* 0002 */ int type;
+  /* 0006 */ unsigned long AID;
+  /* 000A */ int unknown_000A;
+  /* 000E */ int unknown_000E;
+  /* 0012 */ char name[24];
+  /* 002A */ int unknown_002A;
+};
+
+struct PACKET_ZS_00722 {
+  /* 0000 */ short header;
+  /* 0002 */ int type;
+  /* 0006 */ unsigned long AID;
+  /* 000A */ int unknown_000A;
+  /* 000E */ int unknown_000E;
+  /* 0012 */ char name[24];
+};
+
+struct PACKET_ZS_00723 {
+  /* 0000 */ short header;
+  /* 0002 */ int type;
+  /* 0006 */ unsigned long AID;
+  /* 000A */ int unknown_000A;
+  /* 000E */ int unknown_000E;
+  /* 0012 */ unsigned long targetAID;
+  /* 0016 */ int targetGID;
+  /* 001A */ char name[24];
+};
+
+struct PACKET_ZS_SEND_00721 {
+  /* 0000 */ short header;
+  /* 0002 */ int type;
+  /* 0006 */ unsigned long AID;
+  /* 000A */ unsigned long targetAID;
+  /* 000E */ int unknown_000E;
+  /* 0012 */ int unknown_0012;
+  /* 0016 */ char mapName[16];
+  /* 0026 */ char characterName[24];
+};
+
+struct PACKET_ZS_00741 {
+  /* 0000 */ short header;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ int unknown_0006;
+  /* 000A */ char name[24];
+  /* 0022 */ char mapName[16];
+  /* 0032 */ int unknown_0032;
+  /* 0036 */ int unknown_0036;
+};
+
+struct PACKET_ZS_SEND_00741 {
+  /* 0000 */ short header;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ int unknown_0006;
+  /* 000A */ char name[24];
+  /* 0022 */ char mapName[16];
+  /* 0032 */ int unknown_0032;
+  /* 0036 */ int unknown_0036;
+};
+
+struct PACKET_ZS_SEND_00741_FAIL {
+  /* 0000 */ short header;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ unsigned char result;
+  /* 0007 */ char name[24];
+};
+
+struct PACKET_ZS_00752 {
+  /* 0000 */ short header;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ int unknown_0006;
+  /* 000A */ char name[24];
+  /* 0022 */ char mapName[24];
+  /* 003A */ char unknown_003A[16];
+  /* 004A */ int unknown_004A;
+  /* 004E */ int unknown_004E;
+};
+
+struct PACKET_ZS_SEND_00752 {
+  /* 0000 */ short header;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ int unknown_0006;
+  /* 000A */ char name[24];
+  /* 0022 */ char mapName[24];
+  /* 003A */ char unknown_003A[16];
+  /* 004A */ int unknown_004A;
+  /* 004E */ int unknown_004E;
+};
+
+struct PACKET_ZS_SEND_00752_FAIL {
+  /* 0000 */ short header;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ unsigned char result;
+  /* 0007 */ char name[24];
+  /* 001F */ char mapName[24];
+};
+
+struct PACKET_ZS_00753 {
+  /* 0000 */ short header;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ int unknown_0006;
+  /* 000A */ char name[24];
+  /* 0022 */ char mapName[24];
+};
+
+struct PACKET_ZS_SEND_00753 {
+  /* 0000 */ short header;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ int unknown_0006;
+  /* 000A */ char name[24];
+  /* 0022 */ char mapName[24];
+};
+
+struct PACKET_ZS_00750 {
+  /* 0000 */ short header;
+  /* 0002 */ int GID;
+  /* 0006 */ unsigned long AID;
+  /* 000A */ short job;
+};
+
+struct PACKET_ZS_00758 {
+  /* 0000 */ short header;
+  /* 0002 */ short length;
+  /* 0004 */ char partyName[60];
+  /* 0040 */ unsigned char unknown_0040;
+  /* 0041 */ unsigned long partyID;
+  /* 0045 */ int masterGID;
+  /* 0049 */ int unknown_0049;
+  /* 004D */ char dungeonName[1];
+};
+
+struct PACKET_ZS_GUILD {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long GDID;
+};
+
+struct PACKET_ZS_GUILD2 {
+  /* 0000 */ short header;
+  /* 0002 */ short unknown_0002;
+  /* 0004 */ unsigned long GDID;
+};
+
 struct PACKET_ZS_HEADER {
   /* 0000 */ short header;
 };
@@ -687,6 +886,7 @@ public:
   void fn_01076(int zsid, int unknown1, unsigned long unknown2, int unknown3, int unknown4);
   void fn_01050(int zsid, int unknown1, char* packet);
   void fn_01062(int unknown1, char* packet);
+  void DispatchPacket(int zsid, short packetType, unsigned long GDID, unsigned short length, char* buffer);
   void ChangeAgitGuild(unsigned long oldGDID, unsigned long newGDID);
 };
 
@@ -705,6 +905,11 @@ public:
   void fn_00634(int zsid, short length, const char* data);
 };
 
+class CZSScheduler {
+public:
+  void fn_00094(const std::shared_ptr<void>& unknown1);
+};
+
 class CZClient {
 public:
   virtual void fn_00580();
@@ -715,6 +920,8 @@ public:
   virtual void fn_00585(int length, char* data);
   void fn_00592(std::string unknown1);
   int fn_00583();
+  void fn_00579(std::string unknown1);
+  void fn_00785();
   void fn_00595(unsigned long unknown1, unsigned char unknown2, std::string unknown3);
   // INLINED
   int GetHSID() const {
@@ -725,8 +932,10 @@ public:
   /* 0038 */ int m_zsid;
   /* 003C */ char unknown_003C[0x18];
   /* 0054 */ int m_hsid;
-  /* 0058 */ char unknown_0058[0x28];
+  /* 0058 */ CZSScheduler m_scheduler;
+  /* 005C */ char unknown_005C[0x24];
   /* 0080 */ int m_unknown0080;
+  /* 0084 */ unsigned long m_connectSeq;
 };
 
 class CPacketHandler {
@@ -775,12 +984,15 @@ public:
   void fn_01612(int unknown1, unsigned long unknown2, unsigned long unknown3, std::string unknown4, std::string unknown5, unsigned long unknown6,
                 std::string unknown7);
   bool fn_01602(unsigned long unknown1);
+  void fn_01604(int zsid, unsigned long* unknown1);
+  void fn_01606(unsigned long unknown1, unsigned long unknown2, unsigned long unknown3, std::string unknown4);
   void fn_01608(int unknown1, unsigned long unknown2, unsigned long unknown3, unsigned long unknown4, std::string unknown5);
 };
 
 class CZSMgr2ec8 {
 public:
   void fn_01172(std::string unknown1, int unknown2);
+  void fn_01175(unsigned long unknown1);
   void fn_01177(int zsid);
   int fn_01178(std::string unknown1);
   void fn_01180(unsigned long unknown1);
@@ -791,6 +1003,10 @@ class CZSMgr2ecc {
 public:
   void fn_01217(int unknown1, int unknown2, char* unknown3, int unknown4);
   void fn_01226(unsigned long unknown1);
+  void fn_01227(unsigned long unknown1, unsigned long unknown2, unsigned long unknown3);
+  void fn_01228(unsigned long unknown1, unsigned long unknown2, unsigned long unknown3);
+  void fn_01229(int unknown1, unsigned long unknown2);
+  void fn_01230(int unknown1);
 };
 
 // GLOBAL: gl_00142
@@ -881,9 +1097,67 @@ public:
   }
 };
 
+
+class CInstantMapMgr {
+  static CInstantMapMgr* m_cpSelf;
+public:
+  // INLINED
+  static CInstantMapMgr* GetObj() {
+    return m_cpSelf;
+  }
+  void fn_01770(int zsid, unsigned long* unknown1);
+};
+
+class CMemorialDungeonFileLog {
+  static CMemorialDungeonFileLog* m_cpSelf;
+public:
+  // INLINED
+  static CMemorialDungeonFileLog* GetObj() {
+    return m_cpSelf;
+  }
+  void fn_02615(const char* path, int line, int unknown1, unsigned long unknown2, const char* format, ...);
+};
+
+class CAsyncWorkUpdatePartyMemberInfo {
+public:
+  void Set(unsigned long groupId, unsigned long characterId, short value002C, short value002E);
+};
+
+class CZSAsyncWorkPool {
+public:
+  std::shared_ptr<CAsyncWorkUpdatePartyMemberInfo> fn_02244(std::string name);
+};
+
+class CZSAsyncMgr3098 {
+public:
+  /* 0000 */ char unknown_0000[0x24];
+  /* 0024 */ CZSAsyncWorkPool m_pool;
+  void fn_02254(std::shared_ptr<CAsyncWorkUpdatePartyMemberInfo> work);
+};
+
+// GLOBAL: gl_00186
+CZSAsyncMgr3098* g_zsAsyncMgr3098;
+
+// GLOBAL: gl_00185
+int g_broadcastLog;
+
+class CZSConnectStep {
+public:
+  /* 0004 */ int m_id;
+  /* 0008 */ unsigned long m_time;
+  /* 000C */ char unknown_000C[4];
+  /* 0010 */ int m_unknown0010;
+  /* 0014 */ int m_unknown0014;
+  CZSConnectStep(int id, unsigned long time);
+  virtual ~CZSConnectStep();
+  virtual bool Execute(CZClient* client);
+};
+
 class CZPacketHandler : public CPacketHandler {
 public:
   /* 0008 */ CZClient* m_client;
+  /* 000C */ unsigned long m_lastRecvTime;
+  int fn_00680(short header, int length);
 
   void fn_00685(int length);
   void fn_00686(short header, int length);
@@ -963,6 +1237,24 @@ public:
   void fn_00779(const PACKET_ZS_00776* packet);
   void fn_00780(const PACKET_ZS_00780* packet);
   void fn_00781(const PACKET_ZS_00780* packet);
+  void fn_00683(int length);
+  void fn_00701(int length);
+  void fn_00702(int length);
+  void fn_00703(int length);
+  void fn_00706(int length);
+  int fn_00708();
+  void fn_00711(int length);
+  void fn_00721(int length);
+  void fn_00722(int length);
+  void fn_00723(int length);
+  void fn_00727(int length);
+  void fn_00731(char* packet);
+  void fn_00741(const PACKET_ZS_00741* packet);
+  void fn_00746(char* packet);
+  void fn_00750(const PACKET_ZS_00750* packet);
+  void fn_00752(const PACKET_ZS_00752* packet);
+  void fn_00753(const PACKET_ZS_00753* packet);
+  void fn_00758(int length);
 };
 
 // OFFSET: 0x00415023
@@ -2112,5 +2404,285 @@ void CZPacketHandler::fn_00747(const PACKET_ZS_00747* packet) {
     m_client->m_unknown0080--;
   } else {
     m_client->m_unknown0080++;
+  }
+}
+
+// OFFSET: 0x00410ECE
+// FUNCTION: fn_00683
+void CZPacketHandler::fn_00683(int length) {
+  PACKET_ZS_00683 packet = {};
+  m_recvQueue->GetData(sizeof(packet), (char*)&packet);
+  if (packet.result == 5) {
+    g_userMgr.fn_01333(packet.friendAID, packet.friendGID, packet.AID, packet.GID);
+  } else if (packet.result == 1 || packet.result == 6) {
+    CUserData* user = g_userMgr.SearchUser(packet.AID, packet.GID);
+    CUserData* friendUser = g_userMgr.SearchUser(packet.friendAID, packet.friendGID);
+    if (user != NULL && friendUser != NULL)
+      g_userMgr.fn_00784(user->m_zoneServerID, packet.result, packet.AID, packet.friendAID, packet.friendGID, friendUser->m_characterName);
+  } else {
+    CUserData* user = g_userMgr.SearchUser(packet.AID, packet.GID);
+    if (user != NULL)
+      g_userMgr.fn_00784(user->m_zoneServerID, packet.result, packet.AID, packet.friendAID, packet.friendGID, user->m_characterName);
+  }
+}
+
+
+
+
+// OFFSET: 0x00411A47
+// FUNCTION: fn_00706
+void CZPacketHandler::fn_00706(int length) {
+  PACKET_ZS_00706 packet = {};
+  m_recvQueue->GetData(sizeof(packet), (char*)&packet);
+  CUserData* user = g_userMgr.SearchUser(packet.AID, 0);
+  if (user != NULL) {
+    std::string oldMapName(user->m_mapName);
+    memcpy(user->m_mapName, packet.mapName, 16);
+    m_client->fn_00592(oldMapName);
+    m_client->fn_00579(std::string(user->m_mapName));
+    CMemorialDungeonMgr::GetObj()->fn_01607(user->m_GID, user->m_AID, oldMapName);
+    CMemorialDungeonMgr::GetObj()->fn_01606(user->m_groupID, user->m_GID, user->m_AID, std::string(user->m_mapName));
+    g_partyMgr.fn_00506(user->m_groupID, packet.AID, user->m_mapName);
+  }
+}
+
+
+
+
+
+// OFFSET: 0x00412549
+// FUNCTION: fn_00723
+void CZPacketHandler::fn_00723(int length) {
+  PACKET_ZS_00723 packet = {};
+  m_recvQueue->GetData(sizeof(packet), (char*)&packet);
+  CUserData* sender = g_userMgr.SearchUser(packet.AID, 0);
+  CUserData* target = NULL;
+  if (packet.type == 0 || packet.type == 2 || packet.type == 5)
+    target = g_userMgr.SearchUser(packet.targetAID, packet.targetGID);
+  else if (packet.type == 1 || packet.type == 3)
+    target = g_userMgr.SearchUserByName(packet.name, 0);
+  if (sender != NULL && target != NULL) {
+    PACKET_ZS_SEND_00721 sendPacket = {};
+    sendPacket.header = 0x2989;
+    sendPacket.type = packet.type;
+    sendPacket.AID = packet.AID;
+    sendPacket.targetAID = target->m_AID;
+    sendPacket.unknown_000E = packet.unknown_000A;
+    sendPacket.unknown_0012 = packet.unknown_000E;
+    memcpy(sendPacket.mapName, sender->m_mapName, 16);
+    memcpy(sendPacket.characterName, sender->m_characterName, 24);
+    if (CServerInfoMgr::GetObj()->IsSameDestinationOne(m_client->m_zsid, target->m_zoneServerID))
+      CZsvrMgr::GetObj()->fn_00634(target->m_zoneServerID, sizeof(sendPacket), (char*)&sendPacket);
+  }
+}
+
+// OFFSET: 0x004127C7
+// FUNCTION: fn_00727
+void CZPacketHandler::fn_00727(int length) {
+  struct PACKET_ZS_SEND_00727 {
+    short header;
+  } sendPacket = {0x2A3C};
+  m_client->fn_00585(sizeof(sendPacket), (char*)&sendPacket);
+  NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%d) auth... complete", m_client->m_zsid);
+  CInstantMapMgr::GetObj()->fn_01770(m_client->m_zsid, &m_client->m_connectSeq);
+  CMemorialDungeonMgr::GetObj()->fn_01604(m_client->m_zsid, &m_client->m_connectSeq);
+  m_client->fn_00785();
+  g_zsMgr2ecc->fn_01230(m_client->m_zsid);
+  CZSConnectStep* step = new (std::nothrow) CZSConnectStep(CIsvrSchedulerIdentity::GetObj()->Get(), timeGetTime());
+  if (step != NULL) {
+    step->m_unknown0010 = 1;
+    step->m_unknown0014 = 0;
+  }
+  std::shared_ptr<void> task(step);
+  m_client->m_scheduler.fn_00094(task);
+}
+
+// OFFSET: 0x00412A8E
+// FUNCTION: fn_00731
+void CZPacketHandler::fn_00731(char* packet) {
+  unsigned short length = *(unsigned short*)(packet + 2);
+  char* sendBuffer = (char*)_malloca(length);
+  if (sendBuffer != NULL) {
+    *(short*)sendBuffer = 0x291F;
+    *(unsigned short*)(sendBuffer + 2) = length;
+    memcpy_s(sendBuffer + 4, length - 4, packet + 4, length - 4);
+    CZsvrMgr::GetObj()->fn_00622(length, sendBuffer);
+    _freea(sendBuffer);
+  }
+  if (g_broadcastLog == 1) {
+    FILE* file = fopen("BroadCastLog.log", "a");
+    if (file != NULL) {
+      std::string text(packet + 4, length - 4);
+      fprintf(file, " BroadCastLog = %s \n", text.c_str());
+      fclose(file);
+    }
+  }
+}
+
+// OFFSET: 0x00412EFC
+// FUNCTION: fn_00741
+void CZPacketHandler::fn_00741(const PACKET_ZS_00741* packet) {
+  int zsid = g_zsMgr2ec8->fn_01178(std::string(packet->name));
+  if (zsid == -1) {
+    PACKET_ZS_SEND_00741_FAIL sendPacket = {};
+    sendPacket.header = 0x2A53;
+    sendPacket.unknown_0002 = packet->unknown_0006;
+    sendPacket.result = 3;
+    strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
+    m_client->fn_00585(sizeof(sendPacket), (char*)&sendPacket);
+  } else {
+    PACKET_ZS_SEND_00741 sendPacket = {};
+    sendPacket.header = 0x2A51;
+    sendPacket.unknown_0002 = packet->unknown_0002;
+    sendPacket.unknown_0006 = packet->unknown_0006;
+    strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
+    strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
+    sendPacket.unknown_0032 = packet->unknown_0032;
+    sendPacket.unknown_0036 = packet->unknown_0036;
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), (char*)&sendPacket);
+  }
+}
+
+// OFFSET: 0x0041323A
+// FUNCTION: fn_00746
+void CZPacketHandler::fn_00746(char* packet) {
+  unsigned short length = *(unsigned short*)(packet + 2);
+  if (packet[4] == 1) {
+#pragma pack(push, 1)
+    struct PACKET_ZS_SEND_00746 {
+      /* 0000 */ short header;
+      /* 0002 */ int AID;
+      /* 0006 */ char name[24];
+      /* 001E */ int unknown_001E;
+    } sendPacket = {};
+#pragma pack(pop)
+    sendPacket.header = 0x2A43;
+    sendPacket.AID = -1;
+    memcpy(sendPacket.name, packet + 5, 24);
+    sendPacket.unknown_001E = *(int*)(packet + 29);
+    if ((length - 0x21) % 8 != 0)
+      return;
+    int count = (length - 0x21) / 8;
+    unsigned long* entries = (unsigned long*)(packet + 0x21);
+    for (int i = 0; i < count; i++) {
+      int zsid = g_userMgr.SearchZoneServerID(entries[i * 2 + 1], entries[i * 2]);
+      if (zsid != 0) {
+        sendPacket.AID = entries[i * 2 + 1];
+        CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), (char*)&sendPacket);
+      }
+    }
+  } else {
+    if ((length - 0x21) % 8 != 0)
+      return;
+    int count = (length - 0x21) / 8;
+    unsigned long* entries = (unsigned long*)(packet + 0x21);
+    for (int i = 0; i < count; i++)
+      g_zsMgr2ec8->fn_01175(entries[i * 2]);
+  }
+}
+
+// OFFSET: 0x00413419
+// FUNCTION: fn_00750
+void CZPacketHandler::fn_00750(const PACKET_ZS_00750* packet) {
+  CUserData* user = g_userMgr.SearchUser(packet->AID, packet->GID);
+  if (user != NULL) {
+    user->m_job = packet->job;
+    if (packet->job == 0xFA1)
+      user->m_level = 1;
+    CParty* party = g_partyMgr.SearchParty(user->m_groupID);
+    if (party != NULL) {
+      CHARINFO_IN_GROUP* member = party->SearchMember(user->m_AID);
+      if (member != NULL) {
+        member->m_job = packet->job;
+        std::shared_ptr<CAsyncWorkUpdatePartyMemberInfo> work = g_zsAsyncMgr3098->m_pool.fn_02244("UpdatePartyMemberInfo");
+        if (work) {
+          work->Set(user->m_groupID, user->m_GID, user->m_level, user->m_job);
+          g_zsAsyncMgr3098->fn_02254(work);
+        }
+      }
+    }
+  }
+}
+
+// OFFSET: 0x0041358D
+// FUNCTION: fn_00752
+void CZPacketHandler::fn_00752(const PACKET_ZS_00752* packet) {
+  int zsid = g_zsMgr2ec8->fn_01178(std::string(packet->mapName));
+  if (zsid == -1) {
+    PACKET_ZS_SEND_00752_FAIL sendPacket = {};
+    sendPacket.header = 0x2A5D;
+    sendPacket.unknown_0002 = packet->unknown_0006;
+    sendPacket.result = 3;
+    strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
+    strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
+    m_client->fn_00585(sizeof(sendPacket), (char*)&sendPacket);
+  } else {
+    PACKET_ZS_SEND_00752 sendPacket = {};
+    sendPacket.header = 0x2A5B;
+    sendPacket.unknown_0002 = packet->unknown_0002;
+    sendPacket.unknown_0006 = packet->unknown_0006;
+    strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
+    strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
+    strncpy_s(sendPacket.unknown_003A, sizeof(sendPacket.unknown_003A), packet->unknown_003A, _TRUNCATE);
+    sendPacket.unknown_004A = packet->unknown_004A;
+    sendPacket.unknown_004E = packet->unknown_004E;
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), (char*)&sendPacket);
+  }
+}
+
+// OFFSET: 0x004136B9
+// FUNCTION: fn_00753
+void CZPacketHandler::fn_00753(const PACKET_ZS_00753* packet) {
+  int zsid = g_zsMgr2ec8->fn_01178(std::string(packet->mapName));
+  if (zsid == -1) {
+    PACKET_ZS_SEND_00752_FAIL sendPacket = {};
+    sendPacket.header = 0x2A61;
+    sendPacket.unknown_0002 = packet->unknown_0006;
+    sendPacket.result = 3;
+    strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
+    strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
+    m_client->fn_00585(sizeof(sendPacket), (char*)&sendPacket);
+  } else {
+    PACKET_ZS_SEND_00753 sendPacket = {};
+    sendPacket.header = 0x2A5F;
+    sendPacket.unknown_0002 = packet->unknown_0002;
+    sendPacket.unknown_0006 = packet->unknown_0006;
+    strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
+    strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), (char*)&sendPacket);
+  }
+}
+
+// OFFSET: 0x004139F0
+// FUNCTION: fn_00758
+void CZPacketHandler::fn_00758(int length) {
+  char buffer[0x400] = {};
+  if (m_recvQueue->GetData(length, buffer) == -1)
+    return;
+  PACKET_ZS_00758* packet = (PACKET_ZS_00758*)buffer;
+  buffer[0x40] = 0;
+  buffer[packet->length] = 0;
+  CParty* party = g_partyMgr.SearchParty(packet->partyID);
+  if (party != NULL && packet->masterGID == (int)party->fn_00436()) {
+    CMemorialDungeonMgr::GetObj()->fn_01612(m_client->m_hsid, packet->masterGID, packet->unknown_0049, std::string(packet->dungeonName),
+                                           std::string(packet->partyName), packet->partyID, std::string(party->fn_00435()));
+  } else {
+    CMemorialDungeonFileLog::GetObj()->fn_02615("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zspackethandler.cpp", 0x11C3, 0,
+                                               packet->partyID, "fail Subscription Error PartyID(%d)", packet->partyID);
+    int sendLength = packet->length - 0x4D + 0x10;
+    char* sendBuffer = (char*)_malloca(sendLength);
+    if (sendBuffer == NULL) {
+      NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zspackethandler.cpp", 0x11C8,
+                                           "Stack Memory Buffer is NULL.");
+      return;
+    }
+    memset(sendBuffer, 0, sendLength);
+    *(short*)sendBuffer = 0x2A7B;
+    *(short*)(sendBuffer + 2) = (short)sendLength;
+    *(int*)(sendBuffer + 4) = packet->unknown_0049;
+    *(int*)(sendBuffer + 8) = packet->masterGID;
+    *(int*)(sendBuffer + 12) = 0;
+    m_client->fn_00585(sendLength, sendBuffer);
+    _freea(sendBuffer);
   }
 }

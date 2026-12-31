@@ -38,3 +38,5 @@ private:
 };
 
 static_assert(sizeof(CPacketSizeMgr) == 0x8, "");
+
+extern CPacketSizeMgr g_packetSizeMgr;
