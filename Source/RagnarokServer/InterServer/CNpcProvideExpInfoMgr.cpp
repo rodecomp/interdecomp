@@ -27,6 +27,13 @@ typedef _Tree_node<CNpcProvideExpInfoMgr::lcInfo, void*> _InfoNode;
 typedef _Tset_traits<CNpcProvideExpInfoMgr::lcInfo, less<CNpcProvideExpInfoMgr::lcInfo>, allocator<CNpcProvideExpInfoMgr::lcInfo>, true> _InfoTraits;
 typedef _Tree_val<_Tree_simple_types<CNpcProvideExpInfoMgr::lcInfo> > _InfoTreeVal;
 
+// OFFSET: 0x00415CC1
+// FUNCTION: fn_00813
+template <>
+_Tree<_InfoTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+
 template <>
 _InfoNode* _Tree_comp_alloc<_InfoTraits>::_Buynode0();
 template <>
