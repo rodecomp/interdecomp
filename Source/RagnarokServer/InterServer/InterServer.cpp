@@ -426,3 +426,238 @@ BOOL InitWindow(HINSTANCE in_hInstance, int in_nCmdShow) {
   g_mainWindow = hWnd;
   return TRUE;
 }
+
+#include "RagnarokServer/InterServer/CNpcProvideExpInfoMgr.h"
+#include "RagnarokServer/InterServer/Instant_Map/InstantMapMgr.h"
+#include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonMgr.h"
+#include "RagnarokServer/InterServer/ServerExpInfoMgr.h"
+#include "RagnarokServer/InterServer/ServerManager/CMsvrAcceptHandler.h"
+#include "RagnarokServer/InterServer/ServerManager/CMsvrAcceptThread.h"
+#include "RagnarokServer/InterServer/Statistics/StatisticsMgr.h"
+#include "RagnarokServer/InterServer/ZSvr/CZsvrAcceptHandler.h"
+#include "RagnarokServer/shared/CServerInfoMgr.h"
+#include "RagnarokServer/shared/MyMiniDumpUnhandledExceptionHandler.h"
+#include "RagnarokServer/shared/N2System/DBLog/N2DBLogMgr.h"
+#include "RagnarokServer/shared/N3Thread.h"
+#include "RagnarokServer/shared/ThreadSafeBuffer.h"
+
+bool fn_01281(HINSTANCE in_hInstance, int in_nCmdShow);
+PairBoolString fn_01286();
+void fn_01272();
+
+class CCharacterDBManager {
+public:
+  static bool CreateInstance(const std::string& in_ConnectStr);
+  static void DestroyInstance();
+  static CCharacterDBManager* GetObj();
+  bool Begin();
+  void Connect();
+  void End();
+};
+
+class CProcessThread {
+public:
+  static bool CreateInstance();
+  static void DestroyInstance();
+  bool Begin();
+  void End();
+};
+
+class CZsvrAcceptThread : public N3Thread {
+public:
+  static CZsvrAcceptThread* m_cpSelf;
+  static bool CreateInstance(const unsigned long in_IPAddr, const short in_Port);
+  static void DestroyInstance();
+  NIPAddr fn_01276();
+  int fn_01279();
+};
+
+// GLOBAL: gl_00214
+int g_usePrivateIP;
+
+// GLOBAL: gl_00245
+int g_unknown4e2f4c;
+
+// GLOBAL: gl_00246
+int g_unknown4e2f18;
+
+// OFFSET: 0x00426AE2
+// FUNCTION: fn_01288
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
+  if (!CMyMiniDumpUnhandledExceptionHandler::CreateInstance(NULL))
+    return 0;
+  if (!NCriticalErrorLog::CreateInstance())
+    return 0;
+  if (!NTraceLog::CreateInstance())
+    return 0;
+  NTraceLog::GetObj()->SetOutput(true);
+
+  HANDLE mutex = CreateMutexA(NULL, FALSE, "Global\\Ragnarok Inter Server");
+  if (WaitForSingleObject(mutex, 0) != WAIT_OBJECT_0) {
+    MessageBoxA(NULL, "Another Inter Server is Still Executing", NULL, MB_OK);
+    return 0;
+  }
+  if (!fn_01281(hInstance, nCmdShow))
+    return 0;
+
+  PairBoolString startup = fn_01286();
+  if (!startup.first) {
+    MessageBoxA(NULL, startup.second.c_str(), "Startup()", MB_OK);
+    return 0;
+  }
+
+  int serverID = CServerInfoMgr::GetObj()->m_LocalServerInfo.m_SID;
+  unsigned long ipAddr = CServerInfoMgr::GetObj()->GetServerPrivateIPAddr(serverID);
+  if (ipAddr == 0)
+    g_usePrivateIP = 0;
+  int port;
+  if (g_usePrivateIP == 0) {
+    ipAddr = CServerInfoMgr::GetObj()->GetLocalIPAddr(0);
+    port = CServerInfoMgr::GetObj()->m_LocalServerInfo.m_Port;
+  } else {
+    port = CServerInfoMgr::GetObj()->GetServerPrivatePort(serverID);
+  }
+  port &= 0xFFFF;
+
+  MSG msg;
+  memset(&msg, 0, sizeof(msg));
+  int idleCount = 0;
+
+  std::string globalDSN = "FILEDSN=.\\" + std::string("globalinfo.dsn") + ";PWD=" + CInterServerConfigMgr::GetObj()->GetGlobalInfoPwd();
+  if (!CGlobalDBManager::CreateInstance(globalDSN))
+    MessageBoxA(NULL, "CGlobalDBManager::CreateInstance()", "CGlobalDBManager", MB_OK);
+  if (!CGlobalDBManager::GetObj()->Begin())
+    MessageBoxA(NULL, "InstanceCGlobalDBManager()->Start()", "CGlobalDBManager", MB_OK);
+  CGlobalDBManager::GetObj()->Connect();
+
+  std::string characterDSN = "FILEDSN=.\\" + std::string("character.dsn") + ";PWD=" + CInterServerConfigMgr::GetObj()->GetCharacterPwd();
+  if (!CCharacterDBManager::CreateInstance(characterDSN))
+    MessageBoxA(NULL, "CCharacterDBManager::CreateInstance()", "CCharacterDBManager", MB_OK);
+  if (!CCharacterDBManager::GetObj()->Begin())
+    MessageBoxA(NULL, "InstanceCCharacterDBManager()->Start()", "CCharacterDBManager", MB_OK);
+  CCharacterDBManager::GetObj()->Connect();
+
+  std::string logDSN = "";
+  logDSN = "FILEDSN=.\\" + std::string("log.dsn") + ";PWD=" + CInterServerConfigMgr::GetObj()->GetLogPwd();
+  int logThreadNum = GetPrivateProfileIntA("SETTING", "database log work thread number", 2, g_interServerConfigFile);
+  if (!N2DBLogMgr::CreateInstance(logThreadNum, logDSN)) {
+    MessageBoxA(NULL, "DB Log Manager Error", "N2DBLogMgr", MB_OK);
+    return 0;
+  }
+  if (!CInstantMapMgr::CreateInstance()) {
+    MessageBoxA(NULL, "Create Instance Error", "InstantMapMgr", MB_OK);
+    return 0;
+  }
+  if (!CMemorialDungeonMgr::CreateInstance()) {
+    MessageBoxA(NULL, "Create Instance Error", "MemorialDungeonMgr", MB_OK);
+    return 0;
+  }
+  if (!CProcessThread::CreateInstance()) {
+    MessageBoxA(NULL, "Create Instance Error", "ProcessThread", MB_OK);
+    return 0;
+  }
+  if (!CStatisticsMgr::CreateInstance()) {
+    MessageBoxA(NULL, "Create Instance Error", "StatisticsMgr", MB_OK);
+    return 0;
+  }
+  if (!CZsvrAcceptHandler::CreateInstance()) {
+    MessageBoxA(NULL, "Create Instance Error", "CZsvrAcceptHandler", MB_OK);
+    return 0;
+  }
+  CZsvrAcceptHandler::GetObj()->Init(g_usePrivateIP != 0, 40);
+  if (!CZsvrAcceptThread::CreateInstance(ipAddr, static_cast<short>(port))) {
+    MessageBoxA(NULL, "Create Instance Error", "CZsvrAcceptThread", MB_OK);
+    return 0;
+  }
+  if (!CMsvrAcceptHandler::CreateInstance()) {
+    MessageBoxA(NULL, "Create Instance Error", "CMsvrAcceptHandler", MB_OK);
+    return 0;
+  }
+  CMsvrAcceptHandler::GetObj()->Init(40);
+
+  char mgrIPBuffer[260];
+  memset(mgrIPBuffer, 0, sizeof(mgrIPBuffer));
+  GetPrivateProfileStringA("Server Manager", "ip", "127.0.0.1", mgrIPBuffer, sizeof(mgrIPBuffer), g_interServerConfigFile);
+  NIPAddr mgrIPAddr = NIPAddr(std::string(mgrIPBuffer));
+  int mgrPort = GetPrivateProfileIntA("Server Manager", "port", 4000, g_interServerConfigFile);
+  unsigned long mgrIP = mgrIPAddr.m_IPAddr;
+  if (mgrIP == NIPAddr(std::string("127.0.0.1")).m_IPAddr) {
+    mgrIP = NIPAddr(CServerInfoMgr::GetObj()->GetServerIPAddr(serverID)).m_IPAddr;
+    mgrPort = CServerInfoMgr::GetObj()->GetServerPort(serverID);
+  }
+
+  bool duplicate = mgrIP == CZsvrAcceptThread::m_cpSelf->fn_01276().m_IPAddr && mgrPort == CZsvrAcceptThread::m_cpSelf->fn_01279();
+  if (duplicate) {
+    char buffer[1024];
+    memset(buffer, 0, sizeof(buffer));
+    NIPAddr zsvrIPAddr = CZsvrAcceptThread::m_cpSelf->fn_01276();
+    sprintf_s(buffer, sizeof(buffer), "duplicate accept ip/port found\nZSVR %s(%d)\nMGR %s(%d)",
+              fn_02420(zsvrIPAddr), CZsvrAcceptThread::m_cpSelf->fn_01279(), fn_02420(mgrIPAddr), mgrPort);
+    MessageBoxA(NULL, buffer, "MGR Accept Thread", MB_OK);
+    ExitProcess(0);
+  }
+  if (!CMsvrAcceptThread::CreateInstance(NIPAddr(mgrIP), static_cast<short>(mgrPort))) {
+    MessageBoxA(NULL, "Create Instance Error", "CMsvrAcceptThread", MB_OK);
+    ExitProcess(0);
+  }
+  if (!N2DBLogMgr::GetObj()->Start()) {
+    MessageBoxA(NULL, "Start() Error", "N2DBLogMgr", MB_OK);
+    return 0;
+  }
+  if (!fn_01308()->Begin()) {
+    MessageBoxA(NULL, "Start() Error", "ProcessThread", MB_OK);
+    return 0;
+  }
+  if (!CZsvrAcceptThread::m_cpSelf->Begin()) {
+    MessageBoxA(NULL, "Start() Error", "InstanceCZsvrAcceptThread", MB_OK);
+    return 0;
+  }
+  if (!CMsvrAcceptThread::GetObj()->Begin()) {
+    MessageBoxA(NULL, "Start() Error", "CMsvrAcceptThread", MB_OK);
+    return 0;
+  }
+
+  g_unknown4e2f4c = 1;
+  while (msg.message != WM_QUIT) {
+    if (!PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) {
+      int count = idleCount;
+      int next = idleCount + 1;
+      if (idleCount > 100)
+        Sleep(1);
+      idleCount = count < 101 ? next : 0;
+      if (g_unknown4e2f18 == 1 && g_userMgr.GetUserCount() == 0)
+        DestroyWindow(g_mainWindow);
+    } else {
+      TranslateMessage(&msg);
+      DispatchMessageA(&msg);
+    }
+  }
+
+  CNpcProvideExpInfoMgr::GetObj()->SaveToDB();
+  CZsvrAcceptThread::m_cpSelf->End();
+  CZsvrAcceptThread::DestroyInstance();
+  CZsvrAcceptHandler::DestroyInstance();
+  CMsvrAcceptThread::GetObj()->End();
+  CMsvrAcceptThread::DestroyInstance();
+  CMsvrAcceptHandler::DestroyInstance();
+  fn_01308()->End();
+  N2DBLogMgr::GetObj()->Stop();
+  CIGuildMgr::GetObj()->fn_01059();
+  CStatisticsMgr::DestroyInstance();
+  CProcessThread::DestroyInstance();
+  CMemorialDungeonMgr::DestroyInstance();
+  CInstantMapMgr::DestroyInstance();
+  N2DBLogMgr::DestroyInstance();
+  CNpcProvideExpInfoMgr::DestroyInstance();
+  CServerExpInfoMgr::DestroyInstance();
+  CCharacterDBManager::GetObj()->End();
+  CCharacterDBManager::DestroyInstance();
+  CGlobalDBManager::GetObj()->End();
+  CGlobalDBManager::DestroyInstance();
+  fn_01272();
+  NTraceLog::DestroyInstance();
+  NCriticalErrorLog::DestroyInstance();
+  CMyMiniDumpUnhandledExceptionHandler::DestroyInstance();
+  ExitProcess(0);
+  return 0;
+}
