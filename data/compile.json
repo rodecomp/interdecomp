@@ -87,6 +87,7 @@
   "Source/RagnarokServer/shared/CServerInfoMgr.cpp": 0,
   "Source/RagnarokServer/shared/Client.cpp": 0,
   "Source/RagnarokServer/shared/Guild/Guild.cpp": 0,
+  "Source/RagnarokServer/shared/Guild/GuildMgr.cpp": 0,
   "Source/RagnarokServer/shared/N2SyncObject.cpp": 0,
   "Source/RagnarokServer/shared/N2System/DBLog/N2DBLog.cpp": 0,
   "Source/RagnarokServer/shared/N2System/DBLog/N2DBLogRequestQueue.cpp": 0,
