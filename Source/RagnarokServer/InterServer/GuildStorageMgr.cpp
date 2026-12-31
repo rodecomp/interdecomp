@@ -84,6 +84,13 @@ void GuildStorageQueue::_Tidy() {
   this->_Map() = _Mapptr();
 }
 
+// OFFSET: 0x00407C1C
+// FUNCTION: fn_00375
+template <>
+GuildStorageQueue::~deque() noexcept {
+  _Tidy();
+}
+
 // OFFSET: 0x004083DA
 // FUNCTION: fn_00393
 template <>
