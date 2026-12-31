@@ -7,6 +7,183 @@
 #include <map>
 #include <regex>
 
+namespace std {
+// OFFSET: 0x004415A0
+// FUNCTION: fn_02360
+template <>
+_Node_class<char, regex_traits<char> >::~_Node_class() noexcept {
+  _Tidy(_Coll);
+  delete _Small;
+  delete _Large;
+  delete _Ranges;
+  _Tidy(_Equiv);
+}
+
+// OFFSET: 0x0044150B
+// FUNCTION: fn_02358
+template <>
+collate<char>::~collate() noexcept {
+  free(_Coll._LocaleName);
+}
+
+
+// OFFSET: 0x00440986
+// FUNCTION: fn_02322
+template <>
+_Matcher<const char*, char, regex_traits<char>, const char*>::_Matcher(const char* _Pfirst, const char* _Plast,
+                                                                       const regex_traits<char>& _Tr, _Root_node* _Re,
+                                                                       unsigned int _Nx,
+                                                                       regex_constants::syntax_option_type _Sf,
+                                                                       regex_constants::match_flag_type _Mf)
+    : _End(_Plast),
+      _First(_Pfirst),
+      _Rep(_Re),
+      _Sflags(_Sf),
+      _Mflags(_Mf),
+      _Matched(false),
+      _Ncap(static_cast<int>(_Nx)),
+      _Longest((_Re->_Flags & _Fl_longest) && !(_Mf & regex_constants::match_any)),
+      _Traits(_Tr) {
+  _Loop_vals.resize(_Re->_Loops);
+  _Adl_verify_range(_Pfirst, _Plast);
+}
+
+template <>
+size_t collate<char>::_Getcat(const locale::facet** _Ppf, const locale* _Ploc);
+
+// OFFSET: 0x004407A3
+// FUNCTION: fn_02318
+template <>
+const collate<char>& use_facet<collate<char> >(const locale& _Loc) {
+  _Lockit _Lock(_LOCK_LOCALE);
+  const locale::facet* _Psave = _Facetptr<collate<char> >::_Psave;
+  const size_t _Id = collate<char>::id;
+  const locale::facet* _Pf = _Loc._Getfacet(_Id);
+  if (_Pf == nullptr) {
+    if (_Psave != nullptr) {
+      _Pf = _Psave;
+    } else if (collate<char>::_Getcat(&_Psave, &_Loc) == static_cast<size_t>(-1)) {
+      throw bad_cast();
+    } else {
+      auto _Pfmod = const_cast<locale::facet*>(_Psave);
+      unique_ptr<_Facet_base> _Psave_guard(static_cast<_Facet_base*>(_Pfmod));
+      _Facet_Register(_Pfmod);
+      _Pfmod->_Incref();
+      _Facetptr<collate<char> >::_Psave = _Psave;
+      _Pf = _Psave;
+      (void)_Psave_guard.release();
+    }
+  }
+  return (static_cast<const collate<char>&>(*_Pf));
+}
+
+// OFFSET: 0x004406F9
+// FUNCTION: fn_02317
+template <>
+template <>
+basic_string<char> _Regex_traits<char>::transform_primary<const char*>(const char* _First, const char* _Last) const {
+  basic_string<char> _Res;
+  if (_First != _Last) {
+    vector<char> _Temp(_First, _Last);
+    _Getctype()->tolower(_Temp.data(), _Temp.data() + _Temp.size());
+    _Res = _Getcoll()->transform(_Temp.data(), _Temp.data() + _Temp.size());
+  }
+  return (_Res);
+}
+
+// OFFSET: 0x00440924
+// FUNCTION: fn_02321
+template <>
+_Builder<const char*, char, regex_traits<char> >::_Builder(const regex_traits<char>& _Tr, regex_constants::syntax_option_type _Fx)
+    : _Root(new _Root_node),
+      _Current(_Root),
+      _Flags(_Fx),
+      _Traits(_Tr),
+      _Bmax(static_cast<int>(_Fx & regex_constants::collate ? 0U : _Bmp_max)),
+      _Tmax(static_cast<int>(_Fx & regex_constants::collate ? 0U : _ARRAY_THRESHOLD)) {
+}
+
+// OFFSET: 0x00440DE9
+// FUNCTION: fn_02335
+template <>
+vector<unsigned int>::vector(const vector& _Right)
+    : _Mybase(_Alty_traits::select_on_container_copy_construction(_Right._Getal())) {
+  if (_Buy(_Right.size())) {
+    _TRY_BEGIN
+    this->_Mylast() = _Ucopy(_Right._Myfirst(), _Right._Mylast(), this->_Myfirst());
+    _CATCH_ALL
+    _Tidy();
+    _RERAISE;
+    _CATCH_END
+  }
+}
+
+// OFFSET: 0x00440E4E
+// FUNCTION: fn_02336
+template <>
+vector<unsigned int>::vector(size_type _Count, const unsigned int& _Val, const allocator<unsigned int>& _Al)
+    : _Mybase(_Al) {
+  if (_Buy(_Count)) {
+    _TRY_BEGIN
+    this->_Mylast() = _Ufill(this->_Myfirst(), _Count, _Val);
+    _CATCH_ALL
+    _Tidy();
+    _RERAISE;
+    _CATCH_END
+  }
+}
+
+// OFFSET: 0x00440C40
+// FUNCTION: fn_02329
+template <>
+_Vb_val<allocator<bool> >::_Vb_val(const _Vb_val& _Right) : _Myvec(_Right._Myvec), _Mysize(_Right._Mysize) {
+  _Alloc_proxy();
+}
+
+// OFFSET: 0x00440C72
+// FUNCTION: fn_02330
+template <>
+_Vb_val<allocator<bool> >::_Vb_val(size_type _Count, const bool& _Val)
+    : _Myvec(_Nw(_Count), static_cast<_Vbase>(_Val ? -1 : 0)) {
+  _Alloc_proxy();
+  _Mysize = 0;
+}
+
+// OFFSET: 0x00440D0F
+// FUNCTION: fn_02332
+template <>
+collate<char>::collate(const _Locinfo& _Lobj, size_t _Refs) : locale::facet(_Refs) {
+  _Init(_Lobj);
+}
+
+template <>
+bool vector<_Tgt_state_t<const char*>::_Grp_t>::_Buy(const size_type _Count);
+
+// OFFSET: 0x00440EAC
+// FUNCTION: fn_02337
+template <>
+vector<_Tgt_state_t<const char*>::_Grp_t>::vector(const vector& _Right)
+    : _Mybase(_Alty_traits::select_on_container_copy_construction(_Right._Getal())) {
+  if (_Buy(_Right.size())) {
+    _TRY_BEGIN
+    this->_Mylast() = _Ucopy(_Right._Myfirst(), _Right._Mylast(), this->_Myfirst());
+    _CATCH_ALL
+    _Tidy();
+    _RERAISE;
+    _CATCH_END
+  }
+}
+
+// OFFSET: 0x00440F11
+// FUNCTION: fn_02338
+template <>
+vector<bool>::vector(size_type _Count, const allocator<bool>& _Al) : _Mybase(_Count, false, _Al) {
+  _Trim(_Count);
+}
+
+}
+
+
 #include "RagnarokServer/shared/NIPAddr.h"
 #include "RagnarokServer/shared/NSyncObject.h"
 
