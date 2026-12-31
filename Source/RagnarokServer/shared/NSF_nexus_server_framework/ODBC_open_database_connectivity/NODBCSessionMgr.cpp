@@ -23,6 +23,12 @@ using _SessionHash = _Hash<stdext::_Hmap_traits<string, NODBCSessionMgr::lcSessi
 typedef _Deque_alloc<_Deque_base_types<NODBCSessionObject*, allocator<NODBCSessionObject*>>> _SessionDequeAlloc;
 typedef deque<NODBCSessionObject*, allocator<NODBCSessionObject*>> _SessionDeque;
 
+// OFFSET: 0x00454345
+// FUNCTION: fn_02708
+template <>
+_SessionListAlloc::~_List_alloc() {
+  _Freeheadnode(_Myhead());
+}
 
 // OFFSET: 0x00454EF0
 // FUNCTION: fn_02731
