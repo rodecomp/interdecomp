@@ -160,7 +160,7 @@ void fn_01481(const int in_ZSID, const unsigned long in_hPartyID, const int in_C
 // FUNCTION: fn_01484
 void fn_01484(const int in_ZSID, const unsigned long in_hPartyID, const std::string in_Name, const unsigned long in_Value1,
               const unsigned long in_Value2) {
-  int length = static_cast<int>(in_Name.size()) + 0x14;
+  const int length = sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7D) + in_Name.size();
   char* buffer = static_cast<char*>(_malloca(length));
   if (buffer == NULL) {
     NCriticalErrorLog::GetObj()->WriteFmt(
@@ -169,16 +169,18 @@ void fn_01484(const int in_ZSID, const unsigned long in_hPartyID, const std::str
     return;
   }
   NMemoryHelper helper(buffer, length);
-  char* packet = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(0x14));
-  *reinterpret_cast<unsigned long*>(packet + 0x0C) = in_Value1;
-  *reinterpret_cast<short*>(packet) = 0x2A7D;
-  *reinterpret_cast<unsigned long*>(packet + 0x10) = in_Value2;
-  if (!in_Name.empty()) {
-    char* name = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(in_Name.size()));
-    memcpy_s(name, in_Name.size(), in_Name.c_str(), in_Name.size());
+  PACKET_IZ_MEMORIALDUNGEON_2A7D* packet =
+      reinterpret_cast<PACKET_IZ_MEMORIALDUNGEON_2A7D*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7D)));
+  packet->PacketType = 0x2A7D;
+  packet->unknown_000C = in_Value1;
+  packet->unknown_0010 = in_Value2;
+  const int nameLength = in_Name.size();
+  if (nameLength != 0) {
+    char* name = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(nameLength));
+    memcpy_s(name, nameLength, in_Name.c_str(), nameLength);
   }
-  *reinterpret_cast<short*>(packet + 2) = static_cast<short>(helper.m_AllocatedSize);
-  g_partyMgr.fn_00512(in_ZSID, in_hPartyID, static_cast<short>(helper.m_AllocatedSize), packet);
+  packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
+  g_partyMgr.fn_00512(in_ZSID, in_hPartyID, packet->PacketLength, packet);
   _freea(buffer);
 }
 
