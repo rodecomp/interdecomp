@@ -1089,6 +1089,29 @@ BOOL CIGuildInfo::LoadMemberInfo(int GDID) {
   return TRUE;
 }
 
+// OFFSET: 0x0041A46B
+// FUNCTION: fn_00966
+BOOL CIGuildInfo::fn_00966(int GDID) {
+  int size = 0;
+  char buffer[3072] = {0};
+  if (g_guildInfoDB.GetGuildMPosition(GDID, &size, reinterpret_cast<GUILDMPOSITION*>(buffer))) {
+    unsigned int count = size / sizeof(GUILDMPOSITION);
+    if (count != 0) {
+      for (unsigned int i = 0; i < count; ++i) {
+        GUILDMPOSITION* info = m_GuildMPositionMPool.Alloc();
+        if (info != NULL) {
+          memcpy(info, &buffer[i * sizeof(GUILDMPOSITION)], sizeof(GUILDMPOSITION));
+          AddGuildMPosition(info);
+          if (i + 1 > 19) {
+            break;
+          }
+        }
+      }
+      return TRUE;
+    }
+  }
+  return FALSE;
+}
 
 // OFFSET: 0x0041A54B
 // FUNCTION: fn_00967
