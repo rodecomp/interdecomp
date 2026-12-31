@@ -70,6 +70,7 @@
   "Source/RagnarokServer/shared/CODBC.cpp": 0,
   "Source/RagnarokServer/shared/CPacketSizeMgr.cpp": 0,
   "Source/RagnarokServer/shared/CServerInfoMgr.cpp": 0,
+  "Source/RagnarokServer/shared/Client.cpp": 0,
   "Source/RagnarokServer/shared/Guild/Guild.cpp": 0,
   "Source/RagnarokServer/shared/N2SyncObject.cpp": 0,
   "Source/RagnarokServer/shared/N3DataTransferMgr.cpp": 0,
