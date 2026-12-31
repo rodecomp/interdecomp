@@ -96,6 +96,13 @@ template <>
 _SessionPair::pair(const string& _Val1, const NODBCSessionMgr::lcSession& _Val2) : first(_Val1), second(_Val2) {
 }
 
+// OFFSET: 0x00453D00
+// FUNCTION: fn_02689
+template <>
+template <>
+_SessionListBuy::_List_buy(const allocator<_SessionPair>& _Al) : _Mybase(_STD forward<const allocator<_SessionPair>&>(_Al)) {
+}
+
 // OFFSET: 0x0045401B
 // FUNCTION: fn_02700
 template <>
