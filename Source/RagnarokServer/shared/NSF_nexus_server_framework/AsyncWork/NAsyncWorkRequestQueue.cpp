@@ -31,7 +31,7 @@ _BoolWorkPair::pair(const bool& _Val1, const NAsyncWorkPtr& _Val2);
 // OFFSET: 0x00462653
 // FUNCTION: fn_03224
 template <>
-_WorkList::list() : _Mybase() {
+_WorkListBuy::_List_buy() : _Mybase() {
 }
 
 // OFFSET: 0x004625F1
