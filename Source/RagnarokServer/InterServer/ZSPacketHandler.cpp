@@ -1562,7 +1562,12 @@ static void fn_00786(int zsid, const char* characterName, unsigned long AID, int
 // FUNCTION: fn_00788
 std::tuple<bool, MakerRankInfo, MakerRankInfo> MakerRankList::UpdateTopRanker(const MakerRankInfo& in_Info) {
   MakerRankInfo oldTop = !m_Infos.empty() ? m_Infos.front() : MakerRankInfo(0, "", 0);
-  Update(in_Info);
+  std::list<MakerRankInfo>::iterator iter = std::find(m_Infos.begin(), m_Infos.end(), in_Info);
+  if (iter != m_Infos.end())
+    iter->point = in_Info.point;
+  else
+    m_Infos.push_back(in_Info);
+  m_Infos.sort();
   MakerRankInfo newTop = m_Infos.front();
   if (oldTop.charId != newTop.charId) {
     return std::tuple<bool, MakerRankInfo, MakerRankInfo>(true, oldTop, newTop);
