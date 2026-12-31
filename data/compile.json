@@ -72,6 +72,7 @@
   "Source/RagnarokServer/InterServer/ZSPacketHandler.cpp": 0,
   "Source/RagnarokServer/InterServer/ZServer.cpp": 0,
   "Source/RagnarokServer/InterServer/ZServerMgr.cpp": 0,
+  "Source/RagnarokServer/InterServer/ZSvr/CZsvrAcceptHandler.cpp": 0,
   "Source/RagnarokServer/InterServer/ZSvr/CZsvrMgr.cpp": 0,
   "Source/RagnarokServer/NetLib/AsyncStream.cpp": 0,
   "Source/RagnarokServer/NetLib/PacketQueue.cpp": 0,

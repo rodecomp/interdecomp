@@ -1,3 +1,4 @@
+#include <winsock2.h>
 #include <windows.h>
 #include <mmsyscom.h>
 #include <timeapi.h>
