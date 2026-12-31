@@ -1,6 +1,8 @@
 #include <winsock2.h>
 #include <windows.h>
+#include <process.h>
 #include <cstddef>
+#include <cstring>
 
 #include "RagnarokServer/NetLib/PacketQueue.h"
 
@@ -50,6 +52,9 @@ public:
   /* 50CC */ CAsyncStreamHandler* m_handler;
   /* 50D0 */ int m_error;
 
+  CAsyncStream();
+  ~CAsyncStream();
+
   virtual void Init(CAsyncStreamHandler* handler);
   virtual bool Open(SOCKET socket);
   virtual int Close(const char* file, int line, bool silent);
@@ -59,6 +64,9 @@ public:
   virtual int OnSend(int size);
 
   void Send(int size, const char* data);
+  void SetReceiveQueueSize(int size);
+  void SetSendQueueSize(int size);
+  ULONG GetPeerAddress();
 };
 
 static_assert(sizeof(AsyncIoData) == 0x2828, "");
@@ -70,6 +78,34 @@ ULONG_PTR g_nextStreamId;
 
 // GLOBAL: gl_00002
 HANDLE g_completionPort;
+
+// OFFSET: 0x0043763C
+// FUNCTION: fn_01887
+CAsyncStream::CAsyncStream() {
+  InitializeCriticalSection(&this->m_criticalSection);
+  this->m_socket = INVALID_SOCKET;
+  this->m_handler = NULL;
+  this->m_error = 0;
+  this->m_receiveQueue.Init(0x5000);
+  this->m_sendQueue.Init(0x19000);
+
+  memset(&this->m_receiveData, 0, sizeof(this->m_receiveData));
+  this->m_receiveData.wsaBuffer.len = sizeof(this->m_receiveData.buffer);
+  this->m_receiveData.wsaBuffer.buf = this->m_receiveData.buffer;
+  this->m_receiveData.operation = ASYNC_OPERATION_RECEIVE;
+  this->m_receiveData.stream = this;
+
+  memset(&this->m_sendData, 0, sizeof(this->m_sendData));
+  this->m_sendData.operation = ASYNC_OPERATION_SEND;
+  this->m_sendData.wsaBuffer.buf = this->m_sendData.buffer;
+  this->m_sendData.stream = this;
+}
+
+// OFFSET: 0x0043770E
+// FUNCTION: fn_01888
+CAsyncStream::~CAsyncStream() {
+  DeleteCriticalSection(&this->m_criticalSection);
+}
 
 // OFFSET: 0x00437774
 // FUNCTION: fn_01889
@@ -98,10 +134,40 @@ int CAsyncStream::Close(const char* file, int line, bool silent) {
   return result;
 }
 
+// OFFSET: 0x004377F2
+// FUNCTION: fn_01890
+unsigned int WINAPI CompletionThread(void* completionPort) {
+  while (true) {
+    DWORD transferred;
+    ULONG_PTR streamId;
+    LPOVERLAPPED overlapped;
+    BOOL success = GetQueuedCompletionStatus(completionPort, &transferred, &streamId, &overlapped, INFINITE);
+    if (!overlapped) {
+      continue;
+    }
+
+    AsyncIoData* ioData = reinterpret_cast<AsyncIoData*>(overlapped);
+    CAsyncStream* stream = ioData->stream;
+    if (stream && stream->m_id == streamId) {
+      stream->OnCompletion(success, transferred, ioData);
+    }
+  }
+}
+
 // OFFSET: 0x00437838
 // FUNCTION: fn_01891
 ULONG_PTR AllocateStreamId() {
   return g_nextStreamId++;
+}
+
+// OFFSET: 0x00437847
+// FUNCTION: fn_01892
+ULONG CAsyncStream::GetPeerAddress() {
+  sockaddr_in address;
+  int length = sizeof(address);
+  memset(&address, 0, sizeof(address));
+  getpeername(this->m_socket, reinterpret_cast<sockaddr*>(&address), &length);
+  return address.sin_addr.s_addr;
 }
 
 // OFFSET: 0x00437890
@@ -169,7 +235,6 @@ int CAsyncStream::OnSend(int size) {
   return 1;
 }
 
-
 // OFFSET: 0x00437A3B
 // FUNCTION: fn_01898
 void CAsyncStream::Send(int size, const char* data) {
@@ -188,3 +253,37 @@ void CAsyncStream::Send(int size, const char* data) {
   }
 }
 
+// OFFSET: 0x00437AFF
+// FUNCTION: fn_01900
+void CAsyncStream::SetReceiveQueueSize(int size) {
+  this->m_receiveQueue.Init(size);
+}
+
+// OFFSET: 0x00437B0B
+// FUNCTION: fn_01901
+void CAsyncStream::SetSendQueueSize(int size) {
+  this->m_sendQueue.Init(size);
+}
+
+// OFFSET: 0x00437B17
+// FUNCTION: fn_01902
+int StartCompletionThreads() {
+  g_completionPort = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0, 0);
+  if (!g_completionPort) {
+    return 0;
+  }
+  g_nextStreamId = 0;
+
+  SYSTEM_INFO systemInfo;
+  GetSystemInfo(&systemInfo);
+
+  for (int i = 0; i < 32; i++) {
+    unsigned int threadId;
+    HANDLE thread = reinterpret_cast<HANDLE>(_beginthreadex(NULL, 0, CompletionThread, g_completionPort, 0, &threadId));
+    if (!thread) {
+      return 0;
+    }
+    CloseHandle(thread);
+  }
+  return 1;
+}
