@@ -226,6 +226,21 @@ void CGlobalDBManager::fn_01818() {
   }
 }
 
+// OFFSET: 0x00435C8B
+// FUNCTION: fn_01819
+bool CGlobalDBManager::Init() {
+  for (int i = 0; i < m_ThreadCnt; ++i) {
+    CGlobalDBThread* thread = new (std::nothrow) CGlobalDBThread(m_ConnectStr, &m_Request, &m_Response);
+    if (thread == NULL)
+      return false;
+    if (!thread->N3Thread::isOK()) {
+      delete thread;
+      return false;
+    }
+    m_Threads.push_back(thread);
+  }
+  return true;
+}
 
 // OFFSET: 0x00435D2E
 // FUNCTION: fn_01820
