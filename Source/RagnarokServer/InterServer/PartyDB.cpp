@@ -11,6 +11,7 @@
 #include <cstdarg>
 
 #include "RagnarokServer/InterServer/PartyDB.h"
+#include "RagnarokServer/shared/NODBCSessionHandler.h"
 
 // OFFSET: 0x0040646D
 // FUNCTION: fn_00310
@@ -28,30 +29,6 @@ inline int _snprintf_s(char* buffer, size_t bufferCount, size_t maxCount, const 
   va_end(argList);
   return result;
 }
-
-class NODBCSessionHandler {
-public:
-  /* 0004 */ bool m_isReady;
-  /* 0008 */ void* m_session;
-  /* 000C */ SQLHSTMT m_statement;
-
-  virtual ~NODBCSessionHandler();
-
-  NODBCSessionHandler(std::string dsn);
-  void fn_02260();
-  void fn_02263(const char* file, int line, const char* message);
-  SQLRETURN fn_01920(SQLUSMALLINT column, SQLSMALLINT targetType, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
-  SQLRETURN fn_01921(SQLUSMALLINT parameter, SQLSMALLINT inputOutputType, SQLSMALLINT valueType, SQLSMALLINT parameterType, SQLULEN columnSize,
-                     SQLSMALLINT decimalDigits, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
-  SQLRETURN fn_01922(std::string query);
-  SQLRETURN fn_01923();
-};
-
-struct PartyOption {
-  /* 0000 */ unsigned int itemPickupRule : 1;
-  /* 0000 */ unsigned int itemDivideRule : 1;
-  /* 0000 */ unsigned int expOption : 2;
-};
 
 // GLOBAL: gl_00010
 const char* g_characterDSN = "character";
@@ -94,26 +71,26 @@ int CPartyDB::GetGroupID(const char* groupName) {
   SQLLEN nameIndicator = SQL_NTS;
   char name[24];
   memcpy(name, groupName, sizeof(name));
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(name), 0, name, 0, &nameIndicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(name), 0, name, 0, &nameIndicator);
 
-  SQLRETURN result = handler.fn_01922("{call GetGroupID(?)}");
+  SQLRETURN result = handler.ExecDirect("{call GetGroupID(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 357, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 357, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
 
   int groupId = 0;
   SQLLEN indicator = 0;
-  handler.fn_01920(1, SQL_C_SLONG, &groupId, 0, &indicator);
+  handler.BindCol(1, SQL_C_SLONG, &groupId, 0, &indicator);
 
-  result = handler.fn_01923();
+  result = handler.Fetch();
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 371, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 371, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
@@ -128,27 +105,27 @@ void CPartyDB::GetGroupInfo(unsigned long groupId, char* groupName, unsigned cha
 
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &groupId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &groupId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call GetGroupInfo(?)}");
+  SQLRETURN result = handler.ExecDirect("{call GetGroupInfo(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 587, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 587, nullptr);
+      handler.Disconnect();
     }
     return;
   }
 
   PartyOption option = {0};
   SQLLEN nameIndicator = SQL_NTS;
-  handler.fn_01920(1, SQL_C_CHAR, groupName, 24, &nameIndicator);
-  handler.fn_01920(2, SQL_C_SLONG, &option, 0, &indicator);
+  handler.BindCol(1, SQL_C_CHAR, groupName, 24, &nameIndicator);
+  handler.BindCol(2, SQL_C_SLONG, &option, 0, &indicator);
 
-  result = handler.fn_01923();
+  result = handler.Fetch();
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 604, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 604, nullptr);
+      handler.Disconnect();
     }
     return;
   }
@@ -163,37 +140,37 @@ void CPartyDB::GetGroupInfo(unsigned long groupId, char* groupName, unsigned cha
 int CPartyDB::GetGroupMembers(unsigned long groupId, PartyMemberRecord* members, int maxCount) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &groupId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &groupId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call GetGroupMembers2(?)}");
+  SQLRETURN result = handler.ExecDirect("{call GetGroupMembers2(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 801, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 801, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
 
   PartyMemberRecord record;
   SQLLEN nameIndicator = SQL_NTS;
-  handler.fn_01920(1, SQL_C_SLONG, &record.GID, 0, &indicator);
-  handler.fn_01920(2, SQL_C_SLONG, &record.AID, 0, &indicator);
-  handler.fn_01920(3, SQL_C_CHAR, record.name, sizeof(record.name), &nameIndicator);
-  handler.fn_01920(4, SQL_C_SLONG, &record.field_0008, 0, &indicator);
-  handler.fn_01920(5, SQL_C_SLONG, &record.role, 0, &indicator);
-  handler.fn_01920(6, SQL_C_SSHORT, &record.job, 0, &indicator);
-  handler.fn_01920(7, SQL_C_SSHORT, &record.level, 0, &indicator);
+  handler.BindCol(1, SQL_C_SLONG, &record.GID, 0, &indicator);
+  handler.BindCol(2, SQL_C_SLONG, &record.AID, 0, &indicator);
+  handler.BindCol(3, SQL_C_CHAR, record.name, sizeof(record.name), &nameIndicator);
+  handler.BindCol(4, SQL_C_SLONG, &record.field_0008, 0, &indicator);
+  handler.BindCol(5, SQL_C_SLONG, &record.role, 0, &indicator);
+  handler.BindCol(6, SQL_C_SSHORT, &record.job, 0, &indicator);
+  handler.BindCol(7, SQL_C_SSHORT, &record.level, 0, &indicator);
 
   int count = 0;
   while (true) {
-    SQLRETURN fetchResult = handler.fn_01923();
+    SQLRETURN fetchResult = handler.Fetch();
     if (SQL_NO_DATA == fetchResult) {
       break;
     }
 
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 827, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 827, nullptr);
+      handler.Disconnect();
       return 0;
     }
 
@@ -215,25 +192,25 @@ void CPartyDB::GetGroupName(unsigned long groupId, char* groupName) {
 
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &groupId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &groupId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call GetGroupName(?)}");
+  SQLRETURN result = handler.ExecDirect("{call GetGroupName(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 511, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 511, nullptr);
+      handler.Disconnect();
     }
     return;
   }
 
   SQLLEN nameIndicator = SQL_NTS;
-  handler.fn_01920(1, SQL_C_CHAR, groupName, 24, &nameIndicator);
+  handler.BindCol(1, SQL_C_CHAR, groupName, 24, &nameIndicator);
 
-  result = handler.fn_01923();
+  result = handler.Fetch();
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 524, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 524, nullptr);
+      handler.Disconnect();
     }
     return;
   }
@@ -255,15 +232,15 @@ int CPartyDB::InsertGroup(unsigned long accountId, unsigned long characterId, co
   char name[25] = {0};
   _snprintf_s(name, sizeof(name), _TRUNCATE, "%s", groupName);
   int returnValue = 0;
-  handler.fn_01921(1, SQL_PARAM_OUTPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &returnValue, 0, &returnIndicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(name), 0, name, 0, &nameIndicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &option, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_OUTPUT, SQL_C_LONG, SQL_INTEGER, 0, 0, &returnValue, 0, &returnIndicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(name), 0, name, 0, &nameIndicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &option, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{ ? = call usp_party_insert2( ?, ? ) }");
+  SQLRETURN result = handler.ExecDirect("{ ? = call usp_party_insert2( ?, ? ) }");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 161, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 161, nullptr);
+      handler.Disconnect();
     }
     return 1;
   }
@@ -276,25 +253,25 @@ int CPartyDB::InsertGroup(unsigned long accountId, unsigned long characterId, co
 int CPartyDB::GetMember(unsigned long characterId) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &characterId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &characterId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call GetMember(?)}");
+  SQLRETURN result = handler.ExecDirect("{call GetMember(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 433, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 433, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
 
   int groupId = 0;
-  handler.fn_01920(1, SQL_C_SLONG, &groupId, 0, &indicator);
+  handler.BindCol(1, SQL_C_SLONG, &groupId, 0, &indicator);
 
-  result = handler.fn_01923();
+  result = handler.Fetch();
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 446, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partydb.cpp", 446, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }

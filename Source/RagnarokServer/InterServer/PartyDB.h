@@ -12,6 +12,12 @@ struct PartyMemberRecord {
 
 static_assert(sizeof(PartyMemberRecord) == 0x30, "");
 
+struct PartyOption {
+  /* 0000 */ unsigned int itemPickupRule : 1;
+  /* 0000 */ unsigned int itemDivideRule : 1;
+  /* 0000 */ unsigned int expOption : 2;
+};
+
 class CPartyDB {
 private:
   static CPartyDB* m_cpSelf;
