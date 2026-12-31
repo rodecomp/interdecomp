@@ -1920,7 +1920,7 @@ void CZPacketHandler::fn_00719(int length) {
 // OFFSET: 0x00412912
 // FUNCTION: fn_00728
 void CZPacketHandler::fn_00728(int length) {
-  g_zsMgr2ec8->fn_01177(m_client->m_zsid);
+  CEntryQueueMgr::GetObj()->RemoveZoneServer(m_client->m_zsid);
   CMemorialDungeonMgr::GetObj()->fn_01601(m_client->m_zsid);
   m_client->fn_00584("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zspackethandler.cpp", 3382, 4, timeGetTime());
   NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zspackethandler.cpp", 3384,
@@ -2066,7 +2066,7 @@ void CZPacketHandler::fn_00755(const PACKET_ZS_00755* packet) {
 void CZPacketHandler::fn_00740(const PACKET_ZS_00740* packet) {
   int zsid = g_userMgr.SearchZoneServerID(packet->GID, packet->AID);
   if (zsid == 0) {
-    g_zsMgr2ec8->fn_01180(packet->GID);
+    CEntryQueueMgr::GetObj()->CancelUser(packet->GID);
   } else {
     PACKET_ZS_SEND_00740 sendPacket = {};
     sendPacket.header = 0x2A4F;
@@ -2112,7 +2112,7 @@ void CZPacketHandler::fn_00717(int length) {
 void CZPacketHandler::fn_00751(const PACKET_ZS_00751* packet) {
   int zsid = g_userMgr.SearchZoneServerID(packet->unknown_0006, packet->unknown_0002);
   if (zsid == 0) {
-    g_zsMgr2ec8->fn_01180(packet->unknown_0006);
+    CEntryQueueMgr::GetObj()->CancelUser(packet->unknown_0006);
   } else {
     PACKET_ZS_SEND_00751 sendPacket = {};
     sendPacket.header = 0x2A59;
@@ -2130,7 +2130,7 @@ void CZPacketHandler::fn_00738(int length) {
   if (packet != NULL) {
     m_recvQueue->GetData(length, reinterpret_cast<char*>(packet));
     if (packet->length == length) {
-      g_zsMgr2ecc->fn_01217(packet->unknown_0004, packet->unknown_0008, packet->unknown_000C, packet->length - 0xC);
+      CClanMgr::GetObj()->SendClanMessage(packet->unknown_0004, packet->unknown_0008, packet->unknown_000C, packet->length - 0xC);
     }
     _freea(packet);
   }
@@ -2143,7 +2143,7 @@ void CZPacketHandler::fn_00738(int length) {
 void CZPacketHandler::fn_00754(const PACKET_ZS_00754* packet) {
   int zsid = g_userMgr.SearchZoneServerID(packet->unknown_0006, packet->unknown_0002);
   if (zsid == 0) {
-    g_zsMgr2ec8->fn_01180(packet->unknown_0006);
+    CEntryQueueMgr::GetObj()->CancelUser(packet->unknown_0006);
   } else {
     PACKET_ZS_SEND_00754 sendPacket = {};
     sendPacket.header = 0x2A89;
@@ -2168,7 +2168,7 @@ void CZPacketHandler::fn_00698(int length) {
     CMemorialDungeonMgr::GetObj()->fn_01607(user->m_GID, user->m_AID, std::string(user->m_mapName));
   }
   g_userMgr.fn_01339(m_client->fn_00583(), packet.unknown_000A);
-  g_zsMgr2ec8->fn_01180(packet.unknown_0006);
+  CEntryQueueMgr::GetObj()->CancelUser(packet.unknown_0006);
   g_zsMgr2ecc->fn_01226(packet.unknown_0006);
 }
 
