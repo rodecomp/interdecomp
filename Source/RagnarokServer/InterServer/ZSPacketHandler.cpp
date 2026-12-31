@@ -15,8 +15,6 @@ template <>
 basic_string<char>& basic_string<char>::replace(const basic_string<char>::size_type, basic_string<char>::size_type, const char* const, const basic_string<char>::size_type);
 template <>
 void basic_string<char>::reserve(const basic_string<char>::size_type);
-template <>
-void list<pair<int, int> >::splice(list<pair<int, int> >::const_iterator, list<pair<int, int> >&, list<pair<int, int> >::const_iterator);
 }
 
 
@@ -118,39 +116,6 @@ void basic_string<char>::reserve(const size_type _Newcap) {
     return;
   }
 }
-
-// OFFSET: 0x0041562D
-// FUNCTION: fn_00795
-template <>
-inline void list<pair<int, int> >::_Splice_same(const_iterator _Where, list<pair<int, int> >& _Right, const_iterator _First, const_iterator _Last, size_type _Count) {
-  if (this != addressof(_Right)) {
-    _Incsize(_Count);
-    _Right._Mysize() -= _Count;
-  }
-  _First._Ptr->_Prev->_Next = _Last._Ptr;
-  _Last._Ptr->_Prev->_Next = _Where._Ptr;
-  _Where._Ptr->_Prev->_Next = _First._Ptr;
-  _List_node<pair<int, int>, void*>* _Pnode = _Where._Ptr->_Prev;
-  _Where._Ptr->_Prev = _Last._Ptr->_Prev;
-  _Last._Ptr->_Prev = _First._Ptr->_Prev;
-  _First._Ptr->_Prev = _Pnode;
-}
-
-// OFFSET: 0x0041597D
-// FUNCTION: fn_00803
-template <>
-void list<pair<int, int> >::splice(const_iterator _Where, list<pair<int, int> >& _Right, const_iterator _First) {
-  if (_First != _Right.end()) {
-    const_iterator _Last = _First;
-    ++_Last;
-    if (this != addressof(_Right) || (_Where != _First && _Where != _Last))
-      _Splice(_Where, _Right, _First, _Last, 1);
-  }
-}
-
-template void list<pair<int, int> >::splice(list<pair<int, int> >::const_iterator, list<pair<int, int> >&, list<pair<int, int> >::const_iterator);
-
-
 }
 
 
@@ -1114,6 +1079,18 @@ inline void list<MakerRankInfo>::_Splice_same(const_iterator _Where, list<MakerR
   _Where._Ptr->_Prev = _Last._Ptr->_Prev;
   _Last._Ptr->_Prev = _First._Ptr->_Prev;
   _First._Ptr->_Prev = _Pnode;
+}
+
+// OFFSET: 0x0041597D
+// FUNCTION: fn_00803
+template <>
+void list<MakerRankInfo>::splice(const_iterator _Where, list<MakerRankInfo>& _Right, const_iterator _First) {
+  if (_First != _Right.end()) {
+    const_iterator _Last = _First;
+    ++_Last;
+    if (this != addressof(_Right) || (_Where != _First && _Where != _Last))
+      _Splice(_Where, _Right, _First, _Last, 1);
+  }
 }
 
 // OFFSET: 0x0041568D
