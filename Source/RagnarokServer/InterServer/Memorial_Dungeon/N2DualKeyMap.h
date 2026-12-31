@@ -70,6 +70,8 @@ public:
   Iterator end() {
     return Iterator(m_Map1.end());
   }
+  // OFFSET: 0x00430F7E
+  // FUNCTION: fn_01631
   // OFFSET: 0x00430FCB
   // FUNCTION: fn_01632
   Iterator find(const K1 in_Key1) {
