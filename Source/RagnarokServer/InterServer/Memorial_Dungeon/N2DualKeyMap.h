@@ -92,6 +92,8 @@ public:
     }
     return find(itor->second);
   }
+  // OFFSET: 0x004310FA
+  // FUNCTION: fn_01635
   // OFFSET: 0x004311AA
   // FUNCTION: fn_01636
   bool insert(const K1 in_Key1, const K2 in_Key2, const T in_Value) {
