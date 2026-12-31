@@ -40,7 +40,7 @@ size_t _Traits_find_last_of<char_traits<char> >(const char* in_Haystack, size_t 
   if (in_NeedleSize != 0 && in_HaySize != 0) {
     _String_bitmap<char> matches;
     if (!matches._Mark(in_Needle, in_Needle + in_NeedleSize))
-      return _Traits_find_last_of<char_traits<char> >(in_Haystack, in_HaySize, in_StartAt, in_Needle, in_NeedleSize, false_type());
+      return _Traits_find_last_of<char_traits<char> >(in_Haystack, in_HaySize, in_StartAt, in_Needle, in_NeedleSize, false_type{});
     for (const char* matchTry = in_Haystack + _Min_value(in_StartAt, in_HaySize - 1);; --matchTry) {
       if (matches._Match(*matchTry))
         return static_cast<size_t>(matchTry - in_Haystack);
@@ -63,15 +63,73 @@ template basic_string<char>::size_type basic_string<char>::find_last_of(const ch
 }
 #include <utility>
 #include <map>
+#include <tuple>
 #include <cstring>
 
 namespace std {
+// OFFSET: 0x004277D6
+// FUNCTION: fn_01291
+template <>
+template <>
+_Tuple_val<string>::_Tuple_val(const string& _Arg) : _Val(_STD forward<const string&>(_Arg)) {
+}
+
 typedef pair<const string, int> StringIntPair;
 typedef _Tree_node<StringIntPair, void*> StringIntNode;
 typedef _Tmap_traits<string, int, less<string>, allocator<StringIntPair>, 0> StringIntTraits;
 typedef _Tree_val<_Tree_simple_types<StringIntPair> > StringIntTreeVal;
 
+// OFFSET: 0x00428714
+// FUNCTION: fn_01326
+template <>
+template <>
+void allocator_traits<allocator<StringIntNode> >::construct(allocator<StringIntNode>&, StringIntPair* const _Ptr, const piecewise_construct_t& _Piecewise,
+                                                            tuple<string&&>&& _KeyTuple, tuple<>&& _ValueTuple) {
+  ::new (const_cast<void*>(static_cast<const volatile void*>(_Ptr)))
+      StringIntPair(_Piecewise, _STD forward<tuple<string&&> >(_KeyTuple), _STD forward<tuple<> >(_ValueTuple));
+}
 
+// OFFSET: 0x004284E8
+// FUNCTION: fn_01323
+template <>
+template <>
+_Tree_iterator<StringIntTreeVal> _Tree<StringIntTraits>::_Insert_hint(_Tree_const_iterator<StringIntTreeVal> _Where, StringIntPair& _Val,
+                                                                      StringIntNode* _Newnode) {
+  _Tree_const_iterator<StringIntTreeVal> _Next;
+  bool _Leftish = false;
+  auto& _My_data = this->_Get_data();
+  _TRY_BEGIN
+  if (size() == 0) {
+    return (_Insert_at(true, _My_data._Myhead, _Val, _Newnode));
+  } else if (_Where == begin()) {
+    if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Where._Ptr))) {
+      return (_Insert_at(true, _Where._Ptr, _Val, _Newnode));
+    }
+  } else if (_Where == end()) {
+    if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_My_data._Rmost()), this->_Kfn(_Val))) {
+      return (_Insert_at(false, _My_data._Rmost(), _Val, _Newnode));
+    }
+  } else if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Where._Ptr)) &&
+             _DEBUG_LT_PRED(this->_Getcomp(), this->_Key((--(_Next = _Where))._Ptr), this->_Kfn(_Val))) {
+    if (_Next._Ptr->_Right->_Isnil) {
+      return (_Insert_at(false, _Next._Ptr, _Val, _Newnode));
+    } else {
+      return (_Insert_at(true, _Where._Ptr, _Val, _Newnode));
+    }
+  } else if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Ptr), this->_Kfn(_Val)) &&
+             (++(_Next = _Where) == end() || _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Next._Ptr)))) {
+    if (_Where._Ptr->_Right->_Isnil) {
+      return (_Insert_at(false, _Where._Ptr, _Val, _Newnode));
+    } else {
+      return (_Insert_at(true, _Next._Ptr, _Val, _Newnode));
+    }
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Newnode);
+  _RERAISE;
+  _CATCH_END
+  return (_Insert_nohint(_Leftish, _Val, _Newnode).first);
+}
 }
 
 
