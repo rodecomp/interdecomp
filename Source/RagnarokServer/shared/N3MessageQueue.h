@@ -5,7 +5,7 @@
 #include <tuple>
 
 class N3MessageQueue {
-private:
+public:
   class lcData {
   public:
     /* 0000 */ unsigned int m_Message;
