@@ -283,6 +283,21 @@ bool CMemorialDungeonMgr::CreateInstance() {
   }
   return true;
 }
+// OFFSET: 0x0042F990
+// FUNCTION: fn_01599
+void CMemorialDungeonMgr::Destroy() {
+  N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.begin();
+  while (itor != m_Dungeons.end()) {
+    if (*itor != NULL) {
+      delete *itor;
+    }
+    ++itor;
+  }
+  m_Dungeons.clear();
+  fn_01550();
+  fn_01545();
+  fn_01120();
+}
 
 // OFFSET: 0x0042FA5B
 // FUNCTION: fn_01600
