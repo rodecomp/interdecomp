@@ -1,6 +1,13 @@
 #include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBThread.h"
 
+#include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CRequestDBWorkMessage.h"
+#include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CResponseDBWorkMessage.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
+
+class CGlobalDBManager : public N3Object {
+public:
+  static CGlobalDBManager* m_cpSelf;
+};
 
 // OFFSET: 0x00435FA8
 // FUNCTION: fn_01827
@@ -45,3 +52,4 @@ void CGlobalDBThread::PostThreadQuitMessage() {
 void CGlobalDBThread::Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
   m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
 }
+

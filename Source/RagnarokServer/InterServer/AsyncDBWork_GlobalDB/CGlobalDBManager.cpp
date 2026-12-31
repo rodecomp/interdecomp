@@ -55,6 +55,20 @@ public:
     }
     m_Tasks.insert(task);
   }
+
+  // FOLDED: fn_00099
+  void Process(T* owner) {
+    typename std::multiset<TaskPtr, TaskPriority>::iterator itor = m_Tasks.begin();
+    if (itor == m_Tasks.end())
+      return;
+
+    TaskPtr task(*itor);
+    if (task->GetExecuteTime() <= timeGetTime()) {
+      m_Tasks.erase(itor);
+      if (!(*task)(owner))
+        this->Insert(task);
+    }
+  }
 };
 
 class CGlobalDBManager : public N3Inter, public N3Object {
@@ -62,6 +76,9 @@ public:
   /* 000C */ char unknown_000C[0x3C];
   /* 0048 */ N3Scheduler<CGlobalDBManager> m_scheduler;
 
+  void fn_01822();
+  void Process();
+  void ProcessResponse();
   void OnConnectFail(unsigned int id);
   void OnConnectSuccess(unsigned int id);
   void OnDisconnect(unsigned int id);
@@ -118,4 +135,12 @@ void CGlobalDBManager::OnDisconnect(unsigned int id) {
       "[GLobalDB (%d) ] disconnect", id);
 
   m_scheduler.Insert(N3Scheduler<CGlobalDBManager>::TaskPtr(new (std::nothrow) lcGlobalinfoDBConnect(id, 1000)));
+}
+
+// OFFSET: 0x00435F8F
+// FUNCTION: fn_01826
+void CGlobalDBManager::Process() {
+  fn_01822();
+  m_scheduler.Process(this);
+  ProcessResponse();
 }
