@@ -1,3 +1,4 @@
+#include <winsock2.h>
 #include <windows.h>
 #include <cstring>
 #include <list>
@@ -10,6 +11,7 @@
 #include "RagnarokServer/InterServer/IGuildInfoDB.h"
 #include "RagnarokServer/InterServer/IGuildMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
+#include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 
 namespace std {
@@ -101,21 +103,6 @@ struct PACKET_IZ_GUILD_NAME {
   /* 001F */ int exp;
 };
 #pragma pack(pop)
-
-class CZsvrMgr {
-  static CZsvrMgr* m_cpSelf;
-
-public:
-  // INLINED
-  static CZsvrMgr* GetObj() {
-    return m_cpSelf;
-  }
-
-  virtual ~CZsvrMgr();
-
-  void fn_00622(short length, const void* buffer);
-  void fn_00634(int zsid, short length, const void* buffer);
-};
 
 int fn_01283(int type);
 
@@ -457,7 +444,7 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
   infoPacket.PacketType = 0x2956;
   infoPacket.info = info;
   infoPacket.GDID = GDID;
-  CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(infoPacket), &infoPacket);
+  CZsvrMgr::GetObj()->Send(zsid, sizeof(infoPacket), reinterpret_cast<const char*>(&infoPacket));
 
   GUILDMINFO* member = guild->AllocGuildMInfo();
   if (member == NULL) {
@@ -485,8 +472,8 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
   memberPacket.PacketLength = sizeof(memberPacket) + sizeof(GUILDMINFO);
   memberPacket.GDID = GDID;
   memberPacket.unknown_0008 = 0;
-  CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(memberPacket), &memberPacket);
-  CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(GUILDMINFO), member);
+  CZsvrMgr::GetObj()->Send(zsid, sizeof(memberPacket), reinterpret_cast<const char*>(&memberPacket));
+  CZsvrMgr::GetObj()->Send(zsid, sizeof(GUILDMINFO), reinterpret_cast<const char*>(member));
   g_guildInfoDB.InsertGuildMInfo(member);
 
   char positions[0xC00];
@@ -540,8 +527,8 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
   positionPacket.PacketLength = sizeof(positionPacket) + 20 * sizeof(GUILDMPOSITION);
   positionPacket.GDID = GDID;
   positionPacket.unknown_0008 = 0;
-  CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(positionPacket), &positionPacket);
-  CZsvrMgr::GetObj()->fn_00634(zsid, 20 * sizeof(GUILDMPOSITION), positions);
+  CZsvrMgr::GetObj()->Send(zsid, sizeof(positionPacket), reinterpret_cast<const char*>(&positionPacket));
+  CZsvrMgr::GetObj()->Send(zsid, 20 * sizeof(GUILDMPOSITION), positions);
   g_guildInfoDB.InsertGuildNotice(GDID);
   guild->fn_00992(3, zsid, AID, GID, GDID, 0);
 
@@ -550,7 +537,7 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
   resultPacket.GID = GID;
   resultPacket.AID = AID;
   resultPacket.result = 0;
-  CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(resultPacket), &resultPacket);
+  CZsvrMgr::GetObj()->Send(zsid, sizeof(resultPacket), reinterpret_cast<const char*>(&resultPacket));
   guild->UpdateMemberStatus(zsid, AID, GID, 1);
   if (fn_01283(0)) {
     guild->fn_00971(TRUE);
@@ -677,7 +664,7 @@ void CIGuildMgr::DeleteGuild(unsigned long GDID) {
     PACKET_IZ_DELETE_GUILD packet;
     packet.PacketType = 0x298C;
     packet.GDID = GDID;
-    CZsvrMgr::GetObj()->fn_00622(sizeof(packet), &packet);
+    CZsvrMgr::GetObj()->SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
   }
 }
 
@@ -689,7 +676,7 @@ void CIGuildMgr::RequestJoinGuild(int zsid, int AID, unsigned long GID, int invi
     ackPacket.answer = 0;
     ackPacket.PacketType = 0x2954;
     ackPacket.AID = inviterAID;
-    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(ackPacket), &ackPacket);
+    CZsvrMgr::GetObj()->Send(zsid, sizeof(ackPacket), reinterpret_cast<const char*>(&ackPacket));
     return;
   }
 
@@ -716,7 +703,7 @@ void CIGuildMgr::RequestJoinGuild(int zsid, int AID, unsigned long GID, int invi
     ackPacket.answer = 3;
     ackPacket.PacketType = 0x2954;
     ackPacket.AID = inviterAID;
-    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(ackPacket), &ackPacket);
+    CZsvrMgr::GetObj()->Send(zsid, sizeof(ackPacket), reinterpret_cast<const char*>(&ackPacket));
     return;
   }
 
@@ -729,7 +716,7 @@ void CIGuildMgr::RequestJoinGuild(int zsid, int AID, unsigned long GID, int invi
 
   std::string guildName = g_guildInfoDB.fn_02623(GDID);
   memcpy_s(packet.guildName, sizeof(packet.guildName), guildName.c_str(), min(guildName.size(), sizeof(packet.guildName)));
-  CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(packet), &packet);
+  CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
 
 // OFFSET: 0x0041FF64
@@ -753,7 +740,7 @@ void CIGuildMgr::SendMakeGuildResult(int zsid, int AID, int GID, unsigned char r
   packet.GID = GID;
   packet.AID = AID;
   packet.result = result;
-  CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(packet), &packet);
+  CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
 
 // OFFSET: 0x0041FFF1
