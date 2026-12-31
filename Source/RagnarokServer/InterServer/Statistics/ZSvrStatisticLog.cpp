@@ -1,61 +1,11 @@
-#include <string>
+#include "RagnarokServer/InterServer/Statistics/ZSvrStatisticLog.h"
 #include <windows.h>
 #include <sql.h>
 #include <sqlext.h>
+#include <string>
 
-class N2ODBCCtrl;
-
-class N2ODBCHandler {
-public:
-  /* 0004 */ bool m_bOK;
-  /* 0008 */ N2ODBCCtrl* m_vcODBCCtrl;
-  /* 000C */ SQLHSTMT m_hStmt;
-
-  N2ODBCHandler(N2ODBCCtrl& in_ODBCCtrl);
-  virtual ~N2ODBCHandler();
-
-  SQLRETURN fn_01921(SQLUSMALLINT in_ParameterNumber, SQLSMALLINT in_InputOutputType, SQLSMALLINT in_ValueType, SQLSMALLINT in_ParameterType,
-                     SQLULEN in_ColumnSize, SQLSMALLINT in_DecimalDigits, SQLPOINTER in_ParameterValue, SQLLEN in_BufferLength, SQLLEN* in_StrLen_or_Ind);
-  SQLRETURN fn_01922(std::string in_Query);
-  void fn_01925(const char* in_pSourceFileName, int in_SourceLineNum, const char* in_pMessage);
-};
-
-static_assert(sizeof(N2ODBCHandler) == 0x10, "");
-
-class TimeValue {
-public:
-  /* 0000 */ long m_time;
-
-  TimeValue(long time);
-  ~TimeValue();
-  SQL_TIMESTAMP_STRUCT fn_02625();
-};
-
-class N2DBLog {
-public:
-  /* 0004 */ bool m_bOK;
-
-  N2DBLog();
-  virtual bool Process(N2ODBCCtrl& in_ODBCCtrl) = 0;
-  virtual ~N2DBLog();
-};
-
-class CZSVRStatisticLog : public N2DBLog {
-public:
-  /* 0008 */ long m_time;
-  /* 000C */ int unknown_000C;
-  /* 0010 */ int unknown_0010;
-  /* 0014 */ int unknown_0014;
-  /* 0018 */ int unknown_0018;
-  /* 001C */ int unknown_001C;
-  /* 0020 */ int unknown_0020;
-
-  CZSVRStatisticLog(long time, int value000C, int value0010, int value0014, int value0018, int value001C, int value0020);
-  virtual bool Process(N2ODBCCtrl& in_ODBCCtrl);
-  virtual ~CZSVRStatisticLog();
-};
-
-static_assert(sizeof(CZSVRStatisticLog) == 0x24, "");
+#include "RagnarokServer/shared/N2System/ODBC/N2ODBCHandler.h"
+#include "RagnarokServer/shared/TimeValue.h"
 
 // OFFSET: 0x0043549E
 // FUNCTION: fn_01795
