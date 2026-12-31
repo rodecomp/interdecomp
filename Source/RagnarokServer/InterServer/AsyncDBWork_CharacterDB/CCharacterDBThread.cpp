@@ -1,5 +1,8 @@
 #include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CCharacterDBThread.h"
 
+#include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CCharacterDBManager.h"
+#include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CRequestCharacterDBWorkMessage.h"
+#include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CResponseCharacterDBWorkMessage.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 
 // OFFSET: 0x00402F32
@@ -29,11 +32,26 @@ bool CCharacterDBThread::ProcessMessage() {
     case MSG_QUIT:
       return false;
     case MSG_CONNECT:
-      this->fn_00137();
+      this->Connect();
       break;
     }
   }
   return true;
+}
+
+// OFFSET: 0x00403135
+// FUNCTION: fn_00137
+void CCharacterDBThread::Connect() {
+  if (m_ConnectState != CONNECT_STATE_DISCONNECTED)
+    return;
+
+  if (!m_ODBCCtrl.Connect(m_ConnectStr)) {
+    m_ODBCCtrl.Disconnect();
+    N3MessageMgr::GetObj()->Post(CCharacterDBManager::GetObj()->GetMyID(), N3MSGID(N3Object::CharacterDBMgr, 0), this->GetMyID(), 0);
+  } else {
+    m_ConnectState = CONNECT_STATE_CONNECTED;
+    N3MessageMgr::GetObj()->Post(CCharacterDBManager::GetObj()->GetMyID(), N3MSGID(N3Object::CharacterDBMgr, 2), this->GetMyID(), 0);
+  }
 }
 
 // OFFSET: 0x004031B3

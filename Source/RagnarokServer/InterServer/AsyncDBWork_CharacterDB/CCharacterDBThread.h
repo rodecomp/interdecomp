@@ -44,7 +44,7 @@ public:
 private:
   virtual unsigned int ThreadFunction();
   bool ProcessMessage();
-  void fn_00137();
+  void Connect();
 };
 
 static_assert(sizeof(CCharacterDBThread) == 0xAC, "");
