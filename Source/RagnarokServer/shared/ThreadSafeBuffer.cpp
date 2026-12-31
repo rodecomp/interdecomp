@@ -59,6 +59,19 @@ char* ThreadSafeBuffer::GetBuffer() {
 }
 
 
+// OFFSET: 0x00442558
+// FUNCTION: fn_02418
+const char* fn_02418(const char* in_pFmt, ...) {
+  // GLOBAL: gl_00161
+  static ThreadSafeBuffer formatBuffer;
+
+  va_list ap;
+  va_start(ap, in_pFmt);
+  _vsnprintf(formatBuffer.GetBuffer(), sizeof(lCBuffer), in_pFmt, ap);
+  va_end(ap);
+  return formatBuffer.GetBuffer();
+}
+
 // OFFSET: 0x004425E9
 // FUNCTION: fn_02419
 std::string fn_02419(std::string in_ConnectStr) {
