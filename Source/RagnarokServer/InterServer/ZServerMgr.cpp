@@ -158,15 +158,17 @@ int CZServerMgr::fn_00633(int hsid, int zsid) {
                                             "Refuse Create InstanceMap. [ZSID : %d]", zsid);
       return -1;
     }
-    if (hsid != server->m_HSID) {
+    const int curHSID = server->GetHSID();
+    if (hsid != curHSID) {
       NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zservermgr.cpp", 498,
-                                            "Not Same World. [Input HSID : %d] [Cur HSID : %d] [ZSID : %d]", hsid, server->m_HSID,
+                                            "Not Same World. [Input HSID : %d] [Cur HSID : %d] [ZSID : %d]", hsid, curHSID,
                                             server->GetZSID());
       return -1;
     }
-    if (server->m_UsedMemoryKBytes > CMemorialDungeonConfig::GetObj()->unknown_0028 * 1024) {
+    const int usedMemoryKBytes = server->m_UsedMemoryKBytes;
+    if (usedMemoryKBytes > CMemorialDungeonConfig::GetObj()->unknown_0028 * 1024) {
       NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zservermgr.cpp", 506,
-                                            "GetUsedMemoryKBytes : %d [ZSID : %d]", server->m_UsedMemoryKBytes, server->GetZSID());
+                                            "GetUsedMemoryKBytes : %d [ZSID : %d]", usedMemoryKBytes, server->GetZSID());
       return -1;
     }
     return it->first;
