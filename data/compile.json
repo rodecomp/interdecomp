@@ -44,6 +44,7 @@
   "Source/RagnarokServer/InterServer/AsyncWork/CAsyncWorkMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncWork/CAsyncWorkRecycleObjectPoolMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncWork/CAsyncWorkSample.cpp": 0,
+  "Source/RagnarokServer/InterServer/CClanMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/CCommandBroadcaster.cpp": 0,
   "Source/RagnarokServer/InterServer/CFullDumpAnalysisHelper.cpp": 0,
   "Source/RagnarokServer/InterServer/CInterServerConfigMgr.cpp": 0,
