@@ -1,3 +1,4 @@
+#define _NO_CRT_STDIO_INLINE
 #include "RagnarokServer/InterServer/MServerLog.h"
 #include <stdarg.h>
 #include <stdio.h>
@@ -5,6 +6,18 @@
 #include <new>
 
 #include "RagnarokServer/shared/NSyncObject.h"
+
+extern "C" int __vsnprintf_l(char* buffer, size_t count, const char* format, _locale_t locale, va_list argList);
+
+// OFFSET: 0x0040EC34
+// FUNCTION: fn_00636
+inline int _snprintf(char* buffer, size_t count, const char* format, ...) {
+  va_list argList;
+  va_start(argList, format);
+  int result = __vsnprintf_l(buffer, count, format, NULL, argList);
+  va_end(argList);
+  return result;
+}
 
 // GLOBAL: gl_00058
 CMServerLog* CMServerLog::m_cpSelf = NULL;
@@ -56,7 +69,7 @@ void CMServerLog::fn_00856(const char* format, ...) {
     memset(buffer, 0, sizeof(buffer));
     va_list ap;
     va_start(ap, format);
-    _vsnprintf(buffer, sizeof(buffer) - 1, format, ap);
+    __vsnprintf_l(buffer, sizeof(buffer) - 1, format, NULL, ap);
     va_end(ap);
 
     NSyncObject sync(m_CS);

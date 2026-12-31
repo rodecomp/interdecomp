@@ -1180,7 +1180,9 @@ public:
 
 class CZSUnknown748 {
 public:
-  /* 0000 */ char unknown_0000[0x20];
+  /* 0000 */ std::string m_unknown0000;
+  /* 0018 */ int m_unknown0018;
+  /* 001C */ unsigned char m_unknown001C;
 
   CZSUnknown748(std::string unknown1, int unknown2, unsigned char unknown3);
 };
@@ -1433,6 +1435,12 @@ void CRankingMgr::Update(const int in_Type, const MakerRankInfo& in_Info) {
 // FUNCTION: fn_00658
 template <class HEADER, class ENTRY, int MAX_ENTRIES> CVariablePacket<HEADER, ENTRY, MAX_ENTRIES>::CVariablePacket() : m_buffer(sizeof(HEADER)) {
   m_buffer.reserve(sizeof(HEADER) + sizeof(ENTRY) * MAX_ENTRIES);
+}
+
+// OFFSET: 0x0040F3D7
+// FUNCTION: fn_00665
+CZSUnknown748::CZSUnknown748(std::string unknown1, int unknown2, unsigned char unknown3)
+    : m_unknown0000(std::move(unknown1)), m_unknown0018(unknown2), m_unknown001C(unknown3) {
 }
 
 // OFFSET: 0x00410FA8

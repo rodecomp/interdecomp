@@ -572,3 +572,9 @@ void CZServer::SendInstantMapResult(const int in_MapID, const bool in_bSuccess, 
   strncpy_s(packet.mapName, sizeof(packet.mapName), in_MapName.c_str(), _TRUNCATE);
   Send(sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
+
+// OFFSET: 0x0040F3BC
+// FUNCTION: fn_00664
+CZSPacketHandler::CZSPacketHandler() {
+  m_LastRecvTime = timeGetTime();
+}
