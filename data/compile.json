@@ -100,6 +100,8 @@
   "ThirdParty/lua/src/lstring.c": 0,
   "ThirdParty/lua/src/ltable.c": 0,
   "ThirdParty/lua/src/ltablib.c": 0,
-  "ThirdParty/lua/src/ltm.c": 0
+  "ThirdParty/lua/src/ltm.c": 0,
+  "ThirdParty/lua/src/lundump.c": 0,
+  "ThirdParty/lua/src/lzio.c": 0
  }
 }
