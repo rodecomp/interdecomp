@@ -414,8 +414,7 @@ BOOL InitWindow(HINSTANCE in_hInstance, int in_nCmdShow) {
   RegisterClassExA(&windowClass);
 
   char title[260] = "INTER";
-  memset(title + 6, 0, 254);
-  sprintf_s(title, sizeof(title), "INTER - INTERNATIONAL SC%d.%d.X (%s)", 14, 2, "Mar 23 2020 16:25:42");
+  _snprintf(title, sizeof(title), "INTER - INTERNATIONAL SC%d.%d.X (%s)", 14, 2, "Mar 23 2020 16:25:42");
 
   HWND hWnd = CreateWindowExA(0, "Ragnarok", title, WS_OVERLAPPEDWINDOW, 100, 100, 700, 400, GetDesktopWindow(), NULL, windowClass.hInstance, NULL);
   if (hWnd == NULL)
