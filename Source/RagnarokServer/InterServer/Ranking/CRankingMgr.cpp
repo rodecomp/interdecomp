@@ -7,6 +7,16 @@
 #include "RagnarokServer/InterServer/Ranking/CRankingMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 
+namespace std {
+// OFFSET: 0x0040F0D2
+// FUNCTION: fn_00652
+template <>
+bool _Traits_equal<char_traits<char> >(const char* _Left, const size_t _Left_size, const char* _Right, const size_t _Right_size) noexcept {
+  return (_Left_size == _Right_size && char_traits<char>::compare(_Left, _Right, _Left_size) == 0);
+}
+
+}
+
 #pragma pack(push, 1)
 struct MAKER_RANK_DATA {
   /* 0000 */ int charId[10];

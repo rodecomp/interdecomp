@@ -1654,3 +1654,8 @@ void CIGuildInfo::fn_00993(int AID, const char* mapName) {
   memcpy(packet.MapName, mapName, sizeof(packet.MapName));
   fn_00988(-1, sizeof(packet), &packet);
 }
+
+// OFFSET: 0x0040F6F4
+// FUNCTION: fn_00679
+void CIGuildInfo::fn_00679(int unused) {
+}
