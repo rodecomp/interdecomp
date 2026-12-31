@@ -26,6 +26,7 @@
   ]
  ],
  "units": {
+  "Source/RagnarokServer/InterServer/CIsvrSchedulerIdentity.cpp": 0,
   "Source/RagnarokServer/InterServer/CNpcProvideExpInfoMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/PartyDB.cpp": 0,
   "Source/RagnarokServer/InterServer/ServerManager/CMsvrMgr.cpp": 0,
