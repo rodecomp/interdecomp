@@ -116,6 +116,24 @@ _Tree<MakerRankListTraits>::~_Tree() noexcept {
   _Tidy();
 }
 
+// OFFSET: 0x0041562D
+// FUNCTION: fn_00795
+template <>
+void list<MakerRankInfo>::_Splice_same(const_iterator _Where, list& _Right, const_iterator _First, const_iterator _Last,
+                                       size_type _Count) {
+  if (this != _STD addressof(_Right)) {
+    _Incsize(_Count);
+    _Right._Mysize() -= _Count;
+  }
+  _First._Ptr->_Prev->_Next = _Last._Ptr;
+  _Last._Ptr->_Prev->_Next = _Where._Ptr;
+  _Where._Ptr->_Prev->_Next = _First._Ptr;
+  _Nodeptr _Pnode = _Where._Ptr->_Prev;
+  _Where._Ptr->_Prev = _Last._Ptr->_Prev;
+  _Last._Ptr->_Prev = _First._Ptr->_Prev;
+  _First._Ptr->_Prev = _Pnode;
+}
+
 // OFFSET: 0x00432F00
 // FUNCTION: fn_01705
 template <>
