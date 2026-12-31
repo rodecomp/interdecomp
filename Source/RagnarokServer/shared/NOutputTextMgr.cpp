@@ -24,6 +24,13 @@ NOutputNotePair::pair(unsigned int& _Val1, vector<char>&& _Val2) noexcept
     : first(_STD forward<unsigned int&>(_Val1)), second(_STD forward<vector<char>&&>(_Val2)) {
 }
 
+// OFFSET: 0x004395D0
+// FUNCTION: fn_01966
+template <>
+inline pair<unsigned int, vector<char> > make_pair(unsigned int& _Val1, vector<char>&& _Val2) {
+  return (pair<unsigned int, vector<char> >(_STD forward<unsigned int&>(_Val1), _STD forward<vector<char> >(_Val2)));
+}
+
 // OFFSET: 0x004392BD
 // FUNCTION: fn_01960
 template <>
