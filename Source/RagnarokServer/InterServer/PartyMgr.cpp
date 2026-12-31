@@ -1,5 +1,11 @@
 #include <cstring>
 
+#include "RagnarokServer/InterServer/AsyncWork/CAsyncWorkMgr.h"
+#include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonMgr.h"
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkDeleteGroup.h"
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkDeleteMember.h"
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkInsertMember.h"
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkUpdateGroupRole.h"
 #include "RagnarokServer/InterServer/PartyDB.h"
 #include "RagnarokServer/InterServer/PartyMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
@@ -15,6 +21,102 @@ CPartyMgr::CPartyMgr() {
 // FUNCTION: fn_00487
 CPartyMgr::~CPartyMgr() {
   CPartyDB::DestroyInstance();
+}
+
+// OFFSET: 0x0040AE3E
+// FUNCTION: fn_00492
+BOOL CPartyMgr::fn_00492(unsigned long partyID) {
+  std::map<unsigned long, CParty*>::iterator it = m_parties.find(partyID);
+  if (it != m_parties.end()) {
+    m_partyPool.Free(it->second);
+    m_parties.erase(it);
+  }
+
+  NAsyncWorkPtr workPtr(CAsyncWorkMgr::GetObj()->GetRecycleObjectPoolMgr(), CAsyncWorkDeleteGroup::m_cpWorkName);
+  CAsyncWorkDeleteGroup* work = static_cast<CAsyncWorkDeleteGroup*>(workPtr.Get());
+  if (work != NULL) {
+    work->Set(partyID, NULL);
+    CAsyncWorkMgr::GetObj()->Request(workPtr);
+    return TRUE;
+  }
+  return FALSE;
+}
+
+// OFFSET: 0x0040AEF5
+// FUNCTION: fn_00493
+bool CPartyMgr::fn_00493(unsigned long partyID, CUserData* user, int result) {
+  if (user == NULL) {
+    return false;
+  }
+  if (partyID != user->m_groupID) {
+    return false;
+  }
+
+  CParty* party = SearchParty(partyID);
+  if (party == NULL) {
+    return false;
+  }
+  if (CMemorialDungeonMgr::GetObj()->Exist(partyID)) {
+    return false;
+  }
+
+  bool isLastOnline = false;
+  if (user->m_AID == party->fn_00436()) {
+    if (result == 1) {
+      return false;
+    }
+    if (CMemorialDungeonMgr::GetObj()->fn_01637(partyID) == true) {
+      return false;
+    }
+    if (party->GetOnlineMemberCount() == 1) {
+      isLastOnline = true;
+    }
+  }
+
+  NAsyncWorkPtr workPtr(CAsyncWorkMgr::GetObj()->GetRecycleObjectPoolMgr(), CAsyncWorkDeleteMember::m_cpWorkName);
+  CAsyncWorkDeleteMember* work = static_cast<CAsyncWorkDeleteMember*>(workPtr.Get());
+  if (work != NULL) {
+    work->Set(user->m_groupID, user->m_GID, NULL);
+    CAsyncWorkMgr::GetObj()->Request(workPtr);
+    party->fn_00456(0, 1);
+    party->fn_00429(user->m_AID, user->m_GID, result);
+    CMemorialDungeonMgr::GetObj()->fn_01610(partyID, user->m_AID, user->m_GID);
+    user->m_groupID = 0;
+    if (party->GetMemberCount() <= 0 || isLastOnline == true) {
+      fn_00492(partyID);
+      CMemorialDungeonMgr::GetObj()->fn_01609(partyID);
+    }
+    return true;
+  }
+  return false;
+}
+
+// OFFSET: 0x0040B03A
+// FUNCTION: fn_00494
+void CPartyMgr::fn_00494(unsigned long AID, unsigned long partyID, const char* characterName) {
+  CParty* party = SearchParty(partyID);
+  if (party == NULL) {
+    return;
+  }
+
+  unsigned long GID = party->SearchMemberGID(characterName);
+  if (GID == 0) {
+    return;
+  }
+
+  CUserData* user = g_userMgr.SearchUser(AID, GID);
+  if (user != NULL) {
+    fn_00493(user->m_groupID, user, 1);
+    return;
+  }
+
+  NAsyncWorkPtr workPtr(CAsyncWorkMgr::GetObj()->GetRecycleObjectPoolMgr(), CAsyncWorkDeleteMember::m_cpWorkName);
+  CAsyncWorkDeleteMember* work = static_cast<CAsyncWorkDeleteMember*>(workPtr.Get());
+  if (work != NULL) {
+    work->Set(partyID, 0, characterName);
+    CAsyncWorkMgr::GetObj()->Request(workPtr);
+    party->fn_00429(AID, GID, 1);
+  }
 }
 
 // OFFSET: 0x0040B104
@@ -51,6 +153,85 @@ unsigned long CPartyMgr::fn_00497(unsigned long partyID) {
 // FUNCTION: fn_00499
 bool CPartyMgr::Init(int partyCount) {
   return m_partyPool.Init(partyCount);
+}
+
+// OFFSET: 0x0040B298
+// FUNCTION: fn_00500
+int CPartyMgr::fn_00500(unsigned long AID, unsigned long partyID) {
+  CParty* party = SearchParty(partyID);
+  if (party != NULL) {
+    if (party->GetMemberCount() >= GetMaxMemberCount()) {
+      return 3;
+    }
+    if (party->IsMember(AID)) {
+      return 4;
+    }
+
+    CUserData* user = g_userMgr.SearchUser(AID, 0);
+    if (user != NULL) {
+      CHARINFO_IN_GROUP member;
+      member.m_AID = AID;
+      member.m_GID = user->m_GID;
+      member.m_role = 1;
+      memcpy(member.m_characterName, user->m_characterName, sizeof(member.m_characterName));
+      user->m_groupID = partyID;
+      member.m_state = 0;
+      int result = 1;
+      if (party->AddMember(&member, 0)) {
+        NAsyncWorkPtr workPtr(CAsyncWorkMgr::GetObj()->GetRecycleObjectPoolMgr(), CAsyncWorkInsertMember::m_cpWorkName);
+        CAsyncWorkInsertMember* work = static_cast<CAsyncWorkInsertMember*>(workPtr.Get());
+        if (work != NULL) {
+          work->Set(user->m_GID, AID, partyID, user->m_job, user->m_level, user->m_characterName, member.m_role);
+          CAsyncWorkMgr::GetObj()->Request(workPtr);
+        } else {
+          result = 0;
+        }
+      }
+      return result;
+    }
+  }
+  return 1;
+}
+
+// OFFSET: 0x0040B3C0
+// FUNCTION: fn_00501
+int CPartyMgr::fn_00501(CParty* party, CUserData* user) {
+  if (party == NULL) {
+    return 3;
+  }
+  if (user == NULL) {
+    return 3;
+  }
+  if (CMemorialDungeonMgr::GetObj()->Exist(party->fn_00433())) {
+    return 5;
+  }
+  if (party->GetMemberCount() >= GetMaxMemberCount()) {
+    return 1;
+  }
+  if (party->IsMember(user->m_AID)) {
+    return 2;
+  }
+
+  CHARINFO_IN_GROUP member = {0};
+  member.m_AID = user->m_AID;
+  member.m_GID = user->m_GID;
+  member.m_job = user->m_job;
+  member.m_level = user->m_level;
+  member.m_role = 1;
+  memcpy(member.m_characterName, user->m_characterName, sizeof(member.m_characterName));
+  member.m_state = 0;
+  if (!party->AddMember(&member, 0)) {
+    return 3;
+  }
+
+  NAsyncWorkPtr workPtr(CAsyncWorkMgr::GetObj()->GetRecycleObjectPoolMgr(), CAsyncWorkInsertMember::m_cpWorkName);
+  CAsyncWorkInsertMember* work = static_cast<CAsyncWorkInsertMember*>(workPtr.Get());
+  if (work != NULL) {
+    work->Set(user->m_GID, user->m_AID, party->fn_00433(), member.m_job, member.m_level, user->m_characterName, member.m_role);
+    CAsyncWorkMgr::GetObj()->Request(workPtr);
+  }
+  user->m_groupID = party->fn_00433();
+  return 4;
 }
 
 // OFFSET: 0x0040B516
@@ -116,6 +297,64 @@ void CPartyMgr::fn_00504(unsigned long AID, unsigned long partyID) {
     fn_00503(AID, partyID);
     fn_00507(AID, partyID);
   }
+}
+
+// OFFSET: 0x0040B726
+// FUNCTION: fn_00505
+int CPartyMgr::fn_00505(unsigned long AID, unsigned long GID, unsigned long* partyID, const char* partyName, unsigned char itemPickupRule,
+                        unsigned char itemDivideRule) {
+  int result = CPartyDB::GetObj()->InsertGroup(AID, GID, partyName, itemPickupRule, itemDivideRule);
+  CParty* party = m_partyPool.Alloc();
+  if (party == NULL) {
+    return 1;
+  }
+
+  if (result == 0) {
+    *partyID = CPartyDB::GetObj()->GetGroupID(partyName);
+    if (*partyID == 0) {
+      NAsyncWorkPtr workPtr(CAsyncWorkMgr::GetObj()->GetRecycleObjectPoolMgr(), CAsyncWorkDeleteGroup::m_cpWorkName);
+      CAsyncWorkDeleteGroup* work = static_cast<CAsyncWorkDeleteGroup*>(workPtr.Get());
+      if (work != NULL) {
+        work->Set(0, partyName);
+        CAsyncWorkMgr::GetObj()->Request(workPtr);
+      }
+      m_partyPool.Free(party);
+      return 1;
+    }
+
+    party->Init();
+    party->fn_00453(*partyID);
+    party->SetPartyName(partyName);
+    party->SetItemRule(itemPickupRule, itemDivideRule);
+    m_parties[*partyID] = party;
+
+    CHARINFO_IN_GROUP member;
+    member.m_AID = AID;
+    member.m_GID = GID;
+    member.m_role = 0;
+    member.m_state = 0;
+    CUserData* user = g_userMgr.SearchUser(AID, GID);
+    if (user != NULL) {
+      user->m_groupID = *partyID;
+      memcpy(member.m_characterName, user->m_characterName, sizeof(member.m_characterName));
+      member.m_job = user->m_job;
+      member.m_level = user->m_level;
+      party->AddMember(&member, 1);
+
+      NAsyncWorkPtr workPtr(CAsyncWorkMgr::GetObj()->GetRecycleObjectPoolMgr(), CAsyncWorkInsertMember::m_cpWorkName);
+      CAsyncWorkInsertMember* work = static_cast<CAsyncWorkInsertMember*>(workPtr.Get());
+      if (work != NULL) {
+        work->Set(GID, AID, *partyID, member.m_job, member.m_level, member.m_characterName, member.m_role);
+        CAsyncWorkMgr::GetObj()->Request(workPtr);
+      }
+    } else {
+      fn_00492(*partyID);
+      return 1;
+    }
+  } else {
+    m_partyPool.Free(party);
+  }
+  return result;
 }
 
 // OFFSET: 0x0040B93A
@@ -184,6 +423,30 @@ void CPartyMgr::fn_00512(int serverType, unsigned long partyID, int length, void
   }
 }
 
+// OFFSET: 0x0040BA47
+// FUNCTION: fn_00513
+void CPartyMgr::fn_00513(unsigned long AID, unsigned long partyID) {
+  CParty* party = SearchParty(partyID);
+  if (party == NULL) {
+    return;
+  }
+
+  party->fn_00458(AID, 1);
+  party->fn_00427();
+  if (party->GetOnlineMemberCount() > 0) {
+    return;
+  }
+
+  FreeParty(partyID);
+  NAsyncWorkPtr workPtr(CAsyncWorkMgr::GetObj()->GetRecycleObjectPoolMgr(), CAsyncWorkUpdateGroupRole::m_cpWorkName);
+  CAsyncWorkUpdateGroupRole* work = static_cast<CAsyncWorkUpdateGroupRole*>(workPtr.Get());
+  if (work != NULL) {
+    unsigned char itemDivideRule = party->m_itemDivideRule;
+    unsigned char itemPickupRule = party->m_itemPickupRule;
+    work->Set(partyID, itemPickupRule, itemDivideRule, party->GetExpOption());
+    CAsyncWorkMgr::GetObj()->Request(workPtr);
+  }
+}
 
 namespace std {
 using _PartyTree = _Tree<_Tmap_traits<unsigned long, CParty*, less<unsigned long>, allocator<pair<const unsigned long, CParty*>>, false>>;

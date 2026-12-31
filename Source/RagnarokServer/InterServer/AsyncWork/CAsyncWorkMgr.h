@@ -11,6 +11,10 @@ private:
 public:
   static bool CreateInstance(int in_ThreadNum);
   static void DestroyInstance();
+  // INLINED
+  static CAsyncWorkMgr* GetObj() {
+    return m_cpSelf;
+  }
 
 private:
   /* 0020 */ bool m_bOK;
@@ -26,6 +30,10 @@ public:
   // INLINED
   bool isOK() const {
     return m_bOK;
+  }
+  // INLINED
+  CAsyncWorkRecycleObjectPoolMgr* GetRecycleObjectPoolMgr() {
+    return &m_RecycleObjectPoolMgr;
   }
   void fn_01406();
 };

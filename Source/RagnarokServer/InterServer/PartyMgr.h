@@ -20,6 +20,11 @@ public:
   CPartyMgr();
   virtual ~CPartyMgr();
 
+  // INLINED
+  int GetMaxMemberCount() const {
+    return m_maxMemberCount;
+  }
+
   BOOL fn_00492(unsigned long partyID);
   bool fn_00493(unsigned long partyID, CUserData* user, int result);
   void fn_00494(unsigned long AID, unsigned long partyID, const char* characterName);
