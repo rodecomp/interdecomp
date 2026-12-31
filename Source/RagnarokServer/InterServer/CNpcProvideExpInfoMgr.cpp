@@ -4,18 +4,17 @@
 #include <timeapi.h>
 #include <sql.h>
 #include <sqlext.h>
+#include <new>
 #include <set>
 #include <string>
 #include <tuple>
 #include <vector>
 
+#include "RagnarokServer/InterServer/CNpcProvideExpInfoMgr.h"
 #include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 #include "RagnarokServer/shared/CServerInfoMgr.h"
 #include "RagnarokServer/shared/N3DataTransferMgr.h"
-#include "RagnarokServer/shared/N3Inter.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
-#include "RagnarokServer/shared/N3MessageQueue.h"
-#include "RagnarokServer/shared/N3Object.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 
 class NODBCSessionHandler {
@@ -36,55 +35,57 @@ public:
   SQLRETURN fn_01923();
 };
 
-class CNpcProvideExpInfoMgr : public N3Inter, public N3Object {
-public:
-  struct lcInfo {
-    // INLINED
-    lcInfo(int index, int value1, int value2, int value3, DWORD expireTime)
-        : index(index), field_0004(value1), field_0008(value2), field_000C(value3), expireTime(expireTime) {}
-    // OFFSET: 0x00415C99
-    // FUNCTION: fn_00812
-    lcInfo(const lcInfo& other)
-        : index(other.index), field_0004(other.field_0004), field_0008(other.field_0008), field_000C(other.field_000C), expireTime(other.expireTime) {}
+// GLOBAL: gl_00207
+CNpcProvideExpInfoMgr* CNpcProvideExpInfoMgr::m_cpSelf = NULL;
 
-    // INLINED
-    bool operator<(const lcInfo& other) const { return this->expireTime < other.expireTime; }
+// OFFSET: 0x00415C26
+// FUNCTION: fn_00811
+CNpcProvideExpInfoMgr::CNpcProvideExpInfoMgr() : m_lastIndex(0), field_0050(false), m_isInitialized(false) {
+  N3MessageMgr::GetObj()->Insert(this->GetMyID(), this);
+  this->m_isInitialized = true;
+}
 
-    /* 0000 */ int index;
-    /* 0004 */ int field_0004;
-    /* 0008 */ int field_0008;
-    /* 000C */ int field_000C;
-    /* 0010 */ DWORD expireTime;
-  };
+// OFFSET: 0x00415D56
+// FUNCTION: fn_00815
+CNpcProvideExpInfoMgr::~CNpcProvideExpInfoMgr() {
+}
 
-  struct lcExpData {
-    /* 0000 */ int field_0000;
-    /* 0004 */ int field_0004;
-    /* 0008 */ int field_0008;
-  };
+// OFFSET: 0x00415EED
+// FUNCTION: fn_00819
+void CNpcProvideExpInfoMgr::Insert(int index, int value1, int value2, int value3, int time) {
+  this->m_infos.insert(lcInfo(index, value1, value2, value3, timeGetTime() + time));
+  this->SendTotalToZone();
+}
 
-  /* 000C */ std::multiset<lcInfo> m_infos;
-  /* 0014 */ int m_lastIndex;
-  /* 0018 */ N3MessageQueue m_messageQueue;
-  /* 0050 */ bool field_0050;
-  /* 0051 */ bool m_isInitialized;
+// OFFSET: 0x00415F3B
+// FUNCTION: fn_00820
+bool CNpcProvideExpInfoMgr::CreateInstance() {
+  if (m_cpSelf != NULL) {
+    return false;
+  }
 
-  virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
-  virtual ~CNpcProvideExpInfoMgr();
-  virtual void SetField50();
+  m_cpSelf = new (std::nothrow) CNpcProvideExpInfoMgr();
+  if (m_cpSelf == NULL) {
+    return false;
+  }
 
-  void fn_00817(int value1, int value2, int value3, int time);
-  void fn_00821(int index);
-  std::tuple<int, int, int> GetTotal();
-  bool LoadFromDB();
-  void Process();
-  void ProcessMessage();
-  void SendTotalToZone();
-  void SaveToDB();
-  void fn_00831();
-};
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
 
-static_assert(sizeof(CNpcProvideExpInfoMgr) == 0x54, "");
+  return true;
+}
+
+// OFFSET: 0x0041603C
+// FUNCTION: fn_00822
+void CNpcProvideExpInfoMgr::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
 
 // OFFSET: 0x00416055
 // FUNCTION: fn_00823
