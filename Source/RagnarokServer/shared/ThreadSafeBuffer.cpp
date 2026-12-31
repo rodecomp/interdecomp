@@ -211,6 +211,8 @@ typedef vector<sub_match<const char*> > RxSubVec;
 typedef vector<unsigned int> RxUintVec;
 typedef match_results<const char*, allocator<sub_match<const char*> > > RxMatchResults;
 typedef back_insert_iterator<basic_string<char> > RxOutIt;
+typedef vector<bool>::iterator RxVbIt;
+typedef _Tgt_state_t<const char*>::_Grp_t RxGrp;
 
 template <>
 void vector<sub_match<const char*> >::_Tidy();
@@ -373,6 +375,207 @@ RxOutIt _Format_sed<const char*, allocator<sub_match<const char*> >, const char*
     const RxMatchResults& _Match, RxOutIt _Out, const char* _First, const char* _Last,
     regex_constants::match_flag_type _Flags);
 
+
+// OFFSET: 0x0043F48B
+// FUNCTION: fn_02275
+template <>
+RxVbIt _Copy_backward_unchecked<RxVbIt, RxVbIt>(RxVbIt _First, RxVbIt _Last, RxVbIt _Dest, _General_ptr_iterator_tag) {
+  while (_First != _Last)
+    *--_Dest = *--_Last;
+  return (_Dest);
+}
+
+// OFFSET: 0x0043F4F7
+// FUNCTION: fn_02276
+template <>
+RxOutIt _Copy_unchecked1<const char*, RxOutIt>(const char* _First, const char* _Last, RxOutIt _Dest,
+                                               _General_ptr_iterator_tag) {
+  for (; _First != _Last; ++_Dest, (void)++_First) {
+    *_Dest = *_First;
+  }
+  return (_Dest);
+}
+
+// OFFSET: 0x0043F532
+// FUNCTION: fn_02277
+template <>
+RxVbIt _Copy_unchecked1<RxVbIt, RxVbIt>(RxVbIt _First, RxVbIt _Last, RxVbIt _Dest, _General_ptr_iterator_tag) {
+  for (; _First != _Last; ++_Dest, (void)++_First) {
+    *_Dest = *_First;
+  }
+  return (_Dest);
+}
+
+// OFFSET: 0x0043F5A9
+// FUNCTION: fn_02278
+template <>
+RxOutIt _Copy_unchecked<const char*, RxOutIt>(const char* _First, const char* _Last, RxOutIt _Dest) {
+  return (_Copy_unchecked1(_First, _Last, _Dest, _Ptr_copy_cat(_First, _Dest)));
+}
+
+// OFFSET: 0x0043F5CD
+// FUNCTION: fn_02279
+template <>
+RxVbIt _Copy_unchecked<RxVbIt, RxVbIt>(RxVbIt _First, RxVbIt _Last, RxVbIt _Dest) {
+  return (_Copy_unchecked1(_First, _Last, _Dest, _Ptr_copy_cat(_First, _Dest)));
+}
+
+// OFFSET: 0x0043F5FA
+// FUNCTION: fn_02280
+template <>
+bool _Equal_unchecked1<const char*, const char*, _Cmp_icase<regex_traits<char> > >(
+    const char* _First1, const char* _Last1, const char* _First2, _Cmp_icase<regex_traits<char> > _Pred, false_type) {
+  for (; _First1 != _Last1; ++_First1, (void)++_First2) {
+    if (!_Pred(*_First1, *_First2)) {
+      return (false);
+    }
+  }
+  return (true);
+}
+
+// OFFSET: 0x0043F65E
+// FUNCTION: fn_02282
+template <>
+bool _Equal_unchecked<const char*, const char*, _Cmp_icase<regex_traits<char> > >(
+    const char* _First1, const char* _Last1, const char* _First2, _Cmp_icase<regex_traits<char> > _Pred) {
+  return (_Equal_unchecked1(_First1, _Last1, _First2, _Pred, _Equal_memcmp_is_safe(_First1, _First2, _Pred)));
+}
+
+// OFFSET: 0x0043F631
+// FUNCTION: fn_02281
+template <>
+bool _Equal_unchecked<const char*, const char*, _Cmp_icase<regex_traits<char> > >(
+    const char* _First1, const char* _Last1, const char* _First2, const char* _Last2,
+    _Cmp_icase<regex_traits<char> > _Pred, random_access_iterator_tag, random_access_iterator_tag) {
+  if (_Last1 - _First1 != _Last2 - _First2) {
+    return (false);
+  }
+  return (_Equal_unchecked(_First1, _Last1, _First2, _Pred));
+}
+
+// OFFSET: 0x004405BA
+// FUNCTION: fn_02312
+template <>
+bool equal<const char*, const char*, _Cmp_icase<regex_traits<char> > >(
+    const char* _First1, const char* _Last1, const char* _First2, const char* _Last2,
+    _Cmp_icase<regex_traits<char> > _Pred) {
+  _Adl_verify_range(_First1, _Last1);
+  _Adl_verify_range(_First2, _Last2);
+  return (_Equal_unchecked(_Get_unwrapped(_First1), _Get_unwrapped(_Last1), _Get_unwrapped(_First2),
+                           _Get_unwrapped(_Last2), _Pass_fn(_Pred), _Iter_cat_t<const char*>(),
+                           _Iter_cat_t<const char*>()));
+}
+
+// OFFSET: 0x0043F67F
+// FUNCTION: fn_02283
+template <>
+void _Fill_unchecked1<RxVbIt, bool>(RxVbIt _First, RxVbIt _Last, const bool& _Val, false_type) {
+  for (; _First != _Last; ++_First)
+    *_First = _Val;
+}
+
+// OFFSET: 0x0043F6C8
+// FUNCTION: fn_02284
+template <>
+void _Fill_unchecked<RxVbIt, bool>(RxVbIt _First, RxVbIt _Last, const bool& _Val) {
+  _Fill_unchecked1(_First, _Last, _Val, _Fill_memset_is_safe(_First, _Val));
+}
+
+// OFFSET: 0x004405DC
+// FUNCTION: fn_02313
+template <>
+void fill<RxVbIt, bool>(RxVbIt _First, RxVbIt _Last, const bool& _Val) {
+  _Adl_verify_range(_First, _Last);
+  _Fill_unchecked(_Get_unwrapped(_First), _Get_unwrapped(_Last), _Val);
+}
+
+// OFFSET: 0x0044052A
+// FUNCTION: fn_02309
+template <>
+RxOutIt copy<const char*, RxOutIt>(const char* _First, const char* _Last, RxOutIt _Dest) {
+  _Adl_verify_range(_First, _Last);
+  const auto _UFirst = _Get_unwrapped(_First);
+  const auto _ULast = _Get_unwrapped(_Last);
+  const auto _UDest = _Get_unwrapped_n(_Dest, _Idl_distance<const char*>(_UFirst, _ULast));
+  _Seek_wrapped(_Dest, _Copy_unchecked(_UFirst, _ULast, _UDest));
+  return (_Dest);
+}
+
+// OFFSET: 0x0044054B
+// FUNCTION: fn_02310
+template <>
+RxVbIt copy<RxVbIt, RxVbIt>(RxVbIt _First, RxVbIt _Last, RxVbIt _Dest) {
+  _Adl_verify_range(_First, _Last);
+  const auto _UFirst = _Get_unwrapped(_First);
+  const auto _ULast = _Get_unwrapped(_Last);
+  const auto _UDest = _Get_unwrapped_n(_Dest, _Idl_distance<RxVbIt>(_UFirst, _ULast));
+  _Seek_wrapped(_Dest, _Copy_unchecked(_UFirst, _ULast, _UDest));
+  return (_Dest);
+}
+
+// OFFSET: 0x0044057F
+// FUNCTION: fn_02311
+template <>
+RxVbIt copy_backward<RxVbIt, RxVbIt>(RxVbIt _First, RxVbIt _Last, RxVbIt _Dest) {
+  _Adl_verify_range(_First, _Last);
+  const auto _UFirst = _Get_unwrapped(_First);
+  const auto _ULast = _Get_unwrapped(_Last);
+  const auto _UDest = _Get_unwrapped_n(_Dest, -_Idl_distance<RxVbIt>(_UFirst, _ULast));
+  _Seek_wrapped(_Dest, _Copy_backward_unchecked(_UFirst, _ULast, _UDest, _Ptr_copy_cat(_UFirst, _UDest)));
+  return (_Dest);
+}
+
+// OFFSET: 0x0044047E
+// FUNCTION: fn_02304
+template <>
+sub_match<const char*>* _Uninitialized_move_unchecked1<sub_match<const char*>*, sub_match<const char*>*>(
+    sub_match<const char*>* _First, sub_match<const char*>* _Last, sub_match<const char*>* _Dest,
+    _General_ptr_iterator_tag) {
+  _Uninitialized_backout<sub_match<const char*>*> _Backout{_Dest};
+  for (; _First != _Last; ++_First) {
+    _Backout._Emplace_back(move(*_First));
+  }
+  return (_Backout._Release());
+}
+
+
+
+// OFFSET: 0x004404EE
+// FUNCTION: fn_02307
+template <>
+RxGrp* _Uninitialized_value_construct_n<RxGrp*, size_t, allocator<RxGrp> >(RxGrp* _First, size_t _Count,
+                                                                           allocator<RxGrp>& _Al) {
+  return (_Uninitialized_value_construct_n1(
+      _First, _Count, _Al,
+      bool_constant<conjunction_v<_Use_memset_value_construct_t<RxGrp*>,
+                                  _Uses_default_construct<allocator<RxGrp>, decltype(_Unfancy(_First))> > >{}));
+}
+
+// OFFSET: 0x004404CD
+// FUNCTION: fn_02306
+template <>
+sub_match<const char*>* _Uninitialized_value_construct_n1<sub_match<const char*>*, size_t,
+                                                          allocator<sub_match<const char*> > >(
+    sub_match<const char*>* _First, size_t _Count, allocator<sub_match<const char*> >& _Al, false_type) {
+  _Uninitialized_backout_al<sub_match<const char*>*, allocator<sub_match<const char*> > > _Backout{_First, _Al};
+  for (; 0 < _Count; --_Count) {
+    _Backout._Emplace_back();
+  }
+  return (_Backout._Release());
+}
+
+// OFFSET: 0x0044050C
+// FUNCTION: fn_02308
+template <>
+sub_match<const char*>* _Uninitialized_value_construct_n<sub_match<const char*>*, size_t,
+                                                         allocator<sub_match<const char*> > >(
+    sub_match<const char*>* _First, size_t _Count, allocator<sub_match<const char*> >& _Al) {
+  return (_Uninitialized_value_construct_n1(
+      _First, _Count, _Al,
+      bool_constant<conjunction_v<_Use_memset_value_construct_t<sub_match<const char*>*>,
+                                  _Uses_default_construct<allocator<sub_match<const char*> >,
+                                                          decltype(_Unfancy(_First))> > >{}));
+}
 
 // OFFSET: 0x0043F1D8
 // FUNCTION: fn_02268
@@ -773,6 +976,7 @@ bool _Lookup_range<char>(unsigned int _Ch, const _Buf<char>* _Bufptr) {
   }
   return (false);
 }
+
 
 // OFFSET: 0x00443219
 // FUNCTION: fn_02439
