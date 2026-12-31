@@ -5,6 +5,7 @@
 #include <string>
 
 #include "RagnarokServer/InterServer/InterServer.h"
+#include "RagnarokServer/InterServer/CFullDumpAnalysisHelper.h"
 #include "RagnarokServer/InterServer/CInterServerConfigMgr.h"
 #include "RagnarokServer/InterServer/CIsvrSchedulerIdentity.h"
 #include "RagnarokServer/InterServer/GVar.h"
@@ -279,6 +280,37 @@ public:
   static NODBCSessionMgr* m_cpSelf;
 };
 
+
+// OFFSET: 0x00425617
+// FUNCTION: fn_01272
+void DestroyManagers() {
+  fn_00855();
+  fn_01713();
+  fn_00381();
+  fn_00337();
+  fn_01054();
+  fn_02744();
+  fn_01221();
+  WSACleanup();
+  fn_02575();
+  fn_01176();
+  fn_02539();
+  NODBCSessionMgr::m_cpSelf->End();
+  fn_02720();
+  NOutputTextMgr::DestroyInstance();
+  CMsvrMgr::DestroyInstance();
+  fn_00365();
+  CZsvrMgr::DestroyInstance();
+  fn_02685();
+  N3DataTransferMgr::DestroyInstance();
+  N3MessageMgr::DestroyInstance();
+  CIsvrSchedulerIdentity::DestroyInstance();
+  fn_02614();
+  fn_02683();
+  CGVar::DestroyInstance();
+  fn_00405();
+  CFullDumpAnalysisHelper::DestroyInstance();
+}
 
 bool fn_01218();
 bool fn_02742();

@@ -16,6 +16,7 @@ public:
   virtual ~CFullDumpAnalysisHelper();
 
   static bool CreateInstance();
+  static void DestroyInstance();
   // INLINED
   static CFullDumpAnalysisHelper* GetObj() {
     return m_cpSelf;
