@@ -160,6 +160,18 @@ public:
   int GetHSID() const {
     return m_HSID;
   }
+  // INLINED
+  int GetUnknown0070() const {
+    return unknown_0070;
+  }
+  // INLINED
+  int GetUnknown0078() const {
+    return unknown_0078;
+  }
+  // INLINED
+  int GetInstantMapCnt() const {
+    return m_InstantMapCnt;
+  }
   void Init(const int in_SID, CAsyncStream* in_pStream);
   void SetConnectSeq();
   int fn_00588();

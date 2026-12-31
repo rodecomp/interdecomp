@@ -187,8 +187,8 @@ int CZServerMgr::fn_00633(int hsid, int zsid) {
                                               "GetUsedMemoryKBytes(%d) > MaxZoneResourceMemory(%d) [ZSID : %d]", usedMemoryKBytes,
                                               maxZoneResourceMemory, server->GetZSID());
       } else {
-        int load = usedMemoryKBytes / 2048 + static_cast<int>(server->m_Maps.size()) + server->unknown_0070 + server->unknown_0078 +
-                   server->m_InstantMapCnt;
+        int load = usedMemoryKBytes / 2048 + server->GetInstantMapCnt() + server->GetUnknown0078() + server->GetUnknown0070() +
+                   static_cast<int>(server->m_Maps.size());
         if (load < minLoad) {
           minLoad = load;
           result = server->GetZSID();
