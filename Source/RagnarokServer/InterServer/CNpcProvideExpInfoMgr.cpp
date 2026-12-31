@@ -20,6 +20,7 @@
 #include "RagnarokServer/shared/N3DataTransferMgr.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
+#include "RagnarokServer/shared/NODBCSessionHandler.h"
 
 namespace std {
 typedef _Tree_node<CNpcProvideExpInfoMgr::lcInfo, void*> _InfoNode;
@@ -154,24 +155,6 @@ _Tree<_InfoTraits>::iterator _Tree<_InfoTraits>::erase(const_iterator _First, co
 }
 }
 
-class NODBCSessionHandler {
-public:
-  /* 0004 */ bool m_isReady;
-  /* 0008 */ void* m_session;
-  /* 000C */ SQLHSTMT m_statement;
-
-  virtual ~NODBCSessionHandler();
-
-  NODBCSessionHandler(std::string dsn);
-  void fn_02260();
-  void fn_02263(const char* file, int line, const char* message);
-  SQLRETURN fn_01920(SQLUSMALLINT column, SQLSMALLINT targetType, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
-  SQLRETURN fn_01921(SQLUSMALLINT parameter, SQLSMALLINT inputOutputType, SQLSMALLINT valueType, SQLSMALLINT parameterType, SQLULEN columnSize,
-                     SQLSMALLINT decimalDigits, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
-  SQLRETURN fn_01922(std::string query);
-  SQLRETURN fn_01923();
-};
-
 
 class CGlobalDBManager {
 private:
@@ -304,14 +287,14 @@ bool CNpcProvideExpInfoMgr::LoadFromDB() {
   NODBCSessionHandler handler(g_globalDSN);
   SQLLEN indicator = 0;
   int serverId = CServerInfoMgr::GetObj()->m_LocalServerInfo.m_SID;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &serverId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &serverId, 0, &indicator);
 
   std::string query("{call Usp_GetNpcProvideExp(?)}");
-  SQLRETURN result = handler.fn_01922(query);
+  SQLRETURN result = handler.ExecDirect(query);
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\cnpcprovideexpinfomgr.cpp", 86, NULL);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\cnpcprovideexpinfomgr.cpp", 86, NULL);
+      handler.Disconnect();
     }
     return false;
   }
@@ -321,16 +304,16 @@ bool CNpcProvideExpInfoMgr::LoadFromDB() {
   int value2 = 0;
   int value3 = 0;
   int time = 0;
-  handler.fn_01920(1, SQL_C_SLONG, &index, 0, &indicator);
-  handler.fn_01920(2, SQL_C_SLONG, &value1, 0, &indicator);
-  handler.fn_01920(3, SQL_C_SLONG, &value2, 0, &indicator);
-  handler.fn_01920(4, SQL_C_SLONG, &value3, 0, &indicator);
-  handler.fn_01920(5, SQL_C_SLONG, &time, 0, &indicator);
+  handler.BindCol(1, SQL_C_SLONG, &index, 0, &indicator);
+  handler.BindCol(2, SQL_C_SLONG, &value1, 0, &indicator);
+  handler.BindCol(3, SQL_C_SLONG, &value2, 0, &indicator);
+  handler.BindCol(4, SQL_C_SLONG, &value3, 0, &indicator);
+  handler.BindCol(5, SQL_C_SLONG, &time, 0, &indicator);
 
-  while (SQL_NO_DATA != (result = handler.fn_01923())) {
+  while (SQL_NO_DATA != (result = handler.Fetch())) {
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\cnpcprovideexpinfomgr.cpp", 113, NULL);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\cnpcprovideexpinfomgr.cpp", 113, NULL);
+      handler.Disconnect();
       return false;
     }
 
@@ -435,14 +418,14 @@ void CNpcProvideExpInfoMgr::SaveToDB() {
   for (std::multiset<lcInfo>::iterator it = this->m_infos.begin(); it != this->m_infos.end(); ++it) {
     int remainTime = it->expireTime - timeGetTime();
     int index = it->index;
-    handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &serverId, 0, &indicator);
-    handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &index, 0, &indicator);
-    handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &remainTime, 0, &indicator);
+    handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &serverId, 0, &indicator);
+    handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &index, 0, &indicator);
+    handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &remainTime, 0, &indicator);
 
-    SQLRETURN result = handler.fn_01922(query);
+    SQLRETURN result = handler.ExecDirect(query);
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\cnpcprovideexpinfomgr.cpp", 206, NULL);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\cnpcprovideexpinfomgr.cpp", 206, NULL);
+      handler.Disconnect();
     }
   }
 }
