@@ -1348,8 +1348,8 @@ void CIGuildInfo::fn_00974(PACKET_ZI_GUILD_EXP* packet) {
   int exp = AddGuildExp(packet->GID, packet->Exp);
   int nextExp = g_unknown4e3088.GetGuildNextExp(level);
   if (exp >= nextExp) {
-    ++m_skillPoint;
     m_level = level + 1;
+    ++m_skillPoint;
     m_exp = exp - nextExp;
     g_guildInfoDB.UpdateGuildInfo(this);
     fn_00972(-1);
