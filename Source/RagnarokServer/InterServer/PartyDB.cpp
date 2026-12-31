@@ -61,6 +61,9 @@ struct PartyMemberRecord {
 
 class CPartyDB {
 public:
+  CPartyDB();
+  virtual ~CPartyDB();
+
   int GetGroupID(const char* groupName);
   void GetGroupInfo(unsigned long groupId, char* groupName, unsigned char* itemPickupRule, unsigned char* itemDivideRule, unsigned int* expOption);
   int GetGroupMembers(unsigned long groupId, PartyMemberRecord* members, int maxCount);
@@ -71,6 +74,16 @@ public:
 
 // GLOBAL: gl_00010
 const char* g_characterDSN = "character";
+
+// OFFSET: 0x00409F54
+// FUNCTION: fn_00464
+CPartyDB::CPartyDB() {
+}
+
+// OFFSET: 0x00409F5D
+// FUNCTION: fn_00465
+CPartyDB::~CPartyDB() {
+}
 
 // OFFSET: 0x00409FEC
 // FUNCTION: fn_00469
