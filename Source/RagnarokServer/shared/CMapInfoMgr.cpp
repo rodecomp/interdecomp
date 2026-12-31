@@ -1,0 +1,181 @@
+#include "RagnarokServer/shared/CMapInfoMgr.h"
+
+#include <stdio.h>
+#include <string.h>
+#include <windows.h>
+#include <new>
+
+#include "RagnarokServer/shared/N3ODBCCtrl.h"
+#include "RagnarokServer/shared/N3ODBCHandler.h"
+
+// GLOBAL: gl_00080
+CMapInfoMgr* CMapInfoMgr::m_cpSelf = NULL;
+
+// OFFSET: 0x0044660F
+// FUNCTION: fn_02566
+CMapInfoMgr::CMapInfoMgr(std::string in_ConnectStr) {
+  m_bOK = false;
+  if (Create(in_ConnectStr))
+    m_bOK = true;
+}
+
+// OFFSET: 0x0044675C
+// FUNCTION: fn_02570
+CMapInfoMgr::~CMapInfoMgr() {}
+
+// OFFSET: 0x00446835
+// FUNCTION: fn_02573
+bool CMapInfoMgr::Create(std::string in_ConnectStr) {
+  std::pair<bool, std::string> ret = LoadMapInfo(in_ConnectStr);
+  if (!ret.first) {
+    ::MessageBoxA(NULL, ret.second.c_str(), "CMapInfoMgr", MB_OK);
+    return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x004468BD
+// FUNCTION: fn_02574
+bool CMapInfoMgr::CreateInstance(std::string in_ConnectStr) {
+  if (m_cpSelf != NULL)
+    return false;
+
+  m_cpSelf = new (std::nothrow) CMapInfoMgr(in_ConnectStr);
+  if (m_cpSelf == NULL)
+    return false;
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x00446956
+// FUNCTION: fn_02575
+void CMapInfoMgr::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
+
+// OFFSET: 0x0044696E
+// FUNCTION: fn_02576
+std::vector<int> CMapInfoMgr::GetMapIDList() const {
+  std::vector<int> list;
+  for (std::map<unsigned int, CMapInfo>::const_iterator iter = m_MapInfoTbl.begin(); iter != m_MapInfoTbl.end(); ++iter)
+    list.push_back(iter->second.MapID);
+  return list;
+}
+
+// OFFSET: 0x004469CA
+// FUNCTION: fn_02577
+std::pair<bool, CMapInfo> CMapInfoMgr::GetMapInfo(int in_MapID) const {
+  std::map<unsigned int, CMapInfo>::const_iterator infoIter = m_MapInfoTbl.find(in_MapID);
+  if (infoIter == m_MapInfoTbl.end())
+    return std::make_pair(false, CMapInfo());
+
+  return std::make_pair(true, infoIter->second);
+}
+
+// OFFSET: 0x00446A64
+// FUNCTION: fn_02578
+int CMapInfoMgr::GetServerID(std::string in_MapName) const {
+  std::map<std::string, unsigned int>::const_iterator mapIter = m_MappingTbl.find(in_MapName);
+  if (mapIter == m_MappingTbl.end())
+    return -1;
+
+  const unsigned int MapID = mapIter->second;
+  std::map<unsigned int, CMapInfo>::const_iterator infoIter = m_MapInfoTbl.find(MapID);
+  if (infoIter == m_MapInfoTbl.end())
+    return -1;
+
+  return infoIter->second.ZSID;
+}
+
+// OFFSET: 0x00446ACF
+// FUNCTION: fn_02579
+bool CMapInfoMgr::InstantMapAdd(const CMapInfo& in_MapInfo) {
+  std::pair<std::map<unsigned int, CMapInfo>::iterator, bool> ret =
+    m_MapInfoTbl.insert(std::pair<const unsigned int, CMapInfo>(in_MapInfo.MapID, in_MapInfo));
+  if (!ret.second)
+    return false;
+
+  m_MappingTbl.insert(std::pair<const std::string, unsigned int>(in_MapInfo.Name, in_MapInfo.MapID));
+  return true;
+}
+
+// OFFSET: 0x00446B5E
+// FUNCTION: fn_02580
+void CMapInfoMgr::InstantMapRemove(std::string in_MapName) {
+  std::map<std::string, unsigned int>::iterator mapIter;
+  if ((mapIter = m_MappingTbl.find(in_MapName)) == m_MappingTbl.end())
+    return;
+
+  std::map<unsigned int, CMapInfo>::iterator infoIter;
+  if ((infoIter = m_MapInfoTbl.find((int)mapIter->second)) == m_MapInfoTbl.end())
+    return;
+
+  m_MappingTbl.erase(mapIter);
+  m_MapInfoTbl.erase(infoIter);
+}
+
+// OFFSET: 0x00446BE2
+// FUNCTION: fn_02581
+std::pair<bool, std::string> CMapInfoMgr::LoadMapInfo(std::string in_ConnectStr) {
+  N3ODBCCtrl odbcCtrl;
+  if (!odbcCtrl.Connect(in_ConnectStr))
+    return std::make_pair(false, "ODBC connect fail");
+
+  N3ODBCHandler odbcHandler(odbcCtrl);
+  std::string query("select ZSID, MapName, MapID, type from MapInfo");
+  SQLRETURN ret = odbcHandler.ExecDirect(query);
+  if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+    odbcHandler.fn_01925("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\cmapinfomgr.cpp", 217, NULL);
+    return std::make_pair(false, std::string("ExecDirect:") + query);
+  }
+
+  int MapID = 0;
+  char MapName[24] = {0};
+  int ZSID = 0;
+  int type = 0;
+  SQLLEN lenInt = 0;
+  SQLLEN lenStr = SQL_NTS;
+  odbcHandler.BindCol(1, SQL_C_SLONG, &ZSID, 0, &lenInt);
+  odbcHandler.BindCol(2, SQL_C_CHAR, MapName, sizeof(MapName), &lenStr);
+  odbcHandler.BindCol(3, SQL_C_SLONG, &MapID, 0, &lenInt);
+  odbcHandler.BindCol(4, SQL_C_SLONG, &type, 0, &lenInt);
+
+  while (SQL_NO_DATA != (ret = odbcHandler.Fetch())) {
+    if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
+      odbcHandler.fn_01925("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\cmapinfomgr.cpp", 241, NULL);
+      return std::make_pair(false, std::string("Fetch"));
+    }
+
+    CMapInfo info;
+    info.MapID = MapID;
+    info.ZSID = ZSID;
+    info.type = type;
+    strncpy_s(info.Name, sizeof(info.Name), MapName, _TRUNCATE);
+    info.bPlayerEnter = true;
+
+    std::pair<std::map<unsigned int, CMapInfo>::iterator, bool> infoRet =
+      m_MapInfoTbl.insert(std::pair<const unsigned int, CMapInfo>(MapID, info));
+    if (!infoRet.second) {
+      char buffer[260] = {0};
+      _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "m_MapInfoTbl insert fail\n %s(%d)", info.Name, info.MapID);
+      return std::make_pair(false, buffer);
+    }
+
+    std::pair<std::map<std::string, unsigned int>::iterator, bool> mappingRet =
+      m_MappingTbl.insert(std::pair<const std::string, unsigned int>(info.Name, info.MapID));
+    if (!mappingRet.second) {
+      char buffer[260] = {0};
+      _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "m_MappingTbl insert fail\n %s(%d)", info.Name, info.MapID);
+      return std::make_pair(false, buffer);
+    }
+  }
+
+  return std::make_pair(true, "good");
+}
