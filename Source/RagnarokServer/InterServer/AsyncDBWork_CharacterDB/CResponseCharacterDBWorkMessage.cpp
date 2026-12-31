@@ -2,6 +2,15 @@
 
 #include "RagnarokServer/shared/N3SyncObject.h"
 
+namespace std {
+// OFFSET: 0x00405B45
+// FUNCTION: fn_00277
+template <>
+deque<CCharacterDBWorkPtr>::~deque() noexcept {
+  _Tidy();
+}
+}
+
 // OFFSET: 0x00405B00
 // FUNCTION: fn_00276
 CResponseCharacterDBWorkMessage::CResponseCharacterDBWorkMessage() {
