@@ -60,6 +60,7 @@
   "Source/RagnarokServer/shared/NIPAddr.cpp": 0,
   "Source/RagnarokServer/shared/NODBCSessionHandler.cpp": 0,
   "Source/RagnarokServer/shared/NOutputTextMgr.cpp": 0,
-  "Source/RagnarokServer/shared/NSyncObject.cpp": 0
+  "Source/RagnarokServer/shared/NSyncObject.cpp": 0,
+  "ThirdParty/lua/src/lapi.c": 0
  }
 }
