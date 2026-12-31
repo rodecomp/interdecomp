@@ -151,6 +151,10 @@ typedef _Tset_traits<CAddClanMemberADBWork*, less<CAddClanMemberADBWork*>, alloc
 typedef _Deque_base_types<CAddClanMemberADBWork*, allocator<CAddClanMemberADBWork*> > FreeObjectTypes;
 typedef _Deque_val<_Deque_simple_types<CAddClanMemberADBWork*> > FreeObjectVal;
 typedef _Tree_val<_Tree_simple_types<CAddClanMemberADBWork*> > UsedObjectVal;
+template <>
+inline void _List_buy<PoolContainerPair, allocator<PoolContainerPair> >::_Freenode(_List_node<PoolContainerPair, void*>* _Pnode);
+template <>
+inline void _Hash<PoolContainerTraits>::_Erase_bucket(iterator _Plist_arg, size_type _Bucket);
 
 // OFFSET: 0x0040410B
 // FUNCTION: fn_00189
@@ -442,6 +446,165 @@ template <>
 template <>
 inline _Hash<PoolContainerTraits>::iterator _Hash<PoolContainerTraits>::erase<_Hash<PoolContainerTraits>::iterator, void>(iterator _Plist) {
   return (erase(const_iterator{_Plist}));
+}
+
+typedef _List_node<PoolContainerPair, void*> PoolContainerNode;
+typedef pair<string, CRecycleObjectMemoryPoolInter*> PoolContainerValue;
+
+// OFFSET: 0x00405074
+// FUNCTION: fn_00238
+template <>
+inline void allocator<PoolContainerNode>::deallocate(PoolContainerNode* const _Ptr, const size_t _Count) {
+  _Deallocate<_New_alignof<PoolContainerNode> >(_Ptr, sizeof(PoolContainerNode) * _Count);
+}
+
+// OFFSET: 0x00404A11
+// FUNCTION: fn_00214
+template <>
+inline PoolContainerNode* _List_alloc<_List_base_types<PoolContainerPair, allocator<PoolContainerPair> > >::_Buynode0(PoolContainerNode* _Next,
+                                                                                                                   PoolContainerNode* _Prev) {
+  PoolContainerNode* _Pnode = _Getal().allocate(1);
+  if (_Next == _Nodeptr()) {
+    _Next = _Pnode;
+    _Prev = _Pnode;
+  }
+  _Alnode& _Al = _Getal();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Next), _Next);
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Prev), _Prev);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+// OFFSET: 0x004033F3
+// FUNCTION: fn_00145
+template <>
+template <>
+inline PoolContainerNode* _List_buy<PoolContainerPair, allocator<PoolContainerPair> >::_Buynode(PoolContainerNode* _Next, PoolContainerNode* _Prev,
+                                                                                              PoolContainerValue&& _Val) {
+  PoolContainerNode* _Pnode = this->_Buynode0(_Next, _Prev);
+  _Alnode& _Al = this->_Getal();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Myval), _STD forward<PoolContainerValue>(_Val));
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+// OFFSET: 0x00404CE2
+// FUNCTION: fn_00225
+template <>
+inline void list<PoolContainerPair>::_Incsize(size_type _Count) {
+  if (max_size() - this->_Mysize() - 1 < _Count) {
+    _Xlength_error("list<T> too long");
+  }
+  this->_Mysize() += _Count;
+}
+
+// OFFSET: 0x004035D6
+// FUNCTION: fn_00149
+template <>
+template <>
+inline void list<PoolContainerPair>::_Insert(_Unchecked_const_iterator _Where, PoolContainerValue&& _Val) {
+  _Nodeptr _Rightnode = _Where._Ptr;
+  _Nodeptr _Leftnode = _Rightnode->_Prev;
+  _Nodeptr _Newnode = this->_Buynode(_Rightnode, _Leftnode, _STD forward<PoolContainerValue>(_Val));
+  _Incsize(1);
+  _Rightnode->_Prev = _Newnode;
+  _Leftnode->_Next = _Newnode;
+}
+
+// OFFSET: 0x00404BC6
+// FUNCTION: fn_00222
+template <>
+inline void _List_buy<PoolContainerPair, allocator<PoolContainerPair> >::_Freenode(PoolContainerNode* _Pnode) {
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, _STD addressof(_Pnode->_Myval));
+  PoolContainerNode::_Freenode0(_Al, _Pnode);
+}
+
+// OFFSET: 0x00404B15
+// FUNCTION: fn_00218
+template <>
+inline _Hash<PoolContainerTraits>::_Unchecked_iterator _Hash<PoolContainerTraits>::_End(size_type _Bucket) {
+  if (_Vec_lo(_Bucket) == _Unchecked_end()) {
+    return (_Unchecked_end());
+  } else {
+    _Unchecked_iterator _Ans = _Vec_hi(_Bucket);
+    return (++_Ans);
+  }
+}
+
+// OFFSET: 0x00404B6D
+// FUNCTION: fn_00220
+template <>
+inline void _Hash<PoolContainerTraits>::_Erase_bucket(iterator _Plist_arg, size_type _Bucket) {
+  _Unchecked_iterator _Plist = _Plist_arg._Unwrapped();
+  if (_Vec_hi(_Bucket) == _Plist) {
+    if (_Vec_lo(_Bucket) == _Plist) {
+      _Vec_lo(_Bucket) = _Unchecked_end();
+      _Vec_hi(_Bucket) = _Unchecked_end();
+    } else {
+      _Vec_hi(_Bucket) = --_Plist;
+    }
+  } else if (_Vec_lo(_Bucket) == _Plist) {
+    _Vec_lo(_Bucket) = ++_Plist;
+  }
+}
+
+// OFFSET: 0x00404D52
+// FUNCTION: fn_00227
+template <>
+inline void _Hash<PoolContainerTraits>::_Insert_bucket(_Unchecked_iterator _Plist, _Unchecked_iterator _Where, size_type _Bucket) {
+  if (_Vec_lo(_Bucket) == _Unchecked_end()) {
+    _Vec_lo(_Bucket) = _Plist;
+    _Vec_hi(_Bucket) = _Plist;
+  } else if (_Vec_lo(_Bucket) == _Where) {
+    _Vec_lo(_Bucket) = _Plist;
+  } else if (++_Vec_hi(_Bucket) != _Plist) {
+    --_Vec_hi(_Bucket);
+  }
+}
+
+// OFFSET: 0x00404D0D
+// FUNCTION: fn_00226
+template <>
+inline void _Hash<PoolContainerTraits>::_Init(size_type _Buckets) {
+  _Vec.reserve(2 * _Buckets);
+  _Vec.assign(2 * _Buckets, _Unchecked_end());
+  _Mask = _Buckets - 1;
+  _Maxidx = _Buckets;
+}
+
+// OFFSET: 0x00404E1E
+// FUNCTION: fn_00230
+template <>
+inline void _Hash<PoolContainerTraits>::_Reinsert() {
+  _Unchecked_iterator _Last = _Unchecked_end();
+  if (_Unchecked_begin() != _Last) {
+    for (--_Last;;) {
+      _Unchecked_iterator _First = _Unchecked_begin();
+      bool _Done = _First == _Last;
+      _Insert(*_First, _First);
+      if (_Done) {
+        break;
+      }
+    }
+  }
+}
+
+// OFFSET: 0x00403ABA
+// FUNCTION: fn_00166
+template <>
+inline _Hash<PoolContainerTraits>::_Hash(const key_compare& _Parg, const allocator_type& _Al)
+    : _Traitsobj(_Parg), _List(_Al), _Vec(static_cast<_Aliter>(_Al)) {
+  _Max_bucket_size() = _Bucket_size;
+  _Init();
 }
 }
 

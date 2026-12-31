@@ -5,6 +5,13 @@
 #include "RagnarokServer/InterServer/CClanMgr.h"
 #include "RagnarokServer/shared/N3ODBCHandler.h"
 
+// OFFSET: 0x00405E54
+// FUNCTION: fn_00288
+CAddClanMemberADBWork::CAddClanMemberADBWork() : m_clanID(0), m_GID(0) {
+  this->SetName("CAddClanMemberADBWork");
+  this->Reset();
+}
+
 // OFFSET: 0x00405F10
 // FUNCTION: fn_00290
 void CAddClanMemberADBWork::OnComplete() {

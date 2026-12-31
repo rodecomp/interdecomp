@@ -6,6 +6,13 @@
 #include "RagnarokServer/InterServer/CClanMgr.h"
 #include "RagnarokServer/shared/N3ODBCHandler.h"
 
+// OFFSET: 0x00406010
+// FUNCTION: fn_00294
+CDeleteClanMemberADBWork::CDeleteClanMemberADBWork() : m_AID(0), m_GID(0), m_clanID(0) {
+  this->SetName("CDeleteClanMemberADBWork");
+  this->Reset();
+}
+
 // OFFSET: 0x004060CF
 // FUNCTION: fn_00296
 void CDeleteClanMemberADBWork::OnComplete() {

@@ -235,7 +235,8 @@ template <class T> CRecycleObject* CRecycleObjectMemoryPool<T>::Alloc() {
   return NULL;
 }
 
-// FOLDED: fn_00203
+// OFFSET: 0x0040460C
+// FUNCTION: fn_00203
 template <class T> void CRecycleObjectMemoryPool<T>::Free(CRecycleObject* in_cpObject) {
   N2SyncObject sync(m_CS);
 
@@ -274,7 +275,8 @@ template <class T> void CRecycleObjectMemoryPool<T>::Create(int in_Count) {
   }
 }
 
-// FOLDED: fn_00198
+// OFFSET: 0x00404289
+// FUNCTION: fn_00198
 template <class T> void CRecycleObjectMemoryPool<T>::Clear() {
   for (typename std::set<T*>::const_iterator itor = m_setObject.begin(); itor != m_setObject.end(); ++itor) {
     delete *itor;
