@@ -6,6 +6,8 @@
 #include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeon.h"
 #include "RagnarokServer/InterServer/Memorial_Dungeon/N2DualKeyMap.h"
 
+extern unsigned long g_memorialDungeonSeq;
+
 class CMemorialDungeonMgr {
 private:
   static CMemorialDungeonMgr* m_cpSelf;

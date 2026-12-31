@@ -6,12 +6,16 @@
 #include <tuple>
 #include <utility>
 
+#include "RagnarokServer/InterServer/Instant_Map/InstantMapMgr.h"
 #include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonConfig.h"
 #include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonDBLogMgr.h"
 #include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonFactorGenerator.h"
+#include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonMgr.h"
 #include "RagnarokServer/InterServer/PartyMgr.h"
+#include "RagnarokServer/shared/CMemorialDungeonFileLog.h"
 #include "RagnarokServer/shared/MemorialDungeonName.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
+#include "RagnarokServer/shared/NCriticalErrorLog.h"
 
 namespace std {
 typedef pair<const unsigned int, int> MDTimerPair;
@@ -329,6 +333,9 @@ _Tree<MDMapTraits>::~_Tree() noexcept {
 }
 
 void fn_01481(const int in_ZSID, const unsigned long in_hPartyID, const int in_Code, const std::string in_Name);
+void fn_01488(const int in_RequestZSID, const int in_TargetZSID, const unsigned int in_ID, const std::string in_MemorialDungeonName,
+              const unsigned long in_hPartyID, const std::string in_PartyName, const int in_ZSID, const int in_MemorialDungeonID,
+              const int in_Code);
 void SendMemorialDungeonCommand(int in_ServerType, unsigned long in_AID, int in_unknown_0002, int in_unknown_000A);
 void SendMemorialDungeonChange(int in_ServerType, unsigned long in_PartyID, int in_unknown_000A, int in_unknown_000E);
 
@@ -414,6 +421,88 @@ void CMemorialDungeon::fn_01519() {
 
   ProcessTimer();
 }
+
+// OFFSET: 0x0042D4AC
+// FUNCTION: fn_01520
+void CMemorialDungeon::fn_01520(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+  switch (in_Msg) {
+    case 0x90001:
+    case 0x90006:
+      m_State = STATE_DESTROY;
+      CMemorialDungeonMgr::GetObj()->fn_01598(m_hPartyID, false);
+      m_MessageHandler = &CMemorialDungeon::fn_01521;
+      N3MessageMgr::GetObj()->Post(GetMyID(), N3MSGID(N3Object::CMemorialDungeon, 5), 0, 0);
+      NCriticalErrorLog::GetObj()->WriteFmt(
+          "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 254,
+          "[MD] fail MSG(0x%08X) TargetZSID(%d) Name(%s)", in_Msg, m_ZSID, m_MemorialDungeonName.c_str());
+      break;
+    case 0x90002: {
+      std::string mapName = CInstantMapMgr::GetObj()->GetMapName(in_wParam);
+      if (m_Maps.find(mapName) == m_Maps.end()) {
+        NCriticalErrorLog::GetObj()->WriteFmt(
+            "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 242,
+            "notify programmer..");
+      } else {
+        N3MessageMgr::GetObj()->Post(GetMyID(), N3MSGID(N3Object::CMemorialDungeon, 4), 0, 0);
+      }
+      break;
+    }
+    case 0xB0000:
+      Sleep(0);
+      break;
+    case 0xB0003:
+      m_State = STATE_DESTROY;
+      m_MessageHandler = &CMemorialDungeon::fn_01521;
+      N3MessageMgr::GetObj()->Post(GetMyID(), N3MSGID(N3Object::CMemorialDungeon, 5), 0, 0);
+      break;
+    case 0xB0004: {
+      for (MAPCONTAINER::iterator itor = m_Maps.begin(); itor != m_Maps.end(); ++itor) {
+        if (itor->second.m_bCreated == true)
+          continue;
+        CMemorialDungeonFileLog::GetObj()->fn_02615(
+            "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 181, GetMyID(),
+            m_hPartyID, "request instant map create TargetZSID(%d) [%s]", m_ZSID, itor->first.c_str());
+        std::pair<bool, std::string> result =
+            CInstantMapMgr::GetObj()->RequestCreate(GetMyID(), m_ZSID, itor->first, itor->second.m_MapType, m_hPartyID);
+        if (!result.first) {
+          CMemorialDungeonFileLog::GetObj()->fn_02615(
+              "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 189, GetMyID(),
+              m_hPartyID, "faile instant map create TargetZSID(%d) [%s]", m_ZSID, itor->first.c_str());
+          NCriticalErrorLog::GetObj()->WriteFmt(
+              "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 190,
+              "[MD] TargetZSID(%d), MapName(%s) MapType(%d)", m_ZSID, itor->first.c_str(), itor->second.m_MapType);
+          NCriticalErrorLog::GetObj()->WriteFmt(
+              "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 191,
+              "[MD] fail %s", result.second.c_str());
+          m_State = STATE_DESTROY;
+          CMemorialDungeonMgr::GetObj()->fn_01598(m_hPartyID, false);
+          m_MessageHandler = &CMemorialDungeon::fn_01521;
+          N3MessageMgr::GetObj()->Post(GetMyID(), N3MSGID(N3Object::CMemorialDungeon, 5), 0, 0);
+          return;
+        }
+        itor->second.m_bCreated = true;
+        return;
+      }
+      CMemorialDungeonFileLog::GetObj()->fn_02615(
+          "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 206, GetMyID(),
+          m_hPartyID, "complete create all instant map");
+      InsertTimer(m_LiveTimeMinute * 60 + (int)time(NULL), TIMER_LIVE_TIME);
+      InsertTimer(CMemorialDungeonConfig::GetObj()->unknown_002C * 60 + (int)time(NULL), TIMER_NO_PLAYER);
+      fn_01488(m_RequestZSID, -1, GetMyID(), m_MemorialDungeonName, m_hPartyID, m_PartyName, m_ZSID, m_MemorialDungeonID, 0);
+      m_DestroyTime = ++g_memorialDungeonSeq;
+      CMemorialDungeonMgr::GetObj()->fn_01598(m_hPartyID, true);
+      m_MessageHandler = &CMemorialDungeon::fn_01522;
+      m_State = STATE_RUN;
+      break;
+    }
+    default:
+      NCriticalErrorLog::GetObj()->WriteFmt(
+          "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 260,
+          "unknown message receive(Msg:0x%X)", in_Msg);
+      break;
+  }
+}
+
 
 // OFFSET: 0x0042DAA3
 // FUNCTION: fn_01523
