@@ -13,6 +13,7 @@ extern "C" {
 typedef int (*lua_CFunction)(lua_State* L);
 
 int luaL_loadfile(lua_State* L, const char* filename);
+void luaL_openlibs(lua_State* L);
 void lua_getfield(lua_State* L, int index, const char* name);
 int lua_isnumber(lua_State* L, int index);
 int lua_isstring(lua_State* L, int index);
@@ -27,8 +28,6 @@ double lua_tonumber(lua_State* L, int index);
 }
 
 enum { LUA_GLOBALSINDEX = -10002 };
-
-void fn_02077(lua_State* L);
 
 // GLOBAL: gl_00088
 const char* g_serverExpInfoFile = "ServerExpInfo.lua";
@@ -114,7 +113,7 @@ bool CServerExpInfoMgr::LoadScript() {
     return false;
   }
 
-  fn_02077(lua.m_pLuaState);
+  luaL_openlibs(lua.m_pLuaState);
   lua_pushcclosure(lua.m_pLuaState, LuaSetExpIAuthenticate, 0);
   lua_setfield(lua.m_pLuaState, LUA_GLOBALSINDEX, "SetExpIAuthenticate");
   lua_pushcclosure(lua.m_pLuaState, LuaSetServerEXPInfo, 0);
