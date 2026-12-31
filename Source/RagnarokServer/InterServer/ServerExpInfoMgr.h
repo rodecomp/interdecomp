@@ -8,6 +8,9 @@ class CServerExpInfoMgr {
   static CServerExpInfoMgr* m_cpSelf;
 
 public:
+  static bool CreateInstance();
+  static void DestroyInstance();
+
   // INLINED
   static CServerExpInfoMgr* GetObj() {
     return m_cpSelf;
@@ -28,6 +31,9 @@ public:
   /* 0030 */ bool m_bOK;
   /* 0034 */ std::string m_id;
   /* 004C */ std::string m_password;
+
+  CServerExpInfoMgr();
+  ~CServerExpInfoMgr();
 
   bool SetExpInfo(int expRate, int deathRate, int dropRate);
   void fn_00897(int expRate, int deathRate, int dropRate);

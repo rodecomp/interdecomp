@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <new>
 
 #include "RagnarokServer/InterServer/MServerLog.h"
 
@@ -40,6 +41,24 @@ void fn_02077(lua_State* L);
 // GLOBAL: gl_00088
 const char* g_serverExpInfoFile = "ServerExpInfo.lua";
 
+// OFFSET: 0x00418026
+// FUNCTION: fn_00896
+bool CServerExpInfoMgr::CreateInstance() {
+  if (m_cpSelf != NULL)
+    return false;
+
+  m_cpSelf = new (std::nothrow) CServerExpInfoMgr();
+  if (m_cpSelf == NULL)
+    return false;
+
+  if (!m_cpSelf->m_bOK) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+  return true;
+}
+
 // OFFSET: 0x0041809B
 // FUNCTION: fn_00897
 void CServerExpInfoMgr::fn_00897(int expRate, int deathRate, int dropRate) {
@@ -53,6 +72,15 @@ void CServerExpInfoMgr::fn_00897(int expRate, int deathRate, int dropRate) {
     fprintf(file, "\tDROP = %d, \n", dropRate);
     fprintf(file, "}\n");
     fclose(file);
+  }
+}
+
+// OFFSET: 0x00418122
+// FUNCTION: fn_00898
+void CServerExpInfoMgr::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
   }
 }
 
