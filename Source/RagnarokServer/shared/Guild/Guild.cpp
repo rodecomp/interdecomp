@@ -530,3 +530,14 @@ void CGuild::SetGuildName(const char* Name) {
   if (strlen(Name) < sizeof(m_guildName))
     strcpy(m_guildName, Name);
 }
+
+// OFFSET: 0x0043DB59
+// FUNCTION: fn_02207
+void CGuild::GetOnlineMemberList(std::list<std::pair<int, int>>& memberList) {
+  std::vector<GUILDMINFO*>::iterator iter;
+  for (iter = m_guildMInfo.begin(); iter != m_guildMInfo.end(); iter++) {
+    if ((*iter)->status == 1) {
+      memberList.push_back(std::make_pair((*iter)->AID, (*iter)->GID));
+    }
+  }
+}

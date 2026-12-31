@@ -1,6 +1,8 @@
 #pragma once
 
 #include <windows.h>
+#include <list>
+#include <utility>
 #include <vector>
 
 #include "RagnarokServer/NetLib/MemoryMgr.h"
@@ -155,6 +157,7 @@ public:
   int GetMemberLevel(DWORD GID);
   void GetMemberInfo(DWORD GID, GUILD_MEMBER_INFO* Info);
   void SetGuildName(const char* Name);
+  void GetOnlineMemberList(std::list<std::pair<int, int>>& memberList);
   // INLINED
   int GetGDID() {
     return m_GDID;
