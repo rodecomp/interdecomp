@@ -21,6 +21,31 @@ template <>
 template <>
 pair<_Tree_iterator<NDTDataTreeVal>, bool> _Tree<NDTDataTraits>::_Insert_nohint(bool, NDTDataPair&&, _Not_a_node_tag);
 
+
+// OFFSET: 0x0043CDD8
+// FUNCTION: fn_02154
+template <>
+void basic_string<char>::push_back(const char _Ch) {
+  auto& _My_data = this->_Get_data();
+  const size_type _Old_size = _My_data._Mysize;
+  if (_Old_size < _My_data._Myres) {
+    _My_data._Mysize = _Old_size + 1;
+    char* const _Ptr = _My_data._Myptr();
+    char_traits<char>::assign(_Ptr[_Old_size], _Ch);
+    char_traits<char>::assign(_Ptr[_Old_size + 1], char());
+    return;
+  }
+  _Reallocate_grow_by(1,
+                      [](char* const _New_ptr, const char* const _Old_ptr, const size_type _Old_size, const char _Ch) {
+                        char_traits<char>::copy(_New_ptr, _Old_ptr, _Old_size);
+                        char_traits<char>::assign(_New_ptr[_Old_size], _Ch);
+                        char_traits<char>::assign(_New_ptr[_Old_size + 1], char());
+                      },
+                      _Ch);
+}
+
+template class basic_string<char>;
+
 // OFFSET: 0x0043C732
 // FUNCTION: fn_02131
 template <>
