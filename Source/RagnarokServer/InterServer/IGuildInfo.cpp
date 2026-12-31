@@ -581,6 +581,19 @@ struct PACKET_IZ_ACK_CHANGE_GUILD_MONEY {
   /* 0023 */ char Result;
 };
 
+struct PACKET_IZ_UPDATE_GDID {
+  /* 0000 */ short PacketType;
+  /* 0002 */ char Type;
+  /* 0003 */ int GDID;
+  /* 0007 */ int EmblemVersion;
+  /* 000B */ int unknown_000B;
+  /* 000F */ int GID;
+  /* 0013 */ int AID;
+  /* 0017 */ int Right;
+  /* 001B */ bool IsMaster;
+  /* 001C */ char GuildName[24];
+};
+
 struct PACKET_IZ_GUILD_MEMBER_MAP_CHANGE {
   /* 0000 */ short PacketType;
   /* 0002 */ int GDID;
@@ -1670,6 +1683,48 @@ bool CIGuildInfo::AddJoinRequest(unsigned long GDID, int AID, int GID) {
 // FUNCTION: fn_00991
 int CompareMemberPosition(const void* left, const void* right) {
   return static_cast<const GUILDMINFO*>(left)->PositionID - static_cast<const GUILDMINFO*>(right)->PositionID;
+}
+
+// OFFSET: 0x0041BA08
+// FUNCTION: fn_00992
+void CIGuildInfo::fn_00992(char type, int zsid, int AID, int GID, int GDID, int emblemVersion) {
+  PACKET_IZ_UPDATE_GDID packet;
+  packet.PacketType = 0x295D;
+  packet.Type = type;
+  packet.GDID = GDID;
+  packet.GID = GID;
+  packet.Right = 0;
+  packet.AID = AID;
+
+  if (GDID != 0) {
+    packet.EmblemVersion = emblemVersion;
+    const char* guildName = m_guildName;
+    if (guildName != NULL) {
+      memcpy(packet.GuildName, guildName, sizeof(packet.GuildName));
+    }
+
+    int positionID = GetGuildPosID(GID);
+    int joinRight = GetPosJoinRight(positionID);
+    int penaltyRight = GetPosPenaltyRight(positionID);
+    if (IsMaster(GID)) {
+      packet.Right |= 0x11;
+      packet.IsMaster = true;
+    } else {
+      if (joinRight != 0) {
+        packet.Right |= 1;
+      }
+      if (penaltyRight != 0) {
+        packet.Right |= 0x10;
+      }
+      packet.IsMaster = false;
+    }
+  } else {
+    packet.EmblemVersion = 0;
+    packet.IsMaster = false;
+    packet.GuildName[0] = '\0';
+  }
+
+  fn_00988(zsid, sizeof(packet), &packet);
 }
 
 // OFFSET: 0x0041BADF
