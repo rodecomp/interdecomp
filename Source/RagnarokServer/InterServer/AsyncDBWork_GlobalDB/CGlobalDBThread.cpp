@@ -69,6 +69,37 @@ void CGlobalDBThread::PostThreadQuitMessage() {
   m_MessageQueue.Put(MSG_QUIT, 0, 0);
 }
 
+// OFFSET: 0x0043623B
+// FUNCTION: fn_01835
+unsigned int CGlobalDBThread::ThreadFunction() {
+  while (true) {
+    if (m_ConnectState != CONNECT_STATE_CONNECTED) {
+      ::WaitForSingleObject(m_MessageQueue.GetSemaphoreHandle(), INFINITE);
+      if (!this->ProcessMessage())
+        return 0;
+    } else {
+      HANDLE handles[2] = {m_MessageQueue.GetSemaphoreHandle(), m_cpRequest->GetSemaphoreHandle()};
+      DWORD result = ::WaitForMultipleObjects(2, handles, FALSE, INFINITE);
+      if (result == WAIT_OBJECT_0) {
+        if (!this->ProcessMessage())
+          return 0;
+      } else if (result == WAIT_OBJECT_0 + 1) {
+        CGlobalDBWorkPtr work = m_cpRequest->Pop();
+        if (work.Get() != NULL) {
+          if (work.Get()->ExecQuery(m_ODBCCtrl) == 1) {
+            m_ODBCCtrl.Disconnect();
+            m_ConnectState = CONNECT_STATE_DISCONNECTED;
+            N3MessageMgr::GetObj()->Post(CGlobalDBManager::GetObj()->GetMyID(), N3MSGID(N3Object::GlobalDBMgr, 1), this->GetMyID(), 0);
+            m_cpRequest->Push(work);
+          }
+          m_cpRequest->Complete(work.Get()->m_nUnknown001C);
+          m_cpResponse->Push(work);
+        }
+      }
+    }
+  }
+}
+
 // FOLDED: fn_00139
 void CGlobalDBThread::Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
   m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
