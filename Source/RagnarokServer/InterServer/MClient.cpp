@@ -16,6 +16,9 @@ public:
   bool fn_00340(std::string id, std::string password);
 };
 
+// GLOBAL: gl_00153
+CMClient g_mClient;
+
 // OFFSET: 0x004168C2
 // FUNCTION: fn_00839
 CMClient::CMClient() {

@@ -21,6 +21,8 @@
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/N3DataTransferMgr.h"
 #include "RagnarokServer/InterServer/CIsvrSchedulerIdentity.h"
+#include "RagnarokServer/InterServer/MClient.h"
+#include "RagnarokServer/InterServer/ServerExpInfoMgr.h"
 #include "RagnarokServer/shared/CPacketSizeMgr.h"
 #include "RagnarokServer/shared/CServerInfoMgr.h"
 #include "RagnarokServer/shared/NOutputTextMgr.h"
@@ -837,6 +839,14 @@ struct PACKET_ZS_00758 {
   /* 004D */ char dungeonName[1];
 };
 
+struct PACKET_ZS_SEND_00785 {
+  /* 0000 */ short header;
+  /* 0002 */ int clientId;
+  /* 0006 */ int expRate;
+  /* 000A */ int deathRate;
+  /* 000E */ int dropRate;
+};
+
 struct PACKET_ZS_GUILD {
   /* 0000 */ short header;
   /* 0002 */ unsigned long GDID;
@@ -1057,21 +1067,7 @@ public:
   /* 0084 */ unsigned long m_connectSeq;
 };
 
-class CPacketHandler {
-public:
-  /* 0004 */ CPacketQueue* m_recvQueue;
-
-  virtual int OnProcess() = 0;
-  virtual int OnRecvHook(int length, char* data) = 0;
-  virtual void OnRecvOverflow(int length) = 0;
-  virtual void OnRecv(int length) = 0;
-  virtual void OnClose();
-  virtual void OnCloseByReason(int reason);
-  virtual void SetLastError(int error) = 0;
-  virtual void AddSendBytes(int length) = 0;
-  virtual void SetQueue(CPacketQueue* queue) = 0;
-};
-
+void fn_00785(CZClient* client);
 
 class CMsvrMgr {
   static CMsvrMgr* m_cpSelf;
@@ -1387,6 +1383,19 @@ static void fn_00784(int zsid, short result, unsigned long unknown1, unsigned lo
   sendPacket.unknown_000C = unknown3;
   memcpy_s(sendPacket.characterName, sizeof(sendPacket.characterName), characterName, sizeof(sendPacket.characterName));
   CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+}
+
+// OFFSET: 0x0041509C
+// FUNCTION: fn_00785
+void fn_00785(CZClient* client) {
+  PACKET_ZS_SEND_00785 sendPacket = {};
+  sendPacket.header = 0x2A3F;
+  sendPacket.clientId = g_mClient.fn_00844();
+  std::tuple<int, int, int> total = CNpcProvideExpInfoMgr::GetObj()->GetTotal();
+  sendPacket.expRate = CServerExpInfoMgr::GetObj()->m_expFactor.m_rate * 1000 + std::get<0>(total);
+  sendPacket.deathRate = CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate * 1000 + std::get<1>(total);
+  sendPacket.dropRate = CServerExpInfoMgr::GetObj()->m_dropFactor.m_rate * 1000 + std::get<2>(total);
+  client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
 }
 
 // OFFSET: 0x00415129

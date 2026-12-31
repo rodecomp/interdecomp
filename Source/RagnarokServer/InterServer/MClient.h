@@ -29,3 +29,5 @@ public:
 };
 
 static_assert(sizeof(CMClient) == 0x78, "");
+
+extern CMClient g_mClient;
