@@ -26,6 +26,83 @@ typedef _List_unchecked_iterator<_List_val<_List_simple_types<PoolContainerPair>
 typedef stdext::_Hmap_traits<string, CRecycleObjectMemoryPoolInter*, stdext::hash_compare<string, less<string> >, allocator<PoolContainerPair>, false>
     PoolContainerTraits;
 
+typedef _Tset_traits<CAddClanMemberADBWork*, less<CAddClanMemberADBWork*>, allocator<CAddClanMemberADBWork*>, false> UsedObjectTraits;
+typedef _Deque_base_types<CAddClanMemberADBWork*, allocator<CAddClanMemberADBWork*> > FreeObjectTypes;
+typedef _Deque_val<_Deque_simple_types<CAddClanMemberADBWork*> > FreeObjectVal;
+typedef _Tree_val<_Tree_simple_types<CAddClanMemberADBWork*> > UsedObjectVal;
+
+// OFFSET: 0x00403DC7
+// FUNCTION: fn_00175
+template <>
+inline _Deque_alloc<FreeObjectTypes>::~_Deque_alloc() noexcept {
+  _Free_proxy();
+}
+
+// OFFSET: 0x00403E57
+// FUNCTION: fn_00177
+template <>
+inline _List_alloc<_List_base_types<PoolContainerPair, allocator<PoolContainerPair> > >::~_List_alloc() noexcept {
+  _Freeheadnode(_Myhead());
+}
+
+// OFFSET: 0x00403F2C
+// FUNCTION: fn_00180
+template <>
+inline _Tree_comp_alloc<UsedObjectTraits>::~_Tree_comp_alloc() noexcept {
+  _Freeheadnode(_Get_data()._Myhead);
+}
+
+// OFFSET: 0x00403ED3
+// FUNCTION: fn_00179
+template <>
+inline _Tree<UsedObjectTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x00403F66
+// FUNCTION: fn_00181
+template <>
+inline deque<CAddClanMemberADBWork*>::~deque() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x00403FF4
+// FUNCTION: fn_00183
+template <>
+inline list<PoolContainerPair>::~list() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x0040410B
+// FUNCTION: fn_00189
+template <>
+inline _Deque_const_iterator<FreeObjectVal>::reference _Deque_const_iterator<FreeObjectVal>::operator*() const {
+  const auto _Mycont = static_cast<const FreeObjectVal*>(this->_Getcont());
+  _Size_type _Block = _Mycont->_Getblock(_Myoff);
+  _Size_type _Off = _Myoff % _DEQUESIZ;
+  return (_Mycont->_Map[_Block][_Off]);
+}
+
+// OFFSET: 0x00404134
+// FUNCTION: fn_00190
+template <>
+inline _Tree_unchecked_const_iterator<UsedObjectVal>& _Tree_unchecked_const_iterator<UsedObjectVal>::operator--() {
+  if (_Ptr->_Isnil) {
+    _Ptr = _Ptr->_Right;
+  } else if (_Ptr->_Left->_Isnil) {
+    _Nodeptr _Pnode;
+    while (!(_Pnode = _Ptr->_Parent)->_Isnil && _Ptr == _Pnode->_Left) {
+      _Ptr = _Pnode;
+    }
+    if (!_Ptr->_Isnil) {
+      _Ptr = _Pnode;
+    }
+  } else {
+    _Ptr = UsedObjectVal::_Max(_Ptr->_Left);
+  }
+  return (*this);
+}
+
 // OFFSET: 0x00403352
 // FUNCTION: fn_00143
 template <>
