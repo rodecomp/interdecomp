@@ -3208,17 +3208,18 @@ void CZPacketHandler::fn_00741(const PACKET_ZS_00741* packet) {
     sendPacket.result = 3;
     strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
     m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
-  } else {
-    PACKET_ZS_SEND_00741 sendPacket = {};
-    sendPacket.header = 0x2A51;
-    sendPacket.unknown_0002 = packet->unknown_0002;
-    sendPacket.unknown_0006 = packet->unknown_0006;
-    strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
-    strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
-    sendPacket.unknown_0032 = packet->unknown_0032;
-    sendPacket.unknown_0036 = packet->unknown_0036;
-    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+    return;
   }
+
+  PACKET_ZS_SEND_00741 sendPacket = {};
+  sendPacket.header = 0x2A51;
+  sendPacket.unknown_0002 = packet->unknown_0002;
+  sendPacket.unknown_0006 = packet->unknown_0006;
+  strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
+  strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
+  sendPacket.unknown_0032 = packet->unknown_0032;
+  sendPacket.unknown_0036 = packet->unknown_0036;
+  CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
 }
 
 // OFFSET: 0x0041323A
@@ -3296,18 +3297,19 @@ void CZPacketHandler::fn_00752(const PACKET_ZS_00752* packet) {
     strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
     strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
     m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
-  } else {
-    PACKET_ZS_SEND_00752 sendPacket = {};
-    sendPacket.header = 0x2A5B;
-    sendPacket.unknown_0002 = packet->unknown_0002;
-    sendPacket.unknown_0006 = packet->unknown_0006;
-    strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
-    strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
-    strncpy_s(sendPacket.unknown_003A, sizeof(sendPacket.unknown_003A), packet->unknown_003A, _TRUNCATE);
-    sendPacket.unknown_004A = packet->unknown_004A;
-    sendPacket.unknown_004E = packet->unknown_004E;
-    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+    return;
   }
+
+  PACKET_ZS_SEND_00752 sendPacket = {};
+  sendPacket.header = 0x2A5B;
+  sendPacket.unknown_0002 = packet->unknown_0002;
+  sendPacket.unknown_0006 = packet->unknown_0006;
+  strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
+  strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
+  strncpy_s(sendPacket.unknown_003A, sizeof(sendPacket.unknown_003A), packet->unknown_003A, _TRUNCATE);
+  sendPacket.unknown_004A = packet->unknown_004A;
+  sendPacket.unknown_004E = packet->unknown_004E;
+  CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
 }
 
 // OFFSET: 0x004136B9
@@ -3322,15 +3324,16 @@ void CZPacketHandler::fn_00753(const PACKET_ZS_00753* packet) {
     strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
     strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
     m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
-  } else {
-    PACKET_ZS_SEND_00753 sendPacket = {};
-    sendPacket.header = 0x2A5F;
-    sendPacket.unknown_0002 = packet->unknown_0002;
-    sendPacket.unknown_0006 = packet->unknown_0006;
-    strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
-    strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
-    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+    return;
   }
+
+  PACKET_ZS_SEND_00753 sendPacket = {};
+  sendPacket.header = 0x2A5F;
+  sendPacket.unknown_0002 = packet->unknown_0002;
+  sendPacket.unknown_0006 = packet->unknown_0006;
+  strncpy_s(sendPacket.name, sizeof(sendPacket.name), packet->name, _TRUNCATE);
+  strncpy_s(sendPacket.mapName, sizeof(sendPacket.mapName), packet->mapName, _TRUNCATE);
+  CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
 }
 
 // OFFSET: 0x004139F0
