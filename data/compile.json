@@ -86,6 +86,10 @@
   "ThirdParty/lua/src/ldebug.c": 0,
   "ThirdParty/lua/src/ldo.c": 0,
   "ThirdParty/lua/src/ldump.c": 0,
-  "ThirdParty/lua/src/lfunc.c": 0
+  "ThirdParty/lua/src/lfunc.c": 0,
+  "ThirdParty/lua/src/lgc.c": 0,
+  "ThirdParty/lua/src/linit.c": 0,
+  "ThirdParty/lua/src/lmathlib.c": 0,
+  "ThirdParty/lua/src/lmem.c": 0
  }
 }
