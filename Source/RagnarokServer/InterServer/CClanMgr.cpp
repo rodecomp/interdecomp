@@ -181,6 +181,42 @@ ClanMemberNode* _List_buy<pair<int, int>, allocator<pair<int, int> > >::_Buynode
   return (_Pnode);
 }
 
+// OFFSET: 0x00423306
+// FUNCTION: fn_01198
+template <>
+template <>
+pair<int, int>* vector<pair<int, int> >::_Emplace_reallocate<const pair<int, int>&>(pair<int, int>* const _Whereptr,
+                                                                                    const pair<int, int>& _Val) {
+  const size_type _Whereoff = static_cast<size_type>(_Whereptr - this->_Myfirst());
+  _Alty& _Al = this->_Getal();
+  const size_type _Oldsize = size();
+  if (_Oldsize == max_size()) {
+    _Xlength();
+  }
+  const size_type _Newsize = _Oldsize + 1;
+  const size_type _Newcapacity = _Calculate_growth(_Newsize);
+  const pointer _Newvec = _Al.allocate(_Newcapacity);
+  const pointer _Constructed_last = _Newvec + _Whereoff + 1;
+  pointer _Constructed_first = _Constructed_last;
+  _TRY_BEGIN
+  _Alty_traits::construct(_Al, _Unfancy(_Newvec + _Whereoff), _Val);
+  _Constructed_first = _Newvec + _Whereoff;
+  if (_Whereptr == this->_Mylast()) {
+    _Umove_if_noexcept(this->_Myfirst(), this->_Mylast(), _Newvec);
+  } else {
+    _Umove(this->_Myfirst(), _Whereptr, _Newvec);
+    _Constructed_first = _Newvec;
+    _Umove(_Whereptr, this->_Mylast(), _Newvec + _Whereoff + 1);
+  }
+  _CATCH_ALL
+  _Destroy(_Constructed_first, _Constructed_last);
+  _Al.deallocate(_Newvec, _Newcapacity);
+  _RERAISE;
+  _CATCH_END
+  _Change_array(_Newvec, _Newsize, _Newcapacity);
+  return (this->_Myfirst() + _Whereoff);
+}
+
 // OFFSET: 0x00423402
 // FUNCTION: fn_01200
 template <>
