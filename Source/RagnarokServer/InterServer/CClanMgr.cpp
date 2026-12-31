@@ -35,6 +35,34 @@ typedef _Tree_node<ClanMembersPair, void*> ClanMembersNode;
 typedef _Tmap_traits<unsigned long, list<pair<int, int> >, less<unsigned long>, allocator<ClanMembersPair>, 0>
     ClanMembersTraits;
 typedef _List_node<pair<int, int>, void*> ClanMemberNode;
+typedef _Tree_val<_Tree_simple_types<ClanMembersPair> > ClanMembersTreeVal;
+
+template <>
+map<unsigned long, list<pair<int, int> > >::map();
+template <>
+_Tree<ClanMembersTraits>::~_Tree() noexcept;
+template <>
+void vector<pair<int, int> >::push_back(const pair<int, int>& _Val);
+template <>
+vector<pair<int, int> >::~vector() noexcept;
+template <>
+template <>
+void allocator_traits<allocator<ClanMembersPair> >::construct(allocator<ClanMembersPair>&, ClanMembersPair* _Ptr,
+                                                               piecewise_construct_t&& _Piecewise,
+                                                               tuple<const unsigned long&>&& _KeyTuple,
+                                                               tuple<>&& _ValueTuple);
+template <>
+template <>
+_Tree_iterator<ClanMembersTreeVal> _Tree<ClanMembersTraits>::_Insert_hint(
+    _Tree_const_iterator<ClanMembersTreeVal> _Where, ClanMembersPair& _Val, ClanMembersNode* _Newnode);
+template <>
+template <>
+pair<_Tree_iterator<ClanMembersTreeVal>, bool> _Tree<ClanMembersTraits>::_Insert_nohint(
+    bool _Leftish, ClanMembersPair& _Val, ClanMembersNode* _Newnode);
+template <>
+template <>
+pair<_Tree_iterator<ClanMembersTreeVal>, bool> map<unsigned long, list<pair<int, int> > >::_Try_emplace(
+    const unsigned long& _Keyval);
 
 // OFFSET: 0x0040F425
 // FUNCTION: fn_00666
@@ -94,6 +122,215 @@ ClanMemberNode* _List_buy<pair<int, int>, allocator<pair<int, int> > >::_Buynode
   _CATCH_END
   return (_Pnode);
 }
+
+// OFFSET: 0x00423402
+// FUNCTION: fn_01200
+template <>
+map<unsigned long, list<pair<int, int> > >::map();
+template <>
+_Tree<ClanMembersTraits>::~_Tree() noexcept;
+template <>
+void vector<pair<int, int> >::push_back(const pair<int, int>& _Val);
+template <>
+vector<pair<int, int> >::~vector() noexcept;
+template <>
+template <>
+void allocator_traits<allocator<ClanMembersPair> >::construct(allocator<ClanMembersPair>&, ClanMembersPair* _Ptr,
+                                                               piecewise_construct_t&& _Piecewise,
+                                                               tuple<const unsigned long&>&& _KeyTuple,
+                                                               tuple<>&& _ValueTuple);
+template <>
+template <>
+_Tree_iterator<ClanMembersTreeVal> _Tree<ClanMembersTraits>::_Insert_at<ClanMembersPair&, ClanMembersNode*>(bool _Addleft,
+                                                                               ClanMembersNode* _Wherenode,
+                                                                               ClanMembersPair& _Val,
+                                                                               ClanMembersNode* _Newnode) {
+  ClanMembersTreeVal& _My_data = this->_Get_data();
+  if (max_size() - 1 <= _My_data._Mysize) {
+    _Destroy_if_node(_Newnode);
+    _Xlength_error("map/set<T> too long");
+  }
+  ++_My_data._Mysize;
+  _Newnode->_Parent = _Wherenode;
+  if (_Wherenode == _My_data._Myhead) {
+    _My_data._Root() = _Newnode;
+    _My_data._Lmost() = _Newnode;
+    _My_data._Rmost() = _Newnode;
+  } else if (_Addleft) {
+    _Wherenode->_Left = _Newnode;
+    if (_Wherenode == _My_data._Lmost()) {
+      _My_data._Lmost() = _Newnode;
+    }
+  } else {
+    _Wherenode->_Right = _Newnode;
+    if (_Wherenode == _My_data._Rmost()) {
+      _My_data._Rmost() = _Newnode;
+    }
+  }
+  for (ClanMembersNode* _Pnode = _Newnode; _Pnode->_Parent->_Color == this->_Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      _Wherenode = _Pnode->_Parent->_Parent->_Right;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Lrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      _Wherenode = _Pnode->_Parent->_Parent->_Left;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Rrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+  _My_data._Root()->_Color = this->_Black;
+  return (_Tree_iterator<ClanMembersTreeVal>(_Newnode, addressof(_My_data)));
+}
+
+// OFFSET: 0x00423527
+// FUNCTION: fn_01201
+template <>
+template <>
+_Tree_iterator<ClanMembersTreeVal> _Tree<ClanMembersTraits>::_Insert_hint(
+    _Tree_const_iterator<ClanMembersTreeVal> _Where, ClanMembersPair& _Val, ClanMembersNode* _Newnode) {
+  _Tree_const_iterator<ClanMembersTreeVal> _Next;
+  bool _Leftish = false;
+  ClanMembersTreeVal& _My_data = this->_Get_data();
+  _TRY_BEGIN
+  if (size() == 0) {
+    return (_Insert_at(true, _My_data._Myhead, _STD forward<ClanMembersPair&>(_Val), _Newnode));
+  } else {
+    if (_Where == begin()) {
+      if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Where._Ptr))) {
+        return (_Insert_at(true, _Where._Ptr, _STD forward<ClanMembersPair&>(_Val), _Newnode));
+      }
+    } else if (_Where == end()) {
+      if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_My_data._Rmost()), this->_Kfn(_Val))) {
+        return (_Insert_at(false, _My_data._Rmost(), _STD forward<ClanMembersPair&>(_Val), _Newnode));
+      }
+    } else if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Where._Ptr)) &&
+               _DEBUG_LT_PRED(this->_Getcomp(), this->_Key((--(_Next = _Where))._Ptr), this->_Kfn(_Val))) {
+      if (_Next._Ptr->_Right->_Isnil) {
+        return (_Insert_at(false, _Next._Ptr, _STD forward<ClanMembersPair&>(_Val), _Newnode));
+      } else {
+        return (_Insert_at(true, _Where._Ptr, _STD forward<ClanMembersPair&>(_Val), _Newnode));
+      }
+    } else if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Ptr), this->_Kfn(_Val)) &&
+               (++(_Next = _Where) == end() ||
+                _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Next._Ptr)))) {
+      if (_Where._Ptr->_Right->_Isnil) {
+        return (_Insert_at(false, _Where._Ptr, _STD forward<ClanMembersPair&>(_Val), _Newnode));
+      } else {
+        return (_Insert_at(true, _Next._Ptr, _STD forward<ClanMembersPair&>(_Val), _Newnode));
+      }
+    }
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Newnode);
+  _RERAISE;
+  _CATCH_END
+  return (_Insert_nohint(_Leftish, _STD forward<ClanMembersPair&>(_Val), _Newnode).first);
+}
+
+// OFFSET: 0x00423636
+// FUNCTION: fn_01202
+template <>
+template <>
+pair<_Tree_iterator<ClanMembersTreeVal>, bool> _Tree<ClanMembersTraits>::_Insert_nohint(
+    bool _Leftish, ClanMembersPair& _Val, ClanMembersNode* _Newnode) {
+  ClanMembersTreeVal& _My_data = this->_Get_data();
+  _TRY_BEGIN
+  ClanMembersNode* _Wherenode = _My_data._Myhead;
+  ClanMembersNode* _Trynode = _Wherenode->_Parent;
+  bool _Addleft = true;
+  while (!_Trynode->_Isnil) {
+    _Wherenode = _Trynode;
+    if (_Leftish) {
+      _Addleft = !_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Trynode), this->_Kfn(_Val));
+    } else {
+      _Addleft = _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Trynode));
+    }
+    _Trynode = _Addleft ? _Trynode->_Left : _Trynode->_Right;
+  }
+  _Tree_iterator<ClanMembersTreeVal> _Where = _Tree_iterator<ClanMembersTreeVal>(_Wherenode, addressof(_My_data));
+  if (!_Addleft) {
+  } else if (_Where == begin()) {
+    return (pair<_Tree_iterator<ClanMembersTreeVal>, bool>(
+        _Insert_at(true, _Wherenode, _STD forward<ClanMembersPair&>(_Val), _Newnode), true));
+  } else {
+    --_Where;
+  }
+  if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Ptr), this->_Kfn(_Val))) {
+    return (pair<_Tree_iterator<ClanMembersTreeVal>, bool>(
+        _Insert_at(_Addleft, _Wherenode, _STD forward<ClanMembersPair&>(_Val), _Newnode), true));
+  } else {
+    _Destroy_if_node(_Newnode);
+    return (pair<_Tree_iterator<ClanMembersTreeVal>, bool>(_Where, false));
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Newnode);
+  _RERAISE;
+  _CATCH_END
+}
+
+// OFFSET: 0x00423705
+// FUNCTION: fn_01203
+template <>
+template <>
+pair<_Tree_iterator<ClanMembersTreeVal>, bool> map<unsigned long, list<pair<int, int> > >::_Try_emplace(
+    const unsigned long& _Keyval) {
+  _Tree_iterator<ClanMembersTreeVal> _Where = _Mybase::lower_bound(_Keyval);
+  if (_Where == _Mybase::end() || _DEBUG_LT_PRED(_Mybase::_Getcomp(), _Keyval, _Mybase::_Key(_Where._Ptr)))
+    return (pair<_Tree_iterator<ClanMembersTreeVal>, bool>(
+        _Mybase::emplace_hint(_Where, piecewise_construct, _STD forward_as_tuple(_Keyval), _STD forward_as_tuple()),
+        true));
+  else
+    return (pair<_Tree_iterator<ClanMembersTreeVal>, bool>(_Where, false));
+}
+
+
+
+// OFFSET: 0x004237C4
+// FUNCTION: fn_01206
+template <>
+map<unsigned long, list<pair<int, int> > >::map() : _Mybase(key_compare()) {
+}
+
+// OFFSET: 0x0042382A
+// FUNCTION: fn_01208
+template <>
+_Tree<ClanMembersTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x004238FE
+// FUNCTION: fn_01211
+template <>
+vector<pair<int, int> >::~vector() noexcept {
+  _Tidy();
+}
+
+template void vector<pair<int, int> >::push_back(const pair<int, int>&);
+template vector<pair<int, int> >::~vector();
 
 }
 
@@ -253,3 +490,4 @@ unsigned short CClanMgr::InsertOnlineMember(unsigned long clanID, int AID, int G
   }
   return 0;
 }
+
