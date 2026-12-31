@@ -190,12 +190,12 @@ bool CServerExpInfoMgr::SetAuthenticate(std::string id, std::string password) {
 // OFFSET: 0x0041845D
 // FUNCTION: fn_00904
 bool CServerExpInfoMgr::SetRestrictInfo(int minExpRate, int maxExpRate, int minDeathRate, int maxDeathRate, int minDropRate, int maxDropRate) {
-  this->m_expFactor.m_min = 0;
-  this->m_expFactor.m_max = 10000;
   this->m_deathFactor.m_min = -100;
   this->m_deathFactor.m_max = 0;
   this->m_dropFactor.m_min = 0;
+  this->m_expFactor.m_min = 0;
   this->m_dropFactor.m_max = 10000;
+  this->m_expFactor.m_max = 10000;
   return true;
 }
 
