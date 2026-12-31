@@ -24,6 +24,8 @@ template <class T> class CMemoryMgr {
     // FUNCTION: fn_01642
     // OFFSET: 0x00416D83
     // FUNCTION: fn_00860
+    // OFFSET: 0x0041EAAB
+    // FUNCTION: fn_01043
     lcMemory() : m_pObject(NULL), m_bUsed(false) {
     }
     virtual ~lcMemory();
@@ -56,6 +58,8 @@ public:
 // FUNCTION: fn_01645
 // OFFSET: 0x00416E9E
 // FUNCTION: fn_00863
+// OFFSET: 0x0041EBF9
+// FUNCTION: fn_01046
 template <class T> CMemoryMgr<T>::lcMemory::~lcMemory() {
 }
 
@@ -101,6 +105,8 @@ template <class T> CMemoryMgr<T>::~CMemoryMgr() {
 // FUNCTION: fn_02217
 // OFFSET: 0x0043DF5C
 // FUNCTION: fn_02219
+// OFFSET: 0x0041F30A
+// FUNCTION: fn_01063
 template <class T> bool CMemoryMgr<T>::Init(int in_Cnt) {
   N3SyncObject sync(m_cs);
 

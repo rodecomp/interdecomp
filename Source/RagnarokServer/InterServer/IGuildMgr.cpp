@@ -4,6 +4,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <new>
 
 #include "RagnarokServer/InterServer/IGuildInfo.h"
 #include "RagnarokServer/InterServer/IGuildInfoDB.h"
@@ -52,6 +53,22 @@ struct PACKET_IZ_DELETE_GUILD {
   /* 0000 */ short PacketType;
   /* 0002 */ int GDID;
 };
+
+struct PACKET_IZ_GUILD_ALLY {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int GDID;
+  /* 0006 */ int unknown_0006;
+  /* 000A */ GUILDALLYINFO ally;
+  /* 002E */ unsigned char result;
+};
+
+struct PACKET_IZ_GUILD_NAME {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int GDID;
+  /* 0006 */ char guildName[24];
+  /* 001E */ unsigned char level;
+  /* 001F */ int exp;
+};
 #pragma pack(pop)
 
 class CZsvrMgr {
@@ -75,6 +92,128 @@ void fn_00309(char* buffer, size_t size, size_t count, const char* format, ...);
 
 // GLOBAL: gl_00081
 CIGuildMgr* CIGuildMgr::m_cpSelf = NULL;
+
+
+
+
+
+// OFFSET: 0x0041EEAE
+// FUNCTION: fn_01051
+void CIGuildMgr::fn_01051(unsigned long GDID) {
+  CIGuildInfo* guild = fn_00508(GDID);
+  if (guild != NULL) {
+    guild->ReloadAllyInfo();
+  }
+}
+
+// OFFSET: 0x0041EECB
+// FUNCTION: fn_01053
+bool CIGuildMgr::CreateInstance() {
+  if (m_cpSelf != NULL) {
+    return false;
+  }
+
+  m_cpSelf = new (std::nothrow) CIGuildMgr();
+  if (m_cpSelf == NULL) {
+    return false;
+  }
+
+  if (!m_cpSelf->m_bOK) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+
+  return true;
+}
+
+// OFFSET: 0x0041EF35
+// FUNCTION: fn_01054
+void CIGuildMgr::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
+
+// OFFSET: 0x0041EF4D
+// FUNCTION: fn_01055
+void CIGuildMgr::fn_01055(int zsid, int AID, int GID) {
+  unsigned long GDID = g_guildInfoDB.GetGuildId(GID);
+  if (GDID == 0) {
+    return;
+  }
+
+  CIGuildInfo* guild = fn_00508(GDID);
+  if (guild == NULL) {
+    return;
+  }
+
+  int memberExp = guild->GetMemberExp(GID);
+  int memberLevel = guild->GetMemberLevel(GID);
+  int memberJob = guild->GetMemberJob(GID);
+  guild->UpdateMemberStatus(zsid, AID, GID, 0);
+  g_guildInfoDB.UpdateGuildMember(GDID, GID, 0, memberExp, memberLevel, memberJob);
+  if (guild->GetGuildMemberOnline() == 0) {
+    g_guildInfoDB.UpdateGuildInfo(guild);
+    fn_01056(guild, 0);
+  }
+}
+
+
+// OFFSET: 0x0041F087
+// FUNCTION: fn_01057
+void CIGuildMgr::fn_01057() {
+  if (g_guildInfoDB.GetGuildAgit(m_agitGuilds)) {
+    for (std::set<unsigned long>::iterator it = m_agitGuilds.begin(); it != m_agitGuilds.end(); ++it) {
+      CIGuildInfo* guild = AddGuild(*it);
+      if (guild != NULL) {
+        guild->fn_00972(-1);
+      }
+    }
+  }
+}
+
+
+// OFFSET: 0x0041F15D
+// FUNCTION: fn_01059
+void CIGuildMgr::fn_01059() {
+  while (!m_inactiveGuilds.empty()) {
+    unsigned long GDID = m_inactiveGuilds.front();
+    m_inactiveGuilds.pop_front();
+    DeleteGuild(GDID);
+  }
+
+  for (std::map<unsigned long, CIGuildInfo*>::iterator it = m_guilds.begin(); it != m_guilds.end(); ++it) {
+    g_guildInfoDB.UpdateGuildInfo(it->second);
+  }
+}
+
+// OFFSET: 0x0041F1BD
+// FUNCTION: fn_01060
+void CIGuildMgr::fn_01060(unsigned long GDID) {
+  CIGuildInfo* guild = fn_00508(GDID);
+  if (guild != NULL) {
+    guild->ReloadGuildInfo();
+  }
+}
+
+// OFFSET: 0x0041F1D7
+// FUNCTION: fn_01061
+void CIGuildMgr::fn_01061(unsigned long GDID) {
+  CIGuildInfo* guild = fn_00508(GDID);
+  if (guild != NULL) {
+    g_guildInfoDB.UpdateGuildInfo(guild);
+  }
+}
+
+
+// OFFSET: 0x0041F41D
+// FUNCTION: fn_01064
+bool CIGuildMgr::Init(int count) {
+  return m_guildMPool.Init(count);
+}
+
 
 // OFFSET: 0x0041F4C0
 // FUNCTION: fn_01066

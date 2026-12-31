@@ -28,7 +28,10 @@ public:
   /* 0044 */ std::set<unsigned long> m_agitGuilds;
   /* 004C */ bool m_bOK;
 
+  CIGuildMgr();
   virtual ~CIGuildMgr();
+  bool fn_01052();
+  bool Init(int count);
 
   CIGuildInfo* AddGuild(unsigned long GDID);
   void EnterMember(int zsid, int GID, int AID);
@@ -46,11 +49,17 @@ public:
   void DispatchPacket(int zsid, short packetType, unsigned long GDID, unsigned short length, char* buffer);
 
   CIGuildInfo* fn_00508(unsigned long GDID);
-  bool fn_01051(unsigned long GDID);
+  void fn_01050(int zsid, unsigned long GDID, void* packet);
+  void fn_01051(unsigned long GDID);
+  void fn_01055(int zsid, int AID, int GID);
+  void fn_01057();
+  void fn_01061(unsigned long GDID);
+  void fn_01062(int zsid, void* packet);
+  void fn_01065(int zsid, std::list<unsigned long>* guilds);
   void fn_01056(CIGuildInfo* guild, BOOL isDelete);
-  void fn_01058(unsigned long GDID, void* packet);
+  bool fn_01058(unsigned long GDID, void* packet);
   void fn_01059();
-  bool fn_01060(unsigned long GDID);
+  void fn_01060(unsigned long GDID);
   BOOL fn_02235(CIGuildInfo* guild);
 };
 
