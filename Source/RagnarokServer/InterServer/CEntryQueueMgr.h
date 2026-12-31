@@ -39,6 +39,11 @@ public:
   int SearchZoneServerID(std::string queueName);
   bool GetQueueName(unsigned long GID, std::string& queueName);
   void CancelUser(unsigned long GID);
+  // OFFSET: 0x00409539
+  // FUNCTION: fn_00441
+  bool IsBattleFieldMap(std::string mapName) const {
+    return m_BattleFieldMaps.find(mapName) != m_BattleFieldMaps.end();
+  }
 
 private:
   bool Init();

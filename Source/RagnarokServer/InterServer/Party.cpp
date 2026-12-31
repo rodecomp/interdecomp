@@ -3,6 +3,7 @@
 #include <string.h>
 #include <algorithm>
 
+#include "RagnarokServer/InterServer/CEntryQueueMgr.h"
 #include "RagnarokServer/InterServer/PartyMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 
@@ -197,6 +198,21 @@ void CParty::Init() {
   m_partyID = 0;
   m_expOption = 0;
   fn_00428();
+}
+
+// OFFSET: 0x00409576
+// FUNCTION: fn_00442
+bool CParty::IsAnyMemberInBattleField() {
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if ((*it)->m_state == 0) {
+      CUserData* user = g_userMgr.SearchUser((*it)->m_AID, (*it)->m_GID);
+      if (user != NULL) {
+        if (CEntryQueueMgr::GetObj()->IsBattleFieldMap(user->m_mapName) == true)
+          return true;
+      }
+    }
+  }
+  return false;
 }
 
 // OFFSET: 0x004095E0

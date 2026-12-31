@@ -60,6 +60,7 @@ public:
   int GetMemberCount();
   void GetOnlineMembers(std::list<unsigned long>& GIDs);
   void Init();
+  bool IsAnyMemberInBattleField();
   BOOL IsMember(unsigned long AID);
   BOOL fn_00444();
   void fn_00445(unsigned long AID);
