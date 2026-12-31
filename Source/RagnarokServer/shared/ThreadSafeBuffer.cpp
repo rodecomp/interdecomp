@@ -208,6 +208,9 @@ typedef _Node_class<char, regex_traits<char> > RxNodeClass;
 typedef _Matcher<const char*, char, regex_traits<char>, const char*> RxMatcher;
 typedef vector<_Tgt_state_t<const char*>::_Grp_t> RxGrpVec;
 typedef vector<sub_match<const char*> > RxSubVec;
+typedef vector<unsigned int> RxUintVec;
+typedef match_results<const char*, allocator<sub_match<const char*> > > RxMatchResults;
+typedef back_insert_iterator<basic_string<char> > RxOutIt;
 
 template <>
 void vector<sub_match<const char*> >::_Tidy();
@@ -342,6 +345,434 @@ bool RxParser::_Alternative();
 template <>
 void RxParser::_AtomEscape();
 
+
+
+template <>
+template <>
+void RxUintVec::assign(const unsigned int* _First, const unsigned int* _Last);
+template <>
+template <>
+void RxGrpVec::assign(const _Tgt_state_t<const char*>::_Grp_t* _First, const _Tgt_state_t<const char*>::_Grp_t* _Last);
+template <>
+void RxGrpVec::resize(size_type _Newsize);
+template <>
+void RxSubVec::resize(size_type _Newsize);
+template <>
+template <>
+bool RxMatcher::_Match(match_results<const char*, allocator<sub_match<const char*> > >* _Matches, bool _Full_match);
+template <>
+template <>
+RxOutIt RxMatchResults::_Format1(RxOutIt _Out, const char* _Fmt_begin, const char* _Fmt_end,
+                                 regex_constants::match_flag_type _Flags) const;
+template <>
+RxOutIt _Format_default<const char*, allocator<sub_match<const char*> >, const char*, RxOutIt>(
+    const RxMatchResults& _Match, RxOutIt _Out, const char* _First, const char* _Last,
+    regex_constants::match_flag_type _Flags);
+template <>
+RxOutIt _Format_sed<const char*, allocator<sub_match<const char*> >, const char*, RxOutIt>(
+    const RxMatchResults& _Match, RxOutIt _Out, const char* _First, const char* _Last,
+    regex_constants::match_flag_type _Flags);
+
+
+// OFFSET: 0x0043F1D8
+// FUNCTION: fn_02268
+template <>
+template <>
+void RxUintVec::assign(const unsigned int* _First, const unsigned int* _Last) {
+  const size_type _Newsize = _Convert_size<size_type>(static_cast<size_t>(distance(_First, _Last)));
+  this->_Orphan_all();
+  const size_type _Oldsize = size();
+  const size_type _Oldcapacity = capacity();
+  if (_Newsize > _Oldcapacity) {
+    if (_Newsize > max_size()) {
+      _Xlength();
+    }
+    const size_type _Newcapacity = _Calculate_growth(_Newsize);
+    if (this->_Myfirst() != pointer()) {
+      _Destroy(this->_Myfirst(), this->_Mylast());
+      this->_Getal().deallocate(this->_Myfirst(), _Oldcapacity);
+    }
+    _Buy(_Newcapacity);
+    this->_Mylast() = _Ucopy(_First, _Last, this->_Myfirst());
+  } else if (_Newsize > _Oldsize) {
+    const auto _Mid = next(_First, static_cast<difference_type>(_Oldsize));
+    _Copy_unchecked(_First, _Mid, this->_Myfirst());
+    this->_Mylast() = _Ucopy(_Mid, _Last, this->_Mylast());
+  } else {
+    const pointer _Newlast = this->_Myfirst() + _Newsize;
+    _Copy_unchecked(_First, _Last, this->_Myfirst());
+    _Destroy(_Newlast, this->_Mylast());
+    this->_Mylast() = _Newlast;
+  }
+}
+
+// OFFSET: 0x0043F280
+// FUNCTION: fn_02269
+template <>
+template <>
+void RxGrpVec::assign(const _Tgt_state_t<const char*>::_Grp_t* _First, const _Tgt_state_t<const char*>::_Grp_t* _Last) {
+  const size_type _Newsize = _Convert_size<size_type>(static_cast<size_t>(distance(_First, _Last)));
+  this->_Orphan_all();
+  const size_type _Oldsize = size();
+  const size_type _Oldcapacity = capacity();
+  if (_Newsize > _Oldcapacity) {
+    if (_Newsize > max_size()) {
+      _Xlength();
+    }
+    const size_type _Newcapacity = _Calculate_growth(_Newsize);
+    if (this->_Myfirst() != pointer()) {
+      _Destroy(this->_Myfirst(), this->_Mylast());
+      this->_Getal().deallocate(this->_Myfirst(), _Oldcapacity);
+    }
+    _Buy(_Newcapacity);
+    this->_Mylast() = _Ucopy(_First, _Last, this->_Myfirst());
+  } else if (_Newsize > _Oldsize) {
+    const auto _Mid = next(_First, static_cast<difference_type>(_Oldsize));
+    _Copy_unchecked(_First, _Mid, this->_Myfirst());
+    this->_Mylast() = _Ucopy(_Mid, _Last, this->_Mylast());
+  } else {
+    const pointer _Newlast = this->_Myfirst() + _Newsize;
+    _Copy_unchecked(_First, _Last, this->_Myfirst());
+    _Destroy(_Newlast, this->_Mylast());
+    this->_Mylast() = _Newlast;
+  }
+}
+
+// OFFSET: 0x004401EC
+// FUNCTION: fn_02300
+template <>
+void RxGrpVec::resize(size_type _Newsize) {
+  const size_type _Oldsize = size();
+  const size_type _Oldcapacity = capacity();
+  if (_Newsize > _Oldcapacity) {
+    if (_Newsize > max_size()) {
+      _Xlength();
+    }
+    const size_type _Newcapacity = _Calculate_growth(_Newsize);
+    const pointer _Newvec = this->_Getal().allocate(_Newcapacity);
+    const pointer _Appended_first = _Newvec + _Oldsize;
+    pointer _Appended_last = _Appended_first;
+    _TRY_BEGIN
+    _Appended_last = _Udefault(_Appended_first, _Newsize - _Oldsize);
+    _Umove_if_noexcept(this->_Myfirst(), this->_Mylast(), _Newvec);
+    _CATCH_ALL
+    _Destroy(_Appended_first, _Appended_last);
+    this->_Getal().deallocate(_Newvec, _Newcapacity);
+    _RERAISE;
+    _CATCH_END
+    _Change_array(_Newvec, _Newsize, _Newcapacity);
+  } else if (_Newsize > _Oldsize) {
+    const pointer _Oldlast = this->_Mylast();
+    this->_Mylast() = _Udefault(_Oldlast, _Newsize - _Oldsize);
+    _Orphan_range(_Oldlast, _Oldlast);
+  } else if (_Newsize == _Oldsize) {
+  } else {
+    const pointer _Newlast = this->_Myfirst() + _Newsize;
+    _Orphan_range(_Newlast, this->_Mylast());
+    _Destroy(_Newlast, this->_Mylast());
+    this->_Mylast() = _Newlast;
+  }
+}
+
+// OFFSET: 0x00440388
+// FUNCTION: fn_02302
+template <>
+void RxSubVec::resize(size_type _Newsize) {
+  const size_type _Oldsize = size();
+  const size_type _Oldcapacity = capacity();
+  if (_Newsize > _Oldcapacity) {
+    if (_Newsize > max_size()) {
+      _Xlength();
+    }
+    const size_type _Newcapacity = _Calculate_growth(_Newsize);
+    const pointer _Newvec = this->_Getal().allocate(_Newcapacity);
+    const pointer _Appended_first = _Newvec + _Oldsize;
+    pointer _Appended_last = _Appended_first;
+    _TRY_BEGIN
+    _Appended_last = _Udefault(_Appended_first, _Newsize - _Oldsize);
+    _Umove_if_noexcept(this->_Myfirst(), this->_Mylast(), _Newvec);
+    _CATCH_ALL
+    _Destroy(_Appended_first, _Appended_last);
+    this->_Getal().deallocate(_Newvec, _Newcapacity);
+    _RERAISE;
+    _CATCH_END
+    _Change_array(_Newvec, _Newsize, _Newcapacity);
+  } else if (_Newsize > _Oldsize) {
+    const pointer _Oldlast = this->_Mylast();
+    this->_Mylast() = _Udefault(_Oldlast, _Newsize - _Oldsize);
+    _Orphan_range(_Oldlast, _Oldlast);
+  } else if (_Newsize == _Oldsize) {
+  } else {
+    const pointer _Newlast = this->_Myfirst() + _Newsize;
+    _Orphan_range(_Newlast, this->_Mylast());
+    _Destroy(_Newlast, this->_Mylast());
+    this->_Mylast() = _Newlast;
+  }
+}
+
+// OFFSET: 0x0043FD8D
+// FUNCTION: fn_02295
+template <>
+template <>
+bool RxMatcher::_Match(match_results<const char*, allocator<sub_match<const char*> > >* _Matches, bool _Full_match) {
+  if (_Matches) {
+    _Matches->_Ready = true;
+    _Matches->_Resize(0);
+  }
+  _Begin = _First;
+  _Tgt_state._Cur = _First;
+  _Tgt_state._Grp_valid.resize(_Get_ncap());
+  _Tgt_state._Grps.resize(_Get_ncap());
+  _Cap = _Matches != nullptr;
+  _Full = _Full_match;
+  _Max_complexity_count = _REGEX_MAX_COMPLEXITY_COUNT;
+  _Max_stack_count = _REGEX_MAX_STACK_COUNT;
+  _Matched = false;
+  if (!_Match_pat(_Rep))
+    return (false);
+  if (_Matches) {
+    _Matches->_Resize(_Get_ncap());
+    for (unsigned int _Idx = 0; _Idx < _Get_ncap(); ++_Idx) {
+      if (_Res._Grp_valid[_Idx]) {
+        _Matches->_At(_Idx).matched = true;
+        _Matches->_At(_Idx).first = _Res._Grps[_Idx]._Begin;
+        _Matches->_At(_Idx).second = _Res._Grps[_Idx]._End;
+      } else {
+        _Matches->_At(_Idx).matched = false;
+        _Matches->_At(_Idx).first = _End;
+        _Matches->_At(_Idx).second = _End;
+      }
+    }
+    _Matches->_Org = _Begin;
+    _Matches->_Pfx().first = _Begin;
+    _Matches->_Pfx().second = _Matches->_At(0).first;
+    _Matches->_Pfx().matched = _Matches->_Pfx().first != _Matches->_Pfx().second;
+    _Matches->_Sfx().first = _Matches->_At(0).second;
+    _Matches->_Sfx().second = _End;
+    _Matches->_Sfx().matched = _Matches->_Sfx().first != _Matches->_Sfx().second;
+    _Matches->_Null().first = _End;
+    _Matches->_Null().second = _End;
+  }
+  return (true);
+}
+
+// OFFSET: 0x0043F70D
+// FUNCTION: fn_02286
+template <>
+template <>
+RxOutIt RxMatchResults::_Format1(RxOutIt _Out, const char* _Fmt_begin, const char* _Fmt_end,
+                                 regex_constants::match_flag_type _Flags) const {
+  return (_Flags & regex_constants::format_sed ? _Format_sed(*this, _Out, _Fmt_begin, _Fmt_end, _Flags)
+                                                : _Format_default(*this, _Out, _Fmt_begin, _Fmt_end, _Flags));
+}
+
+// OFFSET: 0x0043F748
+// FUNCTION: fn_02287
+template <>
+RxOutIt _Format_default<const char*, allocator<sub_match<const char*> >, const char*, RxOutIt>(
+    const RxMatchResults& _Match, RxOutIt _Out, const char* _First, const char* _Last,
+    regex_constants::match_flag_type) {
+  while (_First != _Last) {
+    if (*_First != '$')
+      *_Out++ = *_First++;
+    else if (++_First == _Last)
+      *_Out++ = '$';
+    else if (*_First == '$') {
+      *_Out++ = '$';
+      ++_First;
+    } else if (*_First == '`') {
+      _Out = copy(_Match.prefix().first, _Match.prefix().second, _Out);
+      ++_First;
+    } else if (*_First == '\'') {
+      _Out = copy(_Match.suffix().first, _Match.suffix().second, _Out);
+      ++_First;
+    } else if (*_First == '&') {
+      ++_First;
+      if (_Match.size() != 0)
+        _Out = copy(_Match._At(0).first, _Match._At(0).second, _Out);
+    } else if ('0' <= *_First && *_First <= '9') {
+      auto _Num = static_cast<unsigned int>(*_First++ - '0');
+      const bool _Two_digits = _First != _Last && '0' <= *_First && *_First <= '9';
+      if (_Two_digits) {
+        _Num *= 10;
+        _Num += static_cast<unsigned int>(*_First++ - '0');
+      }
+      if (_Num == 0) {
+        *_Out++ = '$';
+        *_Out++ = '0';
+        if (_Two_digits)
+          *_Out++ = '0';
+      } else if (_Num < _Match.size())
+        _Out = copy(_Match._At(_Num).first, _Match._At(_Num).second, _Out);
+    } else {
+      *_Out++ = '$';
+      *_Out++ = *_First++;
+    }
+  }
+  return (_Out);
+}
+
+// OFFSET: 0x0043F8DD
+// FUNCTION: fn_02288
+template <>
+RxOutIt _Format_sed<const char*, allocator<sub_match<const char*> >, const char*, RxOutIt>(
+    const RxMatchResults& _Match, RxOutIt _Out, const char* _First, const char* _Last,
+    regex_constants::match_flag_type) {
+  while (_First != _Last) {
+    if (*_First == '&') {
+      ++_First;
+      if (_Match.size() != 0) {
+        _Out = copy(_Match._At(0).first, _Match._At(0).second, _Out);
+      }
+    } else if (*_First != '\\') {
+      *_Out++ = *_First++;
+    } else if (++_First != _Last) {
+      if ('0' <= *_First && *_First <= '9') {
+        const auto _Num = static_cast<unsigned int>(*_First++ - '0');
+        if (_Num < _Match.size()) {
+          _Out = copy(_Match._At(_Num).first, _Match._At(_Num).second, _Out);
+        }
+      } else {
+        *_Out++ = *_First++;
+      }
+    }
+  }
+  return (_Out);
+}
+
+
+template <>
+const char* _Cmp_chrange<const char*, const char*, _Cmp_collate<regex_traits<char> > >(
+    const char* _Begin1, const char* _End1, const char* _Begin2, const char* _End2,
+    _Cmp_collate<regex_traits<char> > _Pred);
+template <>
+const char* _Cmp_chrange<const char*, const char*, _Cmp_cs<regex_traits<char> > >(
+    const char* _Begin1, const char* _End1, const char* _Begin2, const char* _End2, _Cmp_cs<regex_traits<char> > _Pred);
+template <>
+const char* _Cmp_chrange<const char*, const char*, _Cmp_icase<regex_traits<char> > >(
+    const char* _Begin1, const char* _End1, const char* _Begin2, const char* _End2,
+    _Cmp_icase<regex_traits<char> > _Pred);
+template <>
+const char* _Compare<const char*, const char*, regex_traits<char> >(
+    const char* _Begin1, const char* _End1, const char* _Begin2, const char* _End2, const regex_traits<char>& _Traits,
+    regex_constants::syntax_option_type _Sflags);
+template <>
+const char* find<const char*, unsigned int>(const char* _First, const char* _Last, const unsigned int& _Val);
+template <>
+template <>
+void _Buf<char>::_Insert(const char* _First, const char* _Last);
+template <>
+const char* _Lookup_coll<const char*, char>(const char* _First, const char* _Last, const _Sequence<char>* _Eq);
+template <>
+bool _Lookup_range<char>(unsigned int _Ch, const _Buf<char>* _Bufptr);
+
+
+// OFFSET: 0x0043F38C
+// FUNCTION: fn_02271
+template <>
+const char* _Cmp_chrange<const char*, const char*, _Cmp_collate<regex_traits<char> > >(
+    const char* _Begin1, const char* _End1, const char* _Begin2, const char* _End2,
+    _Cmp_collate<regex_traits<char> > _Pred) {
+  const char* _Res = _Begin1;
+  while (_Begin1 != _End1 && _Begin2 != _End2)
+    if (!_Pred(*_Begin1++, *_Begin2++))
+      return (_Res);
+  return (_Begin2 == _End2 ? _Begin1 : _Res);
+}
+
+// OFFSET: 0x0043F3C7
+// FUNCTION: fn_02272
+template <>
+const char* _Cmp_chrange<const char*, const char*, _Cmp_cs<regex_traits<char> > >(
+    const char* _Begin1, const char* _End1, const char* _Begin2, const char* _End2,
+    _Cmp_cs<regex_traits<char> > _Pred) {
+  const char* _Res = _Begin1;
+  while (_Begin1 != _End1 && _Begin2 != _End2)
+    if (!_Pred(*_Begin1++, *_Begin2++))
+      return (_Res);
+  return (_Begin2 == _End2 ? _Begin1 : _Res);
+}
+
+// OFFSET: 0x0043F3F6
+// FUNCTION: fn_02273
+template <>
+const char* _Cmp_chrange<const char*, const char*, _Cmp_icase<regex_traits<char> > >(
+    const char* _Begin1, const char* _End1, const char* _Begin2, const char* _End2,
+    _Cmp_icase<regex_traits<char> > _Pred) {
+  const char* _Res = _Begin1;
+  while (_Begin1 != _End1 && _Begin2 != _End2)
+    if (!_Pred(*_Begin1++, *_Begin2++))
+      return (_Res);
+  return (_Begin2 == _End2 ? _Begin1 : _Res);
+}
+
+// OFFSET: 0x0043F431
+// FUNCTION: fn_02274
+template <>
+const char* _Compare<const char*, const char*, regex_traits<char> >(
+    const char* _Begin1, const char* _End1, const char* _Begin2, const char* _End2, const regex_traits<char>& _Traits,
+    regex_constants::syntax_option_type _Sflags) {
+  const char* _Res = _End1;
+  if (_Sflags & regex_constants::icase)
+    _Res = _Cmp_chrange(_Begin1, _End1, _Begin2, _End2, _Cmp_icase<regex_traits<char> >(_Traits));
+  else if (_Sflags & regex_constants::collate)
+    _Res = _Cmp_chrange(_Begin1, _End1, _Begin2, _End2, _Cmp_collate<regex_traits<char> >(_Traits));
+  else
+    _Res = _Cmp_chrange(_Begin1, _End1, _Begin2, _End2, _Cmp_cs<regex_traits<char> >());
+  return (_Res);
+}
+
+// OFFSET: 0x0043F6EC
+// FUNCTION: fn_02285
+template <>
+const char* find<const char*, unsigned int>(const char* _First, const char* _Last, const unsigned int& _Val) {
+  for (; _First != _Last; ++_First) {
+    if (*_First == _Val) {
+      break;
+    }
+  }
+  return (_First);
+}
+
+// OFFSET: 0x0043F9B6
+// FUNCTION: fn_02289
+template <>
+template <>
+void _Buf<char>::_Insert(const char* _First, const char* _Last) {
+  while (_First != _Last)
+    _Insert(*_First++);
+}
+
+// OFFSET: 0x0043FD0A
+// FUNCTION: fn_02293
+template <>
+const char* _Lookup_coll<const char*, char>(const char* _First, const char* _Last, const _Sequence<char>* _Eq) {
+  while (_Eq) {
+    for (unsigned int _Ix = 0; _Ix < _Eq->_Data._Size(); _Ix += _Eq->_Sz) {
+      const char* _Res = _First;
+      for (size_t _Jx = 0; _Jx < _Eq->_Sz; ++_Jx) {
+        if (*_Res++ != *(_Eq->_Data._Str() + _Ix + _Jx))
+          break;
+      }
+      if (_Res == _Last)
+        return (_Last);
+    }
+    _Eq = _Eq->_Next;
+  }
+  return (_First);
+}
+
+// OFFSET: 0x0043FD57
+// FUNCTION: fn_02294
+template <>
+bool _Lookup_range<char>(unsigned int _Ch, const _Buf<char>* _Bufptr) {
+  typedef make_unsigned_t<char> _Uelem;
+  for (unsigned int _Ix = 0; _Ix < _Bufptr->_Size(); _Ix += 2) {
+    if ((_Uelem)_Bufptr->_At(_Ix) <= _Ch && _Ch <= (_Uelem)_Bufptr->_At(_Ix + 1))
+      return (true);
+  }
+  return (false);
+}
 
 // OFFSET: 0x00443219
 // FUNCTION: fn_02439
@@ -1560,6 +1991,24 @@ static_assert(sizeof(lCBuffer) == 0x800, "");
 namespace std {
 typedef _Tree_node<pair<const int, lCBuffer>, void*> RxBufNode;
 typedef _Tmap_traits<int, lCBuffer, less<int>, allocator<pair<const int, lCBuffer> >, 0> RxBufTraits;
+typedef pair<const int, lCBuffer> RxBufPair;
+typedef _Tree_val<_Tree_simple_types<RxBufPair> > RxBufTreeVal;
+
+template <>
+template <>
+RxBufNode* _Tree_comp_alloc<RxBufTraits>::_Buynode(piecewise_construct_t&&, tuple<const int&>&&, tuple<>&&);
+template <>
+template <>
+_Tree_iterator<RxBufTreeVal> _Tree<RxBufTraits>::_Insert_at(bool _Addleft, RxBufNode* _Wherenode, RxBufPair& _Val,
+                                                            RxBufNode* _Newnode);
+template <>
+template <>
+_Tree_iterator<RxBufTreeVal> _Tree<RxBufTraits>::_Insert_hint(_Tree_const_iterator<RxBufTreeVal> _Where, RxBufPair& _Val,
+                                                              RxBufNode* _Newnode);
+template <>
+template <>
+pair<_Tree_iterator<RxBufTreeVal>, bool> _Tree<RxBufTraits>::_Insert_nohint(bool _Leftish, RxBufPair& _Val,
+                                                                            RxBufNode* _Newnode);
 
 template <>
 void _Tree<RxBufTraits>::_Erase(RxBufNode* _Rootnode);
@@ -1629,6 +2078,180 @@ RxBufNode* _Tree_comp_alloc<RxBufTraits>::_Buynode0() {
   _RERAISE;
   _CATCH_END
   return _Pnode;
+}
+
+
+// OFFSET: 0x0043F328
+// FUNCTION: fn_02270
+template <>
+template <>
+RxBufNode* _Tree_comp_alloc<RxBufTraits>::_Buynode(piecewise_construct_t&& _Piecewise, tuple<const int&>&& _KeyTuple,
+                                                   tuple<>&& _ValueTuple) {
+  RxBufNode* _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), _STD forward<piecewise_construct_t>(_Piecewise),
+                            _STD forward<tuple<const int&> >(_KeyTuple), _STD forward<tuple<> >(_ValueTuple));
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+// OFFSET: 0x0043F9EF
+// FUNCTION: fn_02290
+template <>
+template <>
+_Tree_iterator<RxBufTreeVal> _Tree<RxBufTraits>::_Insert_at(bool _Addleft, RxBufNode* _Wherenode, RxBufPair& _Val,
+                                                            RxBufNode* _Newnode) {
+  RxBufTreeVal& _My_data = this->_Get_data();
+  if (max_size() - 1 <= _My_data._Mysize) {
+    _Destroy_if_node(_Newnode);
+    _Xlength_error("map/set<T> too long");
+  }
+  RxBufNode* _Newnode2 = _Buy_if_not_node(_Newnode, _STD forward<RxBufPair&>(_Val));
+  ++_My_data._Mysize;
+  _Newnode2->_Parent = _Wherenode;
+  if (_Wherenode == _My_data._Myhead) {
+    _My_data._Root() = _Newnode2;
+    _My_data._Lmost() = _Newnode2;
+    _My_data._Rmost() = _Newnode2;
+  } else if (_Addleft) {
+    _Wherenode->_Left = _Newnode2;
+    if (_Wherenode == _My_data._Lmost()) {
+      _My_data._Lmost() = _Newnode2;
+    }
+  } else {
+    _Wherenode->_Right = _Newnode2;
+    if (_Wherenode == _My_data._Rmost()) {
+      _My_data._Rmost() = _Newnode2;
+    }
+  }
+  for (RxBufNode* _Pnode = _Newnode2; _Pnode->_Parent->_Color == this->_Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      _Wherenode = _Pnode->_Parent->_Parent->_Right;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Lrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      _Wherenode = _Pnode->_Parent->_Parent->_Left;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Rrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+  _My_data._Root()->_Color = this->_Black;
+  return (_Tree_iterator<RxBufTreeVal>(_Newnode2, _STD addressof(_My_data)));
+}
+
+// OFFSET: 0x0043FB0F
+// FUNCTION: fn_02291
+template <>
+template <>
+_Tree_iterator<RxBufTreeVal> _Tree<RxBufTraits>::_Insert_hint(_Tree_const_iterator<RxBufTreeVal> _Where, RxBufPair& _Val,
+                                                              RxBufNode* _Newnode) {
+  _Tree_const_iterator<RxBufTreeVal> _Next;
+  bool _Leftish = false;
+  RxBufTreeVal& _My_data = this->_Get_data();
+  _TRY_BEGIN
+  if (size() == 0) {
+    return (_Insert_at(true, _My_data._Myhead, _STD forward<RxBufPair&>(_Val), _Newnode));
+  } else {
+    if (_Where == begin()) {
+      if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Where._Ptr))) {
+        return (_Insert_at(true, _Where._Ptr, _STD forward<RxBufPair&>(_Val), _Newnode));
+      }
+    } else if (_Where == end()) {
+      if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_My_data._Rmost()), this->_Kfn(_Val))) {
+        return (_Insert_at(false, _My_data._Rmost(), _STD forward<RxBufPair&>(_Val), _Newnode));
+      }
+    } else if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Where._Ptr)) &&
+               _DEBUG_LT_PRED(this->_Getcomp(), this->_Key((--(_Next = _Where))._Ptr), this->_Kfn(_Val))) {
+      if (_Next._Ptr->_Right->_Isnil) {
+        return (_Insert_at(false, _Next._Ptr, _STD forward<RxBufPair&>(_Val), _Newnode));
+      } else {
+        return (_Insert_at(true, _Where._Ptr, _STD forward<RxBufPair&>(_Val), _Newnode));
+      }
+    } else if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Ptr), this->_Kfn(_Val)) &&
+               (++(_Next = _Where) == end() ||
+                _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Next._Ptr)))) {
+      if (_Where._Ptr->_Right->_Isnil) {
+        return (_Insert_at(false, _Where._Ptr, _STD forward<RxBufPair&>(_Val), _Newnode));
+      } else {
+        return (_Insert_at(true, _Next._Ptr, _STD forward<RxBufPair&>(_Val), _Newnode));
+      }
+    }
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Newnode);
+  _RERAISE;
+  _CATCH_END
+  return (_Insert_nohint(_Leftish, _STD forward<RxBufPair&>(_Val), _Newnode).first);
+}
+
+// OFFSET: 0x0043FC34
+// FUNCTION: fn_02292
+template <>
+template <>
+pair<_Tree_iterator<RxBufTreeVal>, bool> _Tree<RxBufTraits>::_Insert_nohint(bool _Leftish, RxBufPair& _Val,
+                                                                            RxBufNode* _Newnode) {
+  RxBufTreeVal& _My_data = this->_Get_data();
+  _TRY_BEGIN
+  RxBufNode* _Wherenode = _My_data._Myhead;
+  RxBufNode* _Trynode = _Wherenode->_Parent;
+  bool _Addleft = true;
+  while (!_Trynode->_Isnil) {
+    _Wherenode = _Trynode;
+    if (_Leftish) {
+      _Addleft = !_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Trynode), this->_Kfn(_Val));
+    } else {
+      _Addleft = _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Trynode));
+    }
+    _Trynode = _Addleft ? _Trynode->_Left : _Trynode->_Right;
+  }
+  _Tree_iterator<RxBufTreeVal> _Where = _Tree_iterator<RxBufTreeVal>(_Wherenode, addressof(_My_data));
+  if (!_Addleft) {
+  } else if (_Where == begin()) {
+    return (pair<_Tree_iterator<RxBufTreeVal>, bool>(
+        _Insert_at(true, _Wherenode, _STD forward<RxBufPair&>(_Val), _Newnode), true));
+  } else {
+    --_Where;
+  }
+  if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Ptr), this->_Kfn(_Val))) {
+    return (pair<_Tree_iterator<RxBufTreeVal>, bool>(
+        _Insert_at(_Addleft, _Wherenode, _STD forward<RxBufPair&>(_Val), _Newnode), true));
+  } else {
+    _Destroy_if_node(_Newnode);
+    return (pair<_Tree_iterator<RxBufTreeVal>, bool>(_Where, false));
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Newnode);
+  _RERAISE;
+  _CATCH_END
 }
 
 }
