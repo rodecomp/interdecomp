@@ -1,22 +1,20 @@
 #include <cstring>
 
+#include "RagnarokServer/InterServer/PartyDB.h"
 #include "RagnarokServer/InterServer/PartyMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
-
-bool fn_00467();
-void fn_00468();
 
 // OFFSET: 0x0040AB81
 // FUNCTION: fn_00482
 CPartyMgr::CPartyMgr() {
-  fn_00467();
+  CPartyDB::CreateInstance();
   m_maxMemberCount = 12;
 }
 
 // OFFSET: 0x0040AD0B
 // FUNCTION: fn_00487
 CPartyMgr::~CPartyMgr() {
-  fn_00468();
+  CPartyDB::DestroyInstance();
 }
 
 // OFFSET: 0x0040B104
@@ -30,6 +28,12 @@ BOOL CPartyMgr::FreeParty(unsigned long partyID) {
   }
 
   return FALSE;
+}
+
+// OFFSET: 0x0040B153
+// FUNCTION: fn_00496
+void CPartyMgr::fn_00496(unsigned long partyID, char* partyName) {
+  CPartyDB::GetObj()->GetGroupName(partyID, partyName);
 }
 
 // OFFSET: 0x0040B162
@@ -58,6 +62,46 @@ bool CPartyMgr::fn_00502(unsigned long AID, unsigned long GID) {
   }
 
   return fn_00493(user->m_groupID, user, 0);
+}
+
+// OFFSET: 0x0040B546
+// FUNCTION: fn_00503
+void CPartyMgr::fn_00503(unsigned long AID, unsigned long partyID) {
+  PartyMemberRecord members[30];
+  int count = CPartyDB::GetObj()->GetGroupMembers(partyID, members, 30);
+
+  char partyName[24] = "unknown";
+  unsigned char itemPickupRule = 0;
+  unsigned char itemDivideRule = 0;
+  unsigned int expOption = 0;
+  CPartyDB::GetObj()->GetGroupInfo(partyID, partyName, &itemPickupRule, &itemDivideRule, &expOption);
+
+  CParty* party = m_partyPool.Alloc();
+  if (party == NULL) {
+    return;
+  }
+
+  party->Init();
+  party->fn_00453(partyID);
+  party->SetPartyName(partyName);
+  m_parties[partyID] = party;
+  party->SetItemRule(itemPickupRule, itemDivideRule);
+  party->fn_00456(expOption, 0);
+  for (int i = 0; i < count; i++) {
+    const PartyMemberRecord& record = members[i];
+    CHARINFO_IN_GROUP member;
+    member.m_AID = record.AID;
+    member.m_GID = record.GID;
+    member.m_role = record.role;
+    member.m_job = record.job;
+    member.m_level = record.level;
+    member.m_state = 1;
+    memcpy(member.m_characterName, record.name, sizeof(member.m_characterName));
+    if (member.m_AID == AID) {
+      member.m_state = 0;
+    }
+    party->AddMember(&member, 1);
+  }
 }
 
 // OFFSET: 0x0040B6D7
@@ -114,6 +158,12 @@ CParty* CPartyMgr::SearchPartyByName(const char* partyName) {
   }
 
   return NULL;
+}
+
+// OFFSET: 0x0040B9F2
+// FUNCTION: fn_00510
+int CPartyMgr::fn_00510(unsigned long GID) {
+  return CPartyDB::GetObj()->GetMember(GID);
 }
 
 // OFFSET: 0x0040BA01

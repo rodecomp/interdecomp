@@ -1,12 +1,15 @@
 #define _NO_CRT_STDIO_INLINE
 #include <cstdio>
 #include <cstring>
+#include <new>
 #include <string>
 #include <windows.h>
 #include <sql.h>
 #include <sqlext.h>
 
 #include <cstdarg>
+
+#include "RagnarokServer/InterServer/PartyDB.h"
 
 // OFFSET: 0x0040646D
 // FUNCTION: fn_00310
@@ -49,31 +52,10 @@ struct PartyOption {
   /* 0000 */ unsigned int expOption : 2;
 };
 
-struct PartyMemberRecord {
-  /* 0000 */ int field_0000;
-  /* 0004 */ int field_0004;
-  /* 0008 */ int field_0008;
-  /* 000C */ char name[24];
-  /* 0024 */ int field_0024;
-  /* 0028 */ int field_0028;
-  /* 002C */ int field_002C;
-};
-
-class CPartyDB {
-public:
-  CPartyDB();
-  virtual ~CPartyDB();
-
-  int GetGroupID(const char* groupName);
-  void GetGroupInfo(unsigned long groupId, char* groupName, unsigned char* itemPickupRule, unsigned char* itemDivideRule, unsigned int* expOption);
-  int GetGroupMembers(unsigned long groupId, PartyMemberRecord* members, int maxCount);
-  void GetGroupName(unsigned long groupId, char* groupName);
-  int InsertGroup(unsigned long accountId, unsigned long characterId, const char* groupName, unsigned char itemPickupRule, unsigned char itemDivideRule);
-  int GetMember(unsigned long characterId);
-};
-
 // GLOBAL: gl_00010
 const char* g_characterDSN = "character";
+// GLOBAL: gl_00244
+CPartyDB* CPartyDB::m_cpSelf = NULL;
 
 // OFFSET: 0x00409F54
 // FUNCTION: fn_00464
@@ -83,6 +65,25 @@ CPartyDB::CPartyDB() {
 // OFFSET: 0x00409F5D
 // FUNCTION: fn_00465
 CPartyDB::~CPartyDB() {
+}
+
+// OFFSET: 0x00409F86
+// FUNCTION: fn_00467
+bool CPartyDB::CreateInstance() {
+  if (m_cpSelf != NULL)
+    return false;
+
+  m_cpSelf = new (std::nothrow) CPartyDB();
+  return m_cpSelf != NULL;
+}
+
+// OFFSET: 0x00409FD4
+// FUNCTION: fn_00468
+void CPartyDB::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
 }
 
 // OFFSET: 0x00409FEC
@@ -174,13 +175,13 @@ int CPartyDB::GetGroupMembers(unsigned long groupId, PartyMemberRecord* members,
 
   PartyMemberRecord record;
   SQLLEN nameIndicator = SQL_NTS;
-  handler.fn_01920(1, SQL_C_SLONG, &record.field_0004, 0, &indicator);
-  handler.fn_01920(2, SQL_C_SLONG, &record.field_0000, 0, &indicator);
+  handler.fn_01920(1, SQL_C_SLONG, &record.GID, 0, &indicator);
+  handler.fn_01920(2, SQL_C_SLONG, &record.AID, 0, &indicator);
   handler.fn_01920(3, SQL_C_CHAR, record.name, sizeof(record.name), &nameIndicator);
   handler.fn_01920(4, SQL_C_SLONG, &record.field_0008, 0, &indicator);
-  handler.fn_01920(5, SQL_C_SLONG, &record.field_0024, 0, &indicator);
-  handler.fn_01920(6, SQL_C_SSHORT, &record.field_0028, 0, &indicator);
-  handler.fn_01920(7, SQL_C_SSHORT, &record.field_002C, 0, &indicator);
+  handler.fn_01920(5, SQL_C_SLONG, &record.role, 0, &indicator);
+  handler.fn_01920(6, SQL_C_SSHORT, &record.job, 0, &indicator);
+  handler.fn_01920(7, SQL_C_SSHORT, &record.level, 0, &indicator);
 
   int count = 0;
   while (true) {
