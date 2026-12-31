@@ -5,6 +5,75 @@
 
 #include "RagnarokServer/shared/N3SyncObject.h"
 
+namespace std {
+typedef pair<const unsigned int, N3DataTransferMgr::lcData> NDTDataPair;
+typedef _Tree_node<NDTDataPair, void*> NDTDataNode;
+typedef _Tmap_traits<unsigned int, N3DataTransferMgr::lcData, less<unsigned int>, allocator<NDTDataPair>, 0> NDTDataTraits;
+typedef _Tree_val<_Tree_simple_types<NDTDataPair> > NDTDataTreeVal;
+
+// OFFSET: 0x0043C732
+// FUNCTION: fn_02131
+template <>
+template <>
+void allocator_traits<allocator<NDTDataPair> >::construct(allocator<NDTDataPair>&, NDTDataPair* _Ptr,
+                                                          piecewise_construct_t&& _Piecewise,
+                                                          tuple<const unsigned int&>&& _KeyTuple,
+                                                          tuple<>&& _ValueTuple) {
+  _Construct_in_place(*_Ptr, forward<piecewise_construct_t>(_Piecewise), forward<tuple<const unsigned int&> >(_KeyTuple),
+                      forward<tuple<> >(_ValueTuple));
+}
+
+// OFFSET: 0x0043CC9C
+// FUNCTION: fn_02149
+template <>
+void _Tree<NDTDataTraits>::_Destroy_if_node(NDTDataNode* _Newnode) {
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Newnode->_Myval));
+  NDTDataNode::_Freenode0(_Al, _Newnode);
+}
+
+// OFFSET: 0x0043CCBA
+// FUNCTION: fn_02150
+template <>
+void _Tree<NDTDataTraits>::_Erase(NDTDataNode* _Rootnode) {
+  for (NDTDataNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, addressof(_Rootnode->_Myval));
+    NDTDataNode::_Freenode0(_Al, _Rootnode);
+  }
+}
+
+// OFFSET: 0x0043CCFA
+// FUNCTION: fn_02151
+template <>
+void _Tree<NDTDataTraits>::clear() noexcept {
+  NDTDataTreeVal& _My_data = this->_Get_data();
+  NDTDataNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
+
+// OFFSET: 0x0043CD4B
+// FUNCTION: fn_02152
+template <>
+_Tree<NDTDataTraits>::iterator _Tree<NDTDataTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return iterator(_First._Ptr, addressof(this->_Get_data()));
+}
+
+}
+
 namespace {
   class lcDataTransferKeyGenerator {
   public:
