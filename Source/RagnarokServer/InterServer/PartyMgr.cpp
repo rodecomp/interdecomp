@@ -1,6 +1,7 @@
 #include <cstring>
 
 #include "RagnarokServer/InterServer/PartyMgr.h"
+#include "RagnarokServer/InterServer/UserMgr.h"
 
 bool fn_00467();
 void fn_00468();
@@ -46,6 +47,17 @@ unsigned long CPartyMgr::fn_00497(unsigned long partyID) {
 // FUNCTION: fn_00499
 bool CPartyMgr::Init(int partyCount) {
   return m_partyPool.Init(partyCount);
+}
+
+// OFFSET: 0x0040B516
+// FUNCTION: fn_00502
+bool CPartyMgr::fn_00502(unsigned long AID, unsigned long GID) {
+  CUserData* user = g_userMgr.SearchUser(AID, GID);
+  if (user == NULL) {
+    return false;
+  }
+
+  return fn_00493(user->m_groupID, user, 0);
 }
 
 // OFFSET: 0x0040B6D7
