@@ -200,7 +200,8 @@ void CGlobalDBManager::Process() {
 // FUNCTION: fn_01818
 void CGlobalDBManager::fn_01818() {
   for (std::vector<CGlobalDBThread*>::iterator it = m_Threads.begin(); it != m_Threads.end(); ++it) {
-    m_scheduler.Insert(N3Scheduler<CGlobalDBManager>::TaskPtr(new (std::nothrow) lcGlobalinfoDBConnect((*it)->GetMyID(), 1000)));
+    CGlobalDBThread* thread = *it;
+    m_scheduler.Insert(N3Scheduler<CGlobalDBManager>::TaskPtr(new (std::nothrow) lcGlobalinfoDBConnect(thread->GetMyID(), 1000)));
   }
 }
 
