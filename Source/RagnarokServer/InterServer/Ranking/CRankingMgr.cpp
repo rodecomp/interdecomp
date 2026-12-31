@@ -226,6 +226,61 @@ pair<_Tree_iterator<MakerRankListTreeVal>, bool> _Tree<MakerRankListTraits>::_In
   _CATCH_END
 }
 
+// OFFSET: 0x00433715
+// FUNCTION: fn_01720
+template <>
+void _Tree<MakerRankListTraits>::_Erase(MakerRankListNode* _Rootnode) {
+  for (MakerRankListNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    auto& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, addressof(_Rootnode->_Myval));
+    _Node::_Freenode0(_Al, _Rootnode);
+  }
+}
+
+// OFFSET: 0x00433775
+// FUNCTION: fn_01722
+template <>
+void _Tree<MakerRankListTraits>::clear() noexcept {
+  MakerRankListTreeVal& _My_data = this->_Get_data();
+  MakerRankListNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
+
+// OFFSET: 0x0043386B
+// FUNCTION: fn_01725
+template <>
+_Tree_iterator<MakerRankListTreeVal> _Tree<MakerRankListTraits>::erase(_Tree_const_iterator<MakerRankListTreeVal> _Where) {
+  MakerRankListTreeVal& _My_data = this->_Get_data();
+  _Tree_const_iterator<MakerRankListTreeVal> _Successor = _Where;
+  ++_Successor;
+  MakerRankListNode* _Erasednode = _My_data._Extract(_Where);
+  auto& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Erasednode->_Myval));
+  _Node::_Freenode0(_Al, _Erasednode);
+  return (_Tree_iterator<MakerRankListTreeVal>(_Successor._Ptr, addressof(_My_data)));
+}
+
+// OFFSET: 0x0043381E
+// FUNCTION: fn_01724
+template <>
+_Tree_iterator<MakerRankListTreeVal> _Tree<MakerRankListTraits>::erase(_Tree_const_iterator<MakerRankListTreeVal> _First,
+                                                                      _Tree_const_iterator<MakerRankListTreeVal> _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return (begin());
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return (_Tree_iterator<MakerRankListTreeVal>(_First._Ptr, addressof(this->_Get_data())));
+}
+
 // OFFSET: 0x00432EA7
 // FUNCTION: fn_01704
 template <>
@@ -249,6 +304,31 @@ void list<MakerRankInfo>::_Splice_same(const_iterator _Where, list& _Right, cons
   _Where._Ptr->_Prev = _Last._Ptr->_Prev;
   _Last._Ptr->_Prev = _First._Ptr->_Prev;
   _First._Ptr->_Prev = _Pnode;
+}
+
+// OFFSET: 0x00433755
+// FUNCTION: fn_01721
+template <>
+void list<MakerRankInfo>::_Freenode(_List_node<MakerRankInfo, void*>* _Pnode) {
+  auto& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Pnode->_Myval));
+  _Node::_Freenode0(_Al, _Pnode);
+}
+
+// OFFSET: 0x004337C6
+// FUNCTION: fn_01723
+template <>
+void list<MakerRankInfo>::clear() noexcept {
+  auto& _My_data = this->_Get_data();
+  _List_node<MakerRankInfo, void*>* _Pnode = _My_data._Myhead->_Next;
+  _My_data._Myhead->_Next = _My_data._Myhead;
+  _My_data._Myhead->_Prev = _My_data._Myhead;
+  _My_data._Mysize = 0;
+  while (_Pnode != _My_data._Myhead) {
+    _List_node<MakerRankInfo, void*>* _Pnext = _Pnode->_Next;
+    _Freenode(_Pnode);
+    _Pnode = _Pnext;
+  }
 }
 
 // OFFSET: 0x00432F00
