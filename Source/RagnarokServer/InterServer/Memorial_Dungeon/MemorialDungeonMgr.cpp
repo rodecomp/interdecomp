@@ -600,6 +600,64 @@ bool CMemorialDungeonMgr::CreateInstance() {
   return true;
 }
 
+// OFFSET: 0x0042F50C
+// FUNCTION: fn_01597
+int CMemorialDungeonMgr::Create(CMemorialDungeonReservedPlayer& in_ReservedPlayer) {
+  int zsid = -1;
+  std::pair<bool, CMemorialDungeonConfig::CInfo> info = CMemorialDungeonConfig::GetObj()->GetInfo(in_ReservedPlayer.m_Name);
+  if (!info.first) {
+    NCriticalErrorLog::GetObj()->WriteFmt(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 453,
+        "\xB8\xDE\xB8\xF0\xB8\xAE\xBE\xF3\xB4\xF8\xC1\xAF config\xB8\xA6 \xC3\xA3\xC0\xBB\xBC\xF6\xBE\xF8\xB4\xD9(%s)",
+        in_ReservedPlayer.m_Name.c_str());
+    CMemorialDungeonFileLog::GetObj()->fn_02615(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 454, 0,
+        in_ReservedPlayer.m_hPartyID, "fail create can't find [%s] memorial dungeon configuration", in_ReservedPlayer.m_Name.c_str());
+    return -1;
+  }
+
+  if (!info.second.m_PlaceMapName.empty()) {
+    int placeZSID = CMapInfoMgr::GetObj()->GetServerID(info.second.m_PlaceMapName.c_str());
+    if (in_ReservedPlayer.m_ZSID == CServerInfoMgr::GetObj()->GetDestinationSID(placeZSID, CServerInfoMgr::TargetOneSID)) {
+      zsid = placeZSID;
+    } else {
+      CMemorialDungeonFileLog::GetObj()->fn_02615(
+          "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 467, 0,
+          in_ReservedPlayer.m_hPartyID, "fail create [%s] can't find palce with map[%s]", in_ReservedPlayer.m_Name.c_str(),
+          info.second.m_PlaceMapName.c_str());
+      NCriticalErrorLog::GetObj()->WriteFmt(
+          "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 468,
+          "[\xB8\xDE\xB8\xF0\xB8\xAE\xBE\xF3\xB4\xF8\xC1\xAF] \xC6\xAF\xC1\xA4\xBF\xF9\xB5\xE5(%d)\xC0\xC7 \xC6\xAF\xC1\xA4\xB8\xCA(%s)\xC0\xBB \xC3\xA3\xC0\xBB\xBC\xF6 \xBE\xF8\xBD\xC0\xB4\xCF\xB4\xD9",
+          in_ReservedPlayer.m_ZSID, info.second.m_PlaceMapName.c_str());
+    }
+  }
+
+  zsid = CZsvrMgr::GetObj()->fn_00633(in_ReservedPlayer.m_ZSID, zsid);
+  if (zsid < 0) {
+    return 0;
+  }
+
+  CMemorialDungeon* dungeon = new (std::nothrow)
+      CMemorialDungeon(in_ReservedPlayer.m_Name, in_ReservedPlayer.m_PartyName, in_ReservedPlayer.m_hPartyID,
+                       in_ReservedPlayer.m_MemorialDungeonName, zsid, in_ReservedPlayer.m_ZSID);
+  if (dungeon == NULL) {
+    return -1;
+  }
+  if (!dungeon->isOK()) {
+    delete dungeon;
+    return -1;
+  }
+  if (!m_Dungeons.insert(dungeon->GetPartyID(), dungeon->m_MemorialDungeonID, dungeon)) {
+    delete dungeon;
+    return -1;
+  }
+
+  CMemorialDungeonFileLog::GetObj()->fn_02615(
+      "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 524, 0,
+      in_ReservedPlayer.m_hPartyID, "create start... HsvrID(%d) TargetZSVR( %d )", in_ReservedPlayer.m_ZSID, zsid);
+  return 1;
+}
+
 // OFFSET: 0x0042F78C
 // FUNCTION: fn_01598
 void CMemorialDungeonMgr::fn_01598(const unsigned long in_hPartyID, const bool in_bSuccess) {
