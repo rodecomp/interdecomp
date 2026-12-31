@@ -91,8 +91,17 @@ struct PACKET_IZ_GUILD_ALLY {
   /* 0000 */ short PacketType;
   /* 0002 */ int GDID;
   /* 0006 */ int unknown_0006;
-  /* 000A */ GUILDALLYINFO ally;
-  /* 002E */ unsigned char result;
+  /* 000A */ unsigned char result;
+  /* 000B */ GUILDALLYINFO ally;
+};
+
+struct PACKET_ZI_GUILD_RELATION {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned long GDID;
+  /* 0006 */ unsigned long opponentGDID;
+  /* 000A */ int unknown_000A;
+  /* 000E */ int unknown_000E;
+  /* 0012 */ int unknown_0012;
 };
 
 struct PACKET_IZ_GUILD_NAME {
@@ -154,6 +163,99 @@ CIGuildMgr::CIGuildMgr() : m_bOK(false) {
 CIGuildMgr::~CIGuildMgr() {
   m_inactiveGuilds.clear();
   m_guildInfo.clear();
+}
+
+// FOLDED: fn_00508
+CIGuildInfo* CIGuildMgr::fn_00508(unsigned long GDID) {
+  std::map<DWORD, CGuild*>::iterator it = m_guildInfo.find(GDID);
+  if (it != m_guildInfo.end()) {
+    return static_cast<CIGuildInfo*>(it->second);
+  }
+
+  return NULL;
+}
+
+// OFFSET: 0x0041ECC4
+// FUNCTION: fn_01050
+void CIGuildMgr::fn_01050(int zsid, unsigned long GDID, void* packet) {
+  PACKET_ZI_GUILD_RELATION* request = static_cast<PACKET_ZI_GUILD_RELATION*>(packet);
+  if (GDID == request->opponentGDID) {
+    return;
+  }
+
+  CIGuildInfo* guild = fn_00508(GDID);
+  CIGuildInfo* opponentGuild = fn_00508(request->opponentGDID);
+  if (guild == NULL || opponentGuild == NULL) {
+    return;
+  }
+
+  BOOL isAlly = guild->FindAllyGuild(request->opponentGDID);
+  BOOL isOpponentAlly = opponentGuild->FindAllyGuild(GDID);
+  if (isAlly == TRUE || isOpponentAlly == TRUE) {
+    DeleteRelatedGuild(GDID, request->opponentGDID, 0, 0);
+  }
+
+  if (guild->GetAllyCount() >= 3) {
+    PACKET_IZ_GUILD_ALLY failPacket;
+    failPacket.GDID = request->opponentGDID;
+    failPacket.PacketType = 0x2963;
+    failPacket.unknown_0006 = request->unknown_0012;
+    failPacket.result = 4;
+    CZsvrMgr::GetObj()->Send(zsid, sizeof(failPacket), reinterpret_cast<const char*>(&failPacket));
+    return;
+  }
+
+  if (opponentGuild->GetAllyCount() >= 3) {
+    PACKET_IZ_GUILD_ALLY failPacket;
+    failPacket.GDID = request->opponentGDID;
+    failPacket.PacketType = 0x2963;
+    failPacket.unknown_0006 = request->unknown_0012;
+    failPacket.result = 3;
+    CZsvrMgr::GetObj()->Send(zsid, sizeof(failPacket), reinterpret_cast<const char*>(&failPacket));
+    return;
+  }
+
+  GUILDALLYINFO* ally = guild->AllocGuildAllyInfo();
+  if (ally == NULL) {
+    return;
+  }
+  GUILDALLYINFO* opponentAlly = opponentGuild->AllocGuildAllyInfo();
+  if (opponentAlly == NULL) {
+    return;
+  }
+
+  ally->GDID = GDID;
+  memcpy(ally->GuildName, opponentGuild->m_guildName, sizeof(ally->GuildName));
+  ally->OpponentGDID = request->opponentGDID;
+  ally->Relation = 0;
+  if (g_guildInfoDB.InsertGuildAllyInfo(ally) == -1) {
+    return;
+  }
+  guild->AddGuildAllyInfo(ally);
+
+  opponentAlly->GDID = request->opponentGDID;
+  memcpy(opponentAlly->GuildName, guild->m_guildName, sizeof(opponentAlly->GuildName));
+  opponentAlly->OpponentGDID = GDID;
+  opponentAlly->Relation = 0;
+  if (g_guildInfoDB.InsertGuildAllyInfo(opponentAlly) == -1) {
+    return;
+  }
+  opponentGuild->AddGuildAllyInfo(opponentAlly);
+
+  PACKET_IZ_GUILD_ALLY allyPacket;
+  allyPacket.GDID = GDID;
+  allyPacket.PacketType = 0x2963;
+  allyPacket.ally = *ally;
+  allyPacket.unknown_0006 = request->unknown_000A;
+  allyPacket.result = 2;
+  guild->fn_00988(-1, sizeof(allyPacket), &allyPacket);
+
+  allyPacket.GDID = request->opponentGDID;
+  allyPacket.PacketType = 0x2963;
+  allyPacket.ally = *opponentAlly;
+  allyPacket.unknown_0006 = request->unknown_0012;
+  allyPacket.result = 2;
+  opponentGuild->fn_00988(-1, sizeof(allyPacket), &allyPacket);
 }
 
 // OFFSET: 0x0041EEAE
@@ -319,6 +421,51 @@ void CIGuildMgr::fn_01061(unsigned long GDID) {
   }
 }
 
+// OFFSET: 0x0041F1F5
+// FUNCTION: fn_01062
+void CIGuildMgr::fn_01062(int GDID, void* packet) {
+  PACKET_ZI_GUILD_RELATION* request = static_cast<PACKET_ZI_GUILD_RELATION*>(packet);
+  CIGuildInfo* guild = fn_00508(GDID);
+  CIGuildInfo* opponentGuild = fn_00508(request->opponentGDID);
+  if (guild == NULL) {
+    guild = AddGuild(GDID);
+    if (guild == NULL) {
+      return;
+    }
+  }
+  if (opponentGuild == NULL) {
+    opponentGuild = AddGuild(request->opponentGDID);
+    if (opponentGuild == NULL) {
+      return;
+    }
+  }
+
+  if (guild->FindHostileGuild(request->opponentGDID)) {
+    return;
+  }
+  if (guild->GetHostileCount() >= 3) {
+    return;
+  }
+
+  GUILDALLYINFO* hostile = guild->AllocGuildAllyInfo();
+  if (hostile == NULL) {
+    return;
+  }
+  hostile->GDID = GDID;
+  memcpy(hostile->GuildName, opponentGuild->m_guildName, sizeof(hostile->GuildName));
+  hostile->OpponentGDID = request->opponentGDID;
+  hostile->Relation = 1;
+  g_guildInfoDB.InsertGuildAllyInfo(hostile);
+  guild->AddGuildAllyInfo(hostile);
+
+  PACKET_IZ_GUILD_ALLY hostilePacket;
+  hostilePacket.GDID = GDID;
+  hostilePacket.unknown_0006 = request->unknown_000A;
+  hostilePacket.PacketType = 0x2966;
+  hostilePacket.ally = *hostile;
+  hostilePacket.result = 0;
+  CZsvrMgr::GetObj()->SendAll(sizeof(hostilePacket), reinterpret_cast<const char*>(&hostilePacket));
+}
 
 // OFFSET: 0x0041F41D
 // FUNCTION: fn_01064
