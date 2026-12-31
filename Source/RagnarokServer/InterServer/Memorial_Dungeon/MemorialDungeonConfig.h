@@ -69,6 +69,10 @@ public:
   bool isOK() const {
     return m_bOK;
   }
+  // INLINED
+  int GetTimeout() const {
+    return m_Timeout;
+  }
   std::pair<bool, CInfo> GetInfo(const std::string in_Name);
   bool Init();
 

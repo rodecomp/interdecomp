@@ -101,6 +101,14 @@ public:
   bool isOK() const {
     return m_bOK;
   }
+  // INLINED
+  unsigned long GetPartyID() const {
+    return m_hPartyID;
+  }
+  // INLINED
+  int GetRequestZSID() const {
+    return m_RequestZSID;
+  }
   std::string GetName();
   std::string fn_01280();
   std::string fn_01515();
