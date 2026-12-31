@@ -1,15 +1,24 @@
 #pragma once
 
+#include "RagnarokServer/InterServer/CRecycleDBMgr.h"
+
 class N3ODBCCtrl;
 
-class CAddClanMemberADBWork {
+class CAddClanMemberADBWork : public CCharacterDBWork {
 public:
-  virtual ~CAddClanMemberADBWork();
+  /* 0020 */ int m_clanID;
+  /* 0024 */ int m_AID;
+  /* 0028 */ int m_GID;
 
-  int ExecQuery(N3ODBCCtrl& ctrl);
+  CAddClanMemberADBWork();
+  virtual void Reset();
+  // INLINED
+  virtual ~CAddClanMemberADBWork() {
+  }
+  virtual int ExecQuery(N3ODBCCtrl& ctrl);
+  virtual void OnComplete();
 
-  /* 0004 */ char unknown_0004[28];
-  /* 0020 */ int m_clanId;
-  /* 0024 */ int m_characterId;
-  /* 0028 */ int m_clanType;
+  void Set(int AID, int GID, int clanID);
 };
+
+static_assert(sizeof(CAddClanMemberADBWork) == 0x2C, "");

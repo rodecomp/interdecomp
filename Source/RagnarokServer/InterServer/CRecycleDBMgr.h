@@ -18,7 +18,8 @@ public:
 
   CRecycleObject();
   virtual void Reset() = 0;
-  // INLINED
+  // OFFSET: 0x00401469
+  // FUNCTION: fn_00033
   virtual ~CRecycleObject() {
   }
 
@@ -40,6 +41,7 @@ public:
   // INLINED
   virtual void Reset() {
   }
+  virtual ~CCharacterDBWork();
   // OFFSET: 0x004015F1
   // FUNCTION: fn_00042
   virtual int ExecQuery(N3ODBCCtrl& ctrl) {
@@ -50,25 +52,7 @@ public:
   }
 };
 
-class CAddClanMemberADBWork : public CCharacterDBWork {
-public:
-  /* 0020 */ int m_nUnknown0020;
-  /* 0024 */ int m_nUnknown0024;
-  /* 0028 */ int m_nUnknown0028;
-
-  CAddClanMemberADBWork();
-  virtual void Reset();
-};
-
-class CDeleteClanMemberADBWork : public CCharacterDBWork {
-public:
-  /* 0020 */ int m_nUnknown0020;
-  /* 0024 */ int m_nUnknown0024;
-  /* 0028 */ int m_nUnknown0028;
-
-  CDeleteClanMemberADBWork();
-  virtual void Reset();
-};
+static_assert(sizeof(CCharacterDBWork) == 0x20, "");
 
 class CRecycleObjectMemoryPoolInter {
 public:
