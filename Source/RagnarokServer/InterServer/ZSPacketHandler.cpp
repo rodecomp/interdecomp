@@ -5,6 +5,8 @@
 #include <ctime>
 #include <malloc.h>
 #include <vector>
+#include <list>
+#include <utility>
 
 #include "RagnarokServer/InterServer/CCommandBroadcaster.h"
 #include "RagnarokServer/InterServer/CEntryQueueMgr.h"
@@ -628,6 +630,24 @@ struct PACKET_ZS_SEND_00783 {
   /* 0040 */ char unknown_0040[1];
 };
 
+struct PACKET_ZS_00769 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+  /* 0006 */ unsigned long GID;
+  /* 000A */ char queueName[24];
+  /* 0022 */ short type;
+  /* 0024 */ unsigned long GDID;
+};
+
+struct PACKET_IZ_ENTRY_QUEUE_PARTY {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned short length;
+  /* 0004 */ unsigned long AID;
+  /* 0008 */ unsigned long GID;
+  /* 000C */ char queueName[24];
+  /* 0024 */ short entryType;
+};
+
 struct PACKET_ZS_HEADER {
   /* 0000 */ short header;
 };
@@ -643,6 +663,8 @@ public:
   void fn_00456(int unknown1, char unknown2);
   BOOL fn_00444();
   void fn_00446(int unknown1, int unknown2);
+  BOOL fn_02223(unsigned long unknown1);
+  void fn_02207(std::list<std::pair<int, int>>& unknown1);
 };
 
 class CIGuildMgr {
@@ -693,6 +715,7 @@ public:
   virtual void fn_00585(int length, char* data);
   void fn_00592(std::string unknown1);
   int fn_00583();
+  void fn_00595(unsigned long unknown1, unsigned char unknown2, std::string unknown3);
   // INLINED
   int GetHSID() const {
     return m_hsid;
@@ -761,6 +784,7 @@ public:
   void fn_01177(int zsid);
   int fn_01178(std::string unknown1);
   void fn_01180(unsigned long unknown1);
+  bool fn_00441(std::string unknown1);
 };
 
 class CZSMgr2ecc {
@@ -832,6 +856,31 @@ public:
 
 std::string fn_00800(DWORD unknown1);
 
+static_assert(sizeof(PACKET_ZS_00769) == 0x28, "");
+static_assert(sizeof(PACKET_IZ_ENTRY_QUEUE_PARTY) == 0x26, "");
+
+template <class HEADER, class ENTRY, int MAX_ENTRIES> class CVariablePacket {
+private:
+  /* 0000 */ std::vector<unsigned char> m_buffer;
+
+public:
+  CVariablePacket();
+
+  // INLINED
+  HEADER* GetHeader() {
+    return reinterpret_cast<HEADER*>(m_buffer.data());
+  }
+  // INLINED
+  void AddEntry(const ENTRY& entry) {
+    const unsigned char* data = reinterpret_cast<const unsigned char*>(&entry);
+    m_buffer.insert(m_buffer.end(), data, data + sizeof(ENTRY));
+  }
+  // INLINED
+  size_t GetLength() const {
+    return m_buffer.size();
+  }
+};
+
 class CZPacketHandler : public CPacketHandler {
 public:
   /* 0008 */ CZClient* m_client;
@@ -895,6 +944,7 @@ public:
   void fn_00755(const PACKET_ZS_00755* packet);
   void fn_00756(const PACKET_ZS_00756* packet);
   void fn_00757(const PACKET_ZS_00757* packet);
+  void fn_00769(const PACKET_ZS_00769* packet);
   void fn_00783(const PACKET_ZS_00783* packet);
   void fn_00759(PACKET_ZS_00759* packet);
   void fn_00761(const PACKET_ZS_00761* packet);
@@ -937,6 +987,14 @@ static void fn_00786(int zsid, const char* characterName, unsigned long AID, int
   sendPacket.AID = AID;
   sendPacket.result = result;
   CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+}
+
+// OFFSET: 0x0040F1C0
+// FUNCTION: fn_00657
+// OFFSET: 0x0040F1FF
+// FUNCTION: fn_00658
+template <class HEADER, class ENTRY, int MAX_ENTRIES> CVariablePacket<HEADER, ENTRY, MAX_ENTRIES>::CVariablePacket() : m_buffer(sizeof(HEADER)) {
+  m_buffer.reserve(sizeof(HEADER) + sizeof(ENTRY) * MAX_ENTRIES);
 }
 
 // OFFSET: 0x00410FA8
@@ -1833,4 +1891,120 @@ std::string fn_00800(DWORD unknown1) {
   FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, unknown1, MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_US), message,
                  sizeof(message), NULL);
   return message;
+}
+
+// OFFSET: 0x0041428E
+// FUNCTION: fn_00769
+void CZPacketHandler::fn_00769(const PACKET_ZS_00769* packet) {
+  CUserData* user = g_userMgr.SearchUser(packet->AID, packet->GID);
+  if (user == NULL) {
+    m_client->fn_00595(packet->GID, 8, std::string(packet->queueName));
+    return;
+  }
+  std::string queueName;
+  if (CEntryQueueMgr::GetObj()->GetQueueName(packet->GID, queueName) == true) {
+    if (queueName != packet->queueName) {
+      m_client->fn_00595(packet->GID, 3, std::string(packet->queueName));
+    } else {
+      m_client->fn_00595(packet->GID, 7, std::string(packet->queueName));
+    }
+    return;
+  }
+  int zsid = CEntryQueueMgr::GetObj()->SearchZoneServerID(std::string(packet->queueName));
+  if (zsid == -1) {
+    m_client->fn_00595(packet->GID, 3, std::string(packet->queueName));
+    return;
+  }
+  switch (packet->type) {
+  case 1: {
+    CEntryQueueMgr::GetObj()->InsertUser(packet->GID, packet->AID, std::string(packet->queueName));
+    CVariablePacket<PACKET_IZ_ENTRY_QUEUE_PARTY, ENTRY_QUEUE_MEMBER, 1> sendPacket;
+    sendPacket.GetHeader()->header = 0x2A45;
+    sendPacket.GetHeader()->AID = packet->AID;
+    sendPacket.GetHeader()->GID = packet->GID;
+    strncpy_s(sendPacket.GetHeader()->queueName, sizeof(sendPacket.GetHeader()->queueName), packet->queueName, _TRUNCATE);
+    sendPacket.GetHeader()->entryType = packet->type;
+    ENTRY_QUEUE_MEMBER entry(user->m_AID, user->m_GID, std::string(user->m_characterName), user->m_job, user->m_level);
+    sendPacket.AddEntry(entry);
+    sendPacket.GetHeader()->length = static_cast<unsigned short>(sendPacket.GetLength());
+    CZsvrMgr::GetObj()->fn_00634(zsid, sendPacket.GetHeader()->length, reinterpret_cast<const char*>(sendPacket.GetHeader()));
+  } break;
+  case 2: {
+    CParty* party = g_partyMgr.SearchParty(user->m_groupID);
+    if (party == NULL) {
+      return;
+    }
+    if (packet->AID != party->fn_00436()) {
+      m_client->fn_00595(packet->GID, 9, std::string(packet->queueName));
+      return;
+    }
+    std::list<unsigned long> GIDs;
+    party->GetOnlineMembers(GIDs);
+    if (GIDs.size() == 0) {
+      return;
+    }
+    for (std::list<unsigned long>::iterator it = GIDs.begin(); it != GIDs.end(); ++it) {
+      if (CEntryQueueMgr::GetObj()->GetQueueName(*it, queueName) == true) {
+        m_client->fn_00595(packet->GID, 7, std::string(packet->queueName));
+        return;
+      }
+    }
+    if (party->IsAnyMemberInBattleField() == true) {
+      m_client->fn_00595(packet->GID, 15, std::string(packet->queueName));
+      return;
+    }
+    party->EnterQueue(zsid, packet->AID, packet->GID, std::string(packet->queueName), packet->type);
+  } break;
+  case 3:
+    break;
+  case 4: {
+    CIGuildInfo* guild = CIGuildMgr::GetObj()->fn_00508(packet->GDID);
+    if (guild == NULL) {
+      return;
+    }
+    if (!guild->fn_02223(packet->GID)) {
+      m_client->fn_00595(packet->GID, 9, std::string(packet->queueName));
+      return;
+    }
+    std::list<std::pair<int, int>> members;
+    guild->fn_02207(members);
+    if (members.size() == 0) {
+      return;
+    }
+    for (std::list<std::pair<int, int>>::iterator it = members.begin(); it != members.end(); ++it) {
+      if (CEntryQueueMgr::GetObj()->GetQueueName(it->second, queueName) == true) {
+        m_client->fn_00595(packet->GID, 7, std::string(packet->queueName));
+        return;
+      }
+    }
+    for (std::list<std::pair<int, int>>::iterator it = members.begin(); it != members.end(); ++it) {
+      CUserData* member = g_userMgr.SearchUser(it->first, it->second);
+      if (member != NULL) {
+        if (CEntryQueueMgr::GetObj()->IsBattleFieldMap(std::string(member->m_mapName)) == true) {
+          m_client->fn_00595(packet->GID, 15, std::string(packet->queueName));
+          return;
+        }
+      }
+    }
+    CVariablePacket<PACKET_IZ_ENTRY_QUEUE_PARTY, ENTRY_QUEUE_MEMBER, 100> sendPacket;
+    sendPacket.GetHeader()->header = 0x2A45;
+    sendPacket.GetHeader()->AID = packet->AID;
+    sendPacket.GetHeader()->GID = packet->GID;
+    strncpy_s(sendPacket.GetHeader()->queueName, sizeof(sendPacket.GetHeader()->queueName), packet->queueName, _TRUNCATE);
+    sendPacket.GetHeader()->entryType = packet->type;
+    for (std::list<std::pair<int, int>>::iterator it = members.begin(); it != members.end(); ++it) {
+      CUserData* member = g_userMgr.SearchUser(it->first, it->second);
+      if (member != NULL) {
+        ENTRY_QUEUE_MEMBER entry(member->m_AID, member->m_GID, std::string(member->m_characterName), member->m_job, member->m_level);
+        sendPacket.AddEntry(entry);
+        CEntryQueueMgr::GetObj()->InsertUser(member->m_GID, member->m_AID, std::string(packet->queueName));
+      }
+    }
+    size_t length = sendPacket.GetLength();
+    if (length > sizeof(PACKET_IZ_ENTRY_QUEUE_PARTY)) {
+      sendPacket.GetHeader()->length = static_cast<unsigned short>(length);
+      CZsvrMgr::GetObj()->fn_00634(zsid, sendPacket.GetHeader()->length, reinterpret_cast<const char*>(sendPacket.GetHeader()));
+    }
+  } break;
+  }
 }
