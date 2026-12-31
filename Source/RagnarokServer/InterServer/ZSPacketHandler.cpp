@@ -1522,6 +1522,17 @@ static void fn_00786(int zsid, const char* characterName, unsigned long AID, int
   CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
 }
 
+// OFFSET: 0x004151A4
+// FUNCTION: fn_00788
+std::tuple<bool, MakerRankInfo, MakerRankInfo> MakerRankList::UpdateTopRanker(const MakerRankInfo& in_Info) {
+  MakerRankInfo oldTop = !m_Infos.empty() ? m_Infos.front() : MakerRankInfo(0, "", 0);
+  Update(in_Info);
+  MakerRankInfo newTop = m_Infos.front();
+  if (oldTop.charId != newTop.charId) {
+    return std::tuple<bool, MakerRankInfo, MakerRankInfo>(true, oldTop, newTop);
+  }
+  return std::tuple<bool, MakerRankInfo, MakerRankInfo>(false, MakerRankInfo(0, "", 0), MakerRankInfo(0, "", 0));
+}
 
 // OFFSET: 0x00415402
 // FUNCTION: fn_00789

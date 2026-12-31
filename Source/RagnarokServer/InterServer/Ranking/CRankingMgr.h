@@ -24,6 +24,21 @@ struct MakerRankInfo {
 
 static_assert(sizeof(MakerRankInfo) == 0x20, "");
 
+namespace std {
+template <>
+template <>
+tuple<MakerRankInfo, MakerRankInfo>::tuple(_Exact_args_t, MakerRankInfo&, MakerRankInfo&);
+template <>
+template <>
+tuple<MakerRankInfo, MakerRankInfo>::tuple(_Exact_args_t, MakerRankInfo&&, MakerRankInfo&&);
+template <>
+template <>
+tuple<bool, MakerRankInfo, MakerRankInfo>::tuple(_Exact_args_t, bool&&, MakerRankInfo&, MakerRankInfo&);
+template <>
+template <>
+tuple<bool, MakerRankInfo, MakerRankInfo>::tuple(_Exact_args_t, bool&&, MakerRankInfo&&, MakerRankInfo&&);
+}
+
 class MakerRankList {
 public:
   /* 0000 */ std::list<MakerRankInfo> m_Infos;
