@@ -166,6 +166,18 @@ __forceinline void NFileLog::Write(const char* in_pSourceFileName, int in_Source
   }
 }
 
+// OFFSET: 0x00438C82
+// FUNCTION: fn_01955
+void NFileLog::WriteFmtAlways(const char* in_pSourceFileName, int in_SourceLineNum, const char* in_pFmt, ...) {
+  if (this == NULL)
+    return;
+
+  char buffer[2048] = {0};
+  va_list ap;
+  va_start(ap, in_pFmt);
+  _vsnprintf_s(buffer, sizeof(buffer), _TRUNCATE, in_pFmt, ap);
+  this->Write(in_pSourceFileName, in_SourceLineNum, buffer);
+}
 
 // OFFSET: 0x00438F64
 // FUNCTION: fn_01956
@@ -182,3 +194,15 @@ void NFileLog::SetOutput(bool in_bOutput) {
     m_bOutput = in_bOutput;
 }
 
+// OFFSET: 0x00438F80
+// FUNCTION: fn_01958
+void NFileLog::WriteFmt(const char* in_pSourceFileName, int in_SourceLineNum, const char* in_pFmt, ...) {
+  if (this == NULL || !m_bOutput)
+    return;
+
+  char buffer[2048] = {0};
+  va_list ap;
+  va_start(ap, in_pFmt);
+  _vsnprintf_s(buffer, sizeof(buffer), _TRUNCATE, in_pFmt, ap);
+  this->Write(in_pSourceFileName, in_SourceLineNum, buffer);
+}
