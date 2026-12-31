@@ -434,6 +434,88 @@ pair<_Tree_iterator<MDTimerTreeVal>, bool> _Tree<MDTimerTraits>::_Insert_nohint(
 }
 
 
+// OFFSET: 0x0042DD4B
+// FUNCTION: fn_01530
+template <>
+void _Tree<MDPlayerTraits>::clear() noexcept {
+  MDPlayerTreeVal& _My_data = this->_Get_data();
+  MDPlayerNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
+
+// OFFSET: 0x0042DE3A
+// FUNCTION: fn_01533
+template <>
+_Tree<MDPlayerTraits>::iterator _Tree<MDPlayerTraits>::erase(const_iterator _Where) {
+  auto& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  MDPlayerNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Erasednode->_Myval));
+  MDPlayerNode::_Freenode0(_Al, _Erasednode);
+  return iterator(_Successor._Ptr, addressof(_My_data));
+}
+
+// OFFSET: 0x0042DDED
+// FUNCTION: fn_01532
+template <>
+_Tree<MDPlayerTraits>::iterator _Tree<MDPlayerTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return iterator(_First._Ptr, addressof(this->_Get_data()));
+}
+
+// OFFSET: 0x0042DD9C
+// FUNCTION: fn_01531
+template <>
+void _Tree<MDMapTraits>::clear() noexcept {
+  MDMapTreeVal& _My_data = this->_Get_data();
+  MDMapNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
+
+// OFFSET: 0x0042DEC9
+// FUNCTION: fn_01535
+template <>
+_Tree<MDMapTraits>::iterator _Tree<MDMapTraits>::erase(const_iterator _Where) {
+  auto& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  MDMapNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Erasednode->_Myval));
+  MDMapNode::_Freenode0(_Al, _Erasednode);
+  return iterator(_Successor._Ptr, addressof(_My_data));
+}
+
+// OFFSET: 0x0042DE7C
+// FUNCTION: fn_01534
+template <>
+_Tree<MDMapTraits>::iterator _Tree<MDMapTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return iterator(_First._Ptr, addressof(this->_Get_data()));
+}
+
 // OFFSET: 0x0042CB99
 // FUNCTION: fn_01501
 template <>
