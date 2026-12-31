@@ -67,6 +67,274 @@ inline const char* GetSystemTimeFmtStr(const SYSTEMTIME& in_Time) {
 
 }
 
+namespace std {
+// OFFSET: 0x00452635
+// FUNCTION: fn_02653
+template <>
+string* _Move_backward_unchecked1<string*, string*>(string* _First, string* _Last, string* _Dest, _General_ptr_iterator_tag) {
+  while (_First != _Last)
+    *--_Dest = _STD move(*--_Last);
+  return (_Dest);
+}
+// OFFSET: 0x0045265B
+// FUNCTION: fn_02654
+template <>
+string* _Move_backward_unchecked<string*, string*>(string* _First, string* _Last, string* _Dest) {
+  return _Move_backward_unchecked1(_First, _Last, _Dest, _Ptr_move_cat(_First, _Dest));
+}
+
+// OFFSET: 0x00452524
+// FUNCTION: fn_02652
+template <>
+void _Med3_unchecked<string*, DumpFileOrder>(string* _First, string* _Mid, string* _Last, DumpFileOrder _Pred) {
+  if (_DEBUG_LT_PRED(_Pred, *_Mid, *_First)) {
+    _STD iter_swap(_Mid, _First);
+  }
+  if (_DEBUG_LT_PRED(_Pred, *_Last, *_Mid)) {
+    _STD iter_swap(_Last, _Mid);
+    if (_DEBUG_LT_PRED(_Pred, *_Mid, *_First)) {
+      _STD iter_swap(_Mid, _First);
+    }
+  }
+}
+// OFFSET: 0x004522EF
+// FUNCTION: fn_02649
+template <>
+void _Guess_median_unchecked<string*, DumpFileOrder>(string* _First, string* _Mid, string* _Last, DumpFileOrder _Pred) {
+  using _Diff = _Iter_diff_t<string*>;
+  const _Diff _Count = _Last - _First;
+  if (40 < _Count) {
+    const _Diff _Step = (_Count + 1) >> 3;
+    const _Diff _Two_step = _Step << 1;
+    _Med3_unchecked(_First, _First + _Step, _First + _Two_step, _Pred);
+    _Med3_unchecked(_Mid - _Step, _Mid, _Mid + _Step, _Pred);
+    _Med3_unchecked(_Last - _Two_step, _Last - _Step, _Last, _Pred);
+    _Med3_unchecked(_First + _Step, _Mid, _Last - _Step, _Pred);
+  } else {
+    _Med3_unchecked(_First, _Mid, _Last, _Pred);
+  }
+}
+// OFFSET: 0x00452B04
+// FUNCTION: fn_02657
+template <>
+void _Push_heap_by_index<string*, string, DumpFileOrder>(string* _First, _Iter_diff_t<string*> _Hole, _Iter_diff_t<string*> _Top, string&& _Val, DumpFileOrder _Pred) {
+  for (_Iter_diff_t<string*> _Idx = (_Hole - 1) >> 1; _Top < _Hole && _DEBUG_LT_PRED(_Pred, *(_First + _Idx), _Val); _Idx = (_Hole - 1) >> 1) {
+    *(_First + _Hole) = _STD move(*(_First + _Idx));
+    _Hole = _Idx;
+  }
+  *(_First + _Hole) = _STD move(_Val);
+}
+// OFFSET: 0x00452A31
+// FUNCTION: fn_02656
+template <>
+void _Pop_heap_hole_by_index<string*, string, DumpFileOrder>(string* _First, _Iter_diff_t<string*> _Hole, _Iter_diff_t<string*> _Bottom, string&& _Val, DumpFileOrder _Pred) {
+  using _Diff = _Iter_diff_t<string*>;
+  const _Diff _Top = _Hole;
+  _Diff _Idx = _Hole;
+  const _Diff _Max_sequence_non_leaf = (_Bottom - 1) >> 1;
+  while (_Idx < _Max_sequence_non_leaf) {
+    _Idx = 2 * _Idx + 2;
+    if (_DEBUG_LT_PRED(_Pred, *(_First + _Idx), *(_First + (_Idx - 1))))
+      --_Idx;
+    *(_First + _Hole) = _STD move(*(_First + _Idx));
+    _Hole = _Idx;
+  }
+  if (_Idx == _Max_sequence_non_leaf && _Bottom % 2 == 0) {
+    *(_First + _Hole) = _STD move(*(_First + (_Bottom - 1)));
+    _Hole = _Bottom - 1;
+  }
+  _Push_heap_by_index(_First, _Hole, _Top, _STD move(_Val), _Pred);
+}
+// OFFSET: 0x004524AE
+// FUNCTION: fn_02651
+template <>
+void _Make_heap_unchecked<string*, DumpFileOrder>(string* _First, string* _Last, DumpFileOrder _Pred) {
+  _Iter_diff_t<string*> _Bottom = _Last - _First;
+  for (_Iter_diff_t<string*> _Hole = _Bottom >> 1; 0 < _Hole;) {
+    --_Hole;
+    string _Val = _STD move(*(_First + _Hole));
+    _Pop_heap_hole_by_index(_First, _Hole, _Bottom, _STD move(_Val), _Pred);
+  }
+}
+// OFFSET: 0x00452B94
+// FUNCTION: fn_02658
+template <>
+void _Sort_heap_unchecked<string*, DumpFileOrder>(string* _First, string* _Last, DumpFileOrder _Pred) {
+  for (; 2 <= _Last - _First; --_Last) {
+    _Pop_heap_unchecked(_First, _Last, _Pred);
+  }
+}
+// OFFSET: 0x0045237D
+// FUNCTION: fn_02650
+template <>
+string* _Insertion_sort_unchecked<string*, DumpFileOrder>(string* _First, string* const _Last, DumpFileOrder _Pred) {
+  if (_First != _Last) {
+    for (string* _Next = _First; ++_Next != _Last;) {
+      string* _Next1 = _Next;
+      string _Val = _STD move(*_Next);
+      if (_DEBUG_LT_PRED(_Pred, _Val, *_First)) {
+        _Move_backward_unchecked(_First, _Next, ++_Next1);
+        *_First = _STD move(_Val);
+      } else {
+        for (string* _First1 = _Next1; _DEBUG_LT_PRED(_Pred, _Val, *--_First1); _Next1 = _First1) {
+          *_Next1 = _STD move(*_First1);
+        }
+        *_Next1 = _STD move(_Val);
+      }
+    }
+  }
+  return (_Last);
+}
+// OFFSET: 0x00452679
+// FUNCTION: fn_02655
+template <>
+pair<string*, string*> _Partition_by_median_guess_unchecked<string*, DumpFileOrder>(string* _First, string* _Last, DumpFileOrder _Pred) {
+  string* _Mid = _First + ((_Last - _First) >> 1);
+  _Guess_median_unchecked(_First, _Mid, _Last - 1, _Pred);
+  string* _Pfirst = _Mid;
+  string* _Plast = _Pfirst + 1;
+  while (_First < _Pfirst && !_DEBUG_LT_PRED(_Pred, *(_Pfirst - 1), *_Pfirst) && !_Pred(*_Pfirst, *(_Pfirst - 1))) {
+    --_Pfirst;
+  }
+  while (_Plast < _Last && !_DEBUG_LT_PRED(_Pred, *_Plast, *_Pfirst) && !_Pred(*_Pfirst, *_Plast)) {
+    ++_Plast;
+  }
+  string* _Gfirst = _Plast;
+  string* _Glast = _Pfirst;
+  for (;;) {
+    for (; _Gfirst < _Last; ++_Gfirst) {
+      if (_DEBUG_LT_PRED(_Pred, *_Pfirst, *_Gfirst)) {
+      } else if (_Pred(*_Gfirst, *_Pfirst)) {
+        break;
+      } else if (_Plast != _Gfirst) {
+        _STD iter_swap(_Plast, _Gfirst);
+        ++_Plast;
+      } else {
+        ++_Plast;
+      }
+    }
+    for (; _First < _Glast; --_Glast) {
+      if (_DEBUG_LT_PRED(_Pred, *(_Glast - 1), *_Pfirst)) {
+      } else if (_Pred(*_Pfirst, *(_Glast - 1))) {
+        break;
+      } else if (--_Pfirst != _Glast - 1) {
+        _STD iter_swap(_Pfirst, _Glast - 1);
+      }
+    }
+    if (_Glast == _First && _Gfirst == _Last) {
+      return (pair<string*, string*>(_Pfirst, _Plast));
+    }
+    if (_Glast == _First) {
+      if (_Plast != _Gfirst) {
+        _STD iter_swap(_Pfirst, _Plast);
+      }
+      ++_Plast;
+      _STD iter_swap(_Pfirst, _Gfirst);
+      ++_Pfirst;
+      ++_Gfirst;
+    } else if (_Gfirst == _Last) {
+      if (--_Glast != --_Pfirst) {
+        _STD iter_swap(_Glast, _Pfirst);
+      }
+      _STD iter_swap(_Pfirst, --_Plast);
+    } else {
+      _STD iter_swap(_Gfirst, --_Glast);
+      ++_Gfirst;
+    }
+  }
+}
+// OFFSET: 0x00452C13
+// FUNCTION: fn_02659
+template <>
+void _Sort_unchecked<string*, DumpFileOrder>(string* _First, string* _Last, _Iter_diff_t<string*> _Ideal, DumpFileOrder _Pred) {
+  _Iter_diff_t<string*> _Count;
+  while (_ISORT_MAX < (_Count = _Last - _First) && 0 < _Ideal) {
+    auto _Mid = _Partition_by_median_guess_unchecked(_First, _Last, _Pred);
+    _Ideal = (_Ideal >> 1) + (_Ideal >> 2);
+    if (_Mid.first - _First < _Last - _Mid.second) {
+      _Sort_unchecked(_First, _Mid.first, _Ideal, _Pred);
+      _First = _Mid.second;
+    } else {
+      _Sort_unchecked(_Mid.second, _Last, _Ideal, _Pred);
+      _Last = _Mid.first;
+    }
+  }
+  if (_ISORT_MAX < _Count) {
+    _Make_heap_unchecked(_First, _Last, _Pred);
+    _Sort_heap_unchecked(_First, _Last, _Pred);
+  } else if (2 <= _Count) {
+    _Insertion_sort_unchecked(_First, _Last, _Pred);
+  }
+}
+// OFFSET: 0x00452DF0
+// FUNCTION: fn_02664
+template <>
+_Uninitialized_backout_al<string*, allocator<string>>::~_Uninitialized_backout_al() {
+  _Destroy_range(_First, _Last, _Al);
+}
+// OFFSET: 0x00452CFA
+// FUNCTION: fn_02661
+template <>
+string* _Uninitialized_move_al_unchecked<string*, string*, allocator<string>>(string* _First, string* const _Last, string* const _Dest, allocator<string>& _Al, _General_ptr_iterator_tag, _Unused_parameter) {
+  _Uninitialized_backout_al<string*, allocator<string>> _Backout{_Dest, _Al};
+  for (; _First != _Last; ++_First) {
+    _Backout._Emplace_back(_STD move(*_First));
+  }
+  return (_Backout._Release());
+}
+// OFFSET: 0x00452CD7
+// FUNCTION: fn_02660
+template <>
+string* _Uninitialized_move<string*, string*, allocator<string>>(string* const _First, string* const _Last, string* _Dest, allocator<string>& _Al) {
+  const auto _UFirst = _Get_unwrapped(_First);
+  const auto _ULast = _Get_unwrapped(_Last);
+  const auto _UDest = _Get_unwrapped_n(_Dest, _Idl_distance<string*>(_UFirst, _ULast));
+  _Seek_wrapped(_Dest, _Uninitialized_move_al_unchecked(_UFirst, _ULast, _UDest, _Al, _Ptr_move_cat(_UFirst, _UDest),
+                                                         _Uses_default_construct_t<allocator<string>, decltype(_Unfancy(_UDest)), decltype(_STD move(*_UFirst))>()));
+  return (_Dest);
+}
+// OFFSET: 0x004521FA
+// FUNCTION: fn_02648
+template <>
+template <>
+string* vector<string>::_Emplace_reallocate<string>(string* const _Whereptr, string&& _Val) {
+  const size_type _Whereoff = static_cast<size_type>(_Whereptr - this->_Myfirst());
+  _Alty& _Al = this->_Getal();
+  const size_type _Oldsize = size();
+  if (_Oldsize == max_size()) {
+    _Xlength();
+  }
+  const size_type _Newsize = _Oldsize + 1;
+  const size_type _Newcapacity = _Calculate_growth(_Newsize);
+  const pointer _Newvec = _Al.allocate(_Newcapacity);
+  const pointer _Constructed_last = _Newvec + _Whereoff + 1;
+  pointer _Constructed_first = _Constructed_last;
+  _TRY_BEGIN
+  _Alty_traits::construct(_Al, _Unfancy(_Newvec + _Whereoff), _STD forward<string>(_Val));
+  _Constructed_first = _Newvec + _Whereoff;
+  if (_Whereptr == this->_Mylast()) {
+    _Umove_if_noexcept(this->_Myfirst(), this->_Mylast(), _Newvec);
+  } else {
+    _Umove(this->_Myfirst(), _Whereptr, _Newvec);
+    _Constructed_first = _Newvec;
+    _Umove(_Whereptr, this->_Mylast(), _Newvec + _Whereoff + 1);
+  }
+  _CATCH_ALL
+  _Destroy(_Constructed_first, _Constructed_last);
+  _Al.deallocate(_Newvec, _Newcapacity);
+  _RERAISE;
+  _CATCH_END
+  _Change_array(_Newvec, _Newsize, _Newcapacity);
+  return (this->_Myfirst() + _Whereoff);
+}
+// OFFSET: 0x00452E38
+// FUNCTION: fn_02665
+template <>
+vector<string>::~vector() noexcept {
+  _Tidy();
+}
+}
+
 // OFFSET: 0x00452D6C
 // FUNCTION: fn_02663
 CMyMiniDumpUnhandledExceptionHandler::CMyMiniDumpUnhandledExceptionHandler(UNHANDLEDEXCEPTION_OUTPUTFUNC in_pOutputFunc) : m_bOK(false) {
@@ -273,3 +541,4 @@ DWORD CMyFile::Write(const char* in_pFmt, ...) {
   WriteFile(m_hFile, buffer, strlen(buffer), &written, NULL);
   return written;
 }
+
