@@ -48,6 +48,15 @@ _Tree_iterator<MDPlayerTreeVal> _Tree<MDPlayerTraits>::_Insert_at(bool _Addleft,
 template <>
 template <>
 _Tree_iterator<MDMapTreeVal> _Tree<MDMapTraits>::_Insert_at(bool _Addleft, MDMapNode* _Wherenode, const MDMapPair& _Val, _Not_a_node_tag _Node);
+template <>
+template <>
+MDTimerNode* _Tree_comp_alloc<MDTimerTraits>::_Buynode(const MDTimerPair& _Val);
+template <>
+template <>
+pair<_Tree_iterator<MDPlayerTreeVal>, bool> _Tree<MDPlayerTraits>::_Insert_nohint(bool _Leftish, const MDPlayerPair& _Val, _Not_a_node_tag _Newnode);
+template <>
+template <>
+pair<_Tree_iterator<MDTimerTreeVal>, bool> _Tree<MDTimerTraits>::_Insert_nohint(bool _Leftish, const MDTimerPair& _Val, _Not_a_node_tag _Newnode);
 
 
 // OFFSET: 0x0042C4B6
@@ -81,6 +90,22 @@ MDPlayerNode* _Tree_comp_alloc<MDPlayerTraits>::_Buynode0() {
 template <>
 void _Tree_comp_alloc<MDPlayerTraits>::_Freenode0(MDPlayerNode* _Pnode) {
   MDPlayerNode::_Freenode0(_Getal(), _Pnode);
+}
+
+// FOLDED: fn_01491
+template <>
+template <>
+MDTimerNode* _Tree_comp_alloc<MDTimerTraits>::_Buynode(const MDTimerPair& _Val) {
+  MDTimerNode* _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), forward<const MDTimerPair&>(_Val));
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return _Pnode;
 }
 
 // OFFSET: 0x0042C724
@@ -317,6 +342,71 @@ _Tree_iterator<MDMapTreeVal> _Tree<MDMapTraits>::_Insert_at(bool _Addleft, MDMap
   _My_data._Root()->_Color = this->_Black;
   return _Tree_iterator<MDMapTreeVal>(_Newnode, addressof(_My_data));
 }
+
+// OFFSET: 0x0042C968
+// FUNCTION: fn_01497
+template <>
+template <>
+pair<_Tree_iterator<MDPlayerTreeVal>, bool> _Tree<MDPlayerTraits>::_Insert_nohint(bool _Leftish, const MDPlayerPair& _Val, _Not_a_node_tag _Newnode) {
+  MDPlayerTreeVal& _My_data = this->_Get_data();
+  _TRY_BEGIN
+  MDPlayerNode* _Wherenode = _My_data._Myhead;
+  MDPlayerNode* _Trynode = _Wherenode->_Parent;
+  bool _Addleft = true;
+  while (!_Trynode->_Isnil) {
+    _Wherenode = _Trynode;
+    if (_Leftish) {
+      _Addleft = !_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Trynode), this->_Kfn(_Val));
+    } else {
+      _Addleft = _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Trynode));
+    }
+    _Trynode = _Addleft ? _Trynode->_Left : _Trynode->_Right;
+  }
+  _Tree_iterator<MDPlayerTreeVal> _Where = _Tree_iterator<MDPlayerTreeVal>(_Wherenode, addressof(_My_data));
+  if (!_Addleft) {
+  } else if (_Where == begin()) {
+    return pair<_Tree_iterator<MDPlayerTreeVal>, bool>(_Insert_at(true, _Wherenode, forward<const MDPlayerPair&>(_Val), _Newnode), true);
+  } else {
+    --_Where;
+  }
+  if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Ptr), this->_Kfn(_Val))) {
+    return pair<_Tree_iterator<MDPlayerTreeVal>, bool>(_Insert_at(_Addleft, _Wherenode, forward<const MDPlayerPair&>(_Val), _Newnode), true);
+  } else {
+    _Destroy_if_node(_Newnode);
+    return pair<_Tree_iterator<MDPlayerTreeVal>, bool>(_Where, false);
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Newnode);
+  _RERAISE;
+  _CATCH_END
+}
+
+// OFFSET: 0x0042CA20
+// FUNCTION: fn_01498
+template <>
+template <>
+pair<_Tree_iterator<MDTimerTreeVal>, bool> _Tree<MDTimerTraits>::_Insert_nohint(bool _Leftish, const MDTimerPair& _Val, _Not_a_node_tag _Newnode) {
+  MDTimerTreeVal& _My_data = this->_Get_data();
+  _TRY_BEGIN
+  MDTimerNode* _Wherenode = _My_data._Myhead;
+  MDTimerNode* _Trynode = _Wherenode->_Parent;
+  bool _Addleft = true;
+  while (!_Trynode->_Isnil) {
+    _Wherenode = _Trynode;
+    if (_Leftish) {
+      _Addleft = !_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Trynode), this->_Kfn(_Val));
+    } else {
+      _Addleft = _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Trynode));
+    }
+    _Trynode = _Addleft ? _Trynode->_Left : _Trynode->_Right;
+  }
+  return pair<_Tree_iterator<MDTimerTreeVal>, bool>(_Insert_at(_Addleft, _Wherenode, forward<const MDTimerPair&>(_Val), _Newnode), true);
+  _CATCH_ALL
+  _Destroy_if_node(_Newnode);
+  _RERAISE;
+  _CATCH_END
+}
+
 
 // OFFSET: 0x0042CB99
 // FUNCTION: fn_01501
@@ -579,5 +669,21 @@ void CMemorialDungeon::ProcessTimer() {
         break;
     }
     itor = m_Timers.erase(itor);
+  }
+}
+
+// OFFSET: 0x0042D2FB
+// FUNCTION: fn_01516
+void CMemorialDungeon::fn_01516(const unsigned long in_AID, const unsigned long in_GID) {
+  m_Players.insert(PLAYERCONTAINER::value_type(in_AID, CPlayer(in_AID, in_GID)));
+
+  TIMERCONTAINERITOR itor = m_Timers.begin();
+  while (itor != m_Timers.end()) {
+    if (itor->second == TIMER_NO_PLAYER) {
+      itor = m_Timers.erase(itor);
+      SendMemorialDungeonChange(m_RequestZSID, m_hPartyID, 0, 0);
+    } else {
+      ++itor;
+    }
   }
 }
