@@ -13,11 +13,89 @@ typedef _Tree_node<SchedTaskPtr, void*> SchedNode;
 typedef _Tset_traits<SchedTaskPtr, N3Scheduler<CCharacterDBManager>::TaskPriority, allocator<SchedTaskPtr>, true> SchedTraits;
 typedef _Tree_val<_Tree_simple_types<SchedTaskPtr> > SchedTreeVal;
 
+// OFFSET: 0x00401ACD
+// FUNCTION: fn_00056
+template <>
+inline int _Traits_compare<char_traits<char> >(const char* const _Left, const size_t _Left_size, const char* const _Right,
+                                               const size_t _Right_size) noexcept {
+  const int _Ans = char_traits<char>::compare(_Left, _Right, _Min_value(_Left_size, _Right_size));
+  if (_Ans != 0) {
+    return (_Ans);
+  }
+  if (_Left_size < _Right_size) {
+    return (-1);
+  }
+  if (_Left_size > _Right_size) {
+    return (1);
+  }
+  return (0);
+}
+
+// OFFSET: 0x00402057
+// FUNCTION: fn_00075
+template <>
+_Tree_unchecked_const_iterator<SchedTreeVal>& _Tree_unchecked_const_iterator<SchedTreeVal>::operator++() {
+  if (_Ptr->_Right->_Isnil) {
+    SchedNode* _Pnode;
+    while (!(_Pnode = _Ptr->_Parent)->_Isnil && _Ptr == _Pnode->_Right) {
+      _Ptr = _Pnode;
+    }
+    _Ptr = _Pnode;
+  } else {
+    _Ptr = SchedTreeVal::_Min(_Ptr->_Right);
+  }
+  return (*this);
+}
+
 // OFFSET: 0x00402E08
 // FUNCTION: fn_00126
 template <>
 void allocator<SchedNode>::deallocate(SchedNode* _Ptr, size_t _Count) {
   _Deallocate<8, 0>(_Ptr, _Count * sizeof(SchedNode));
+}
+
+// OFFSET: 0x00402791
+// FUNCTION: fn_00104
+template <>
+SchedNode* _Tree_comp_alloc<SchedTraits>::_Buyheadnode() {
+  _Alnode& _Al = _Getal();
+  SchedNode* _Pnode = _Al.allocate(1);
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _Pnode);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _Pnode);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _Pnode);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  _Pnode->_Color = _Black;
+  _Pnode->_Isnil = true;
+  return _Pnode;
+}
+
+// OFFSET: 0x004027DE
+// FUNCTION: fn_00105
+template <>
+SchedNode* _Tree_comp_alloc<SchedTraits>::_Buynode0() {
+  _Alnode& _Al = _Getal();
+  SchedNode* _Pnode = _Al.allocate(1);
+  SchedTreeVal& _My_data = _Get_data();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _My_data._Myhead);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return _Pnode;
+}
+
+// OFFSET: 0x00401E3C
+// FUNCTION: fn_00068
+template <>
+_Tree_comp_alloc<SchedTraits>::~_Tree_comp_alloc() noexcept {
+  _Freeheadnode(_Get_data()._Myhead);
 }
 
 // OFFSET: 0x00402C0C
@@ -295,6 +373,19 @@ _Tree<SchedTraits>::iterator _Tree<SchedTraits>::erase(const_iterator _First, co
   return iterator(_First._Ptr, addressof(this->_Get_data()));
 }
 
+// OFFSET: 0x00401DE3
+// FUNCTION: fn_00067
+template <>
+_Tree<SchedTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x00401BEE
+// FUNCTION: fn_00061
+template <>
+multiset<SchedTaskPtr, N3Scheduler<CCharacterDBManager>::TaskPriority>::multiset() : _Mybase(key_compare()) {
+}
+
 // OFFSET: 0x00402D4E
 // FUNCTION: fn_00122
 template <>
@@ -323,6 +414,50 @@ void vector<CCharacterDBThread*>::_Tidy() {
   }
 }
 
+// OFFSET: 0x00401EFD
+// FUNCTION: fn_00071
+template <>
+vector<CCharacterDBThread*>::~vector() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x00402831
+// FUNCTION: fn_00106
+template <>
+vector<CCharacterDBThread*>::size_type vector<CCharacterDBThread*>::_Calculate_growth(const size_type _Newsize) const {
+  const size_type _Oldcapacity = capacity();
+  if (_Oldcapacity > max_size() - _Oldcapacity / 2) {
+    return (_Newsize);
+  }
+  const size_type _Geometric = _Oldcapacity + _Oldcapacity / 2;
+  if (_Geometric < _Newsize) {
+    return (_Newsize);
+  }
+  return (_Geometric);
+}
+
+// OFFSET: 0x0040285A
+// FUNCTION: fn_00107
+template <>
+void vector<CCharacterDBThread*>::_Change_array(const pointer _Newvec, const size_type _Newsize, const size_type _Newcapacity) {
+  this->_Orphan_all();
+  if (this->_Myfirst() != pointer()) {
+    _Destroy(this->_Myfirst(), this->_Mylast());
+    this->_Getal().deallocate(this->_Myfirst(), capacity());
+  }
+  this->_Myfirst() = _Newvec;
+  this->_Mylast() = _Newvec + _Newsize;
+  this->_Myend() = _Newvec + _Newcapacity;
+}
+}
+
+namespace stdext {
+// OFFSET: 0x00401B4F
+// FUNCTION: fn_00058
+template <>
+inline size_t hash_value(const std::string& _Str) {
+  return (std::_Hash_array_representation(_Str.c_str(), _Str.size()));
+}
 }
 
 // GLOBAL: gl_00229
@@ -348,6 +483,22 @@ public:
 };
 
 static_assert(sizeof(lcCharacterinfoDBConnect) == 0x10, "");
+}
+
+namespace std {
+// OFFSET: 0x00402939
+// FUNCTION: fn_00111
+template <>
+void _Ref_count<lcCharacterinfoDBConnect>::_Destroy() noexcept {
+  delete _Ptr;
+}
+
+// OFFSET: 0x0040292D
+// FUNCTION: fn_00110
+template <>
+void _Ref_count<lcCharacterinfoDBConnect>::_Delete_this() noexcept {
+  delete this;
+}
 }
 
 // OFFSET: 0x00401C19
