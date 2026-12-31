@@ -50,8 +50,7 @@ _Buf<char>::~_Buf() noexcept {
 // OFFSET: 0x00441A9A
 // FUNCTION: fn_02376
 template <>
-_Vb_val<allocator<bool> >::~_Vb_val() noexcept {
-  _Free_proxy();
+inline vector<bool>::~vector() noexcept {
 }
 
 // OFFSET: 0x004415A0
@@ -689,8 +688,12 @@ sub_match<const char*>* _Uninitialized_move_unchecked<sub_match<const char*>*, s
 // FUNCTION: fn_02305
 template <>
 RxGrp* _Uninitialized_value_construct_n1<RxGrp*, size_t, allocator<RxGrp> >(RxGrp* _First, size_t _Count,
-                                                                            allocator<RxGrp>&, true_type) {
-  return (_Zero_range(_First, _First + _Count));
+                                                                            allocator<RxGrp>& _Al, false_type) {
+  _Uninitialized_backout_al<RxGrp*, allocator<RxGrp> > _Backout{_First, _Al};
+  for (; 0 < _Count; --_Count) {
+    _Backout._Emplace_back();
+  }
+  return (_Backout._Release());
 }
 
 // OFFSET: 0x004404EE
@@ -867,8 +870,13 @@ void RxSubVec::resize(size_type _Newsize) {
 }
 
 struct RxUintFill {
-  RxUintVec* _Vec;
-  const unsigned int* _Val;
+  /* 0000 */ RxUintVec* _Vec;
+  /* 0004 */ const unsigned int* _Val;
+
+  // INLINED
+  unsigned int* operator()(unsigned int* _Dest, const size_t _Count) const {
+    return (_Uninitialized_fill_n(_Dest, _Count, *_Val, _Vec->_Getal()));
+  }
 };
 
 // OFFSET: 0x004402B7
@@ -887,7 +895,7 @@ void RxUintVec::_Resize<RxUintFill>(const size_type _Newsize, RxUintFill _Udefau
     const pointer _Appended_first = _Newvec + _Oldsize;
     pointer _Appended_last = _Appended_first;
     _TRY_BEGIN
-    _Appended_last = _Ufill(_Appended_first, _Newsize - _Oldsize, *_Udefault_or_fill._Val);
+    _Appended_last = _Udefault_or_fill(_Appended_first, _Newsize - _Oldsize);
     _Umove_if_noexcept(this->_Myfirst(), this->_Mylast(), _Newvec);
     _CATCH_ALL
     _Destroy(_Appended_first, _Appended_last);
@@ -897,7 +905,7 @@ void RxUintVec::_Resize<RxUintFill>(const size_type _Newsize, RxUintFill _Udefau
     _Change_array(_Newvec, _Newsize, _Newcapacity);
   } else if (_Newsize > _Oldsize) {
     const pointer _Oldlast = this->_Mylast();
-    this->_Mylast() = _Ufill(_Oldlast, _Newsize - _Oldsize, *_Udefault_or_fill._Val);
+    this->_Mylast() = _Udefault_or_fill(_Oldlast, _Newsize - _Oldsize);
     _Orphan_range(_Oldlast, _Oldlast);
   } else if (_Newsize == _Oldsize) {
   } else {
