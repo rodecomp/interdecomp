@@ -8,6 +8,15 @@
 #include "RagnarokServer/InterServer/Instant_Map/InstantMapPacket.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 
+namespace std {
+// OFFSET: 0x00403317
+// FUNCTION: fn_00142
+template <>
+template <>
+pair<string, unsigned int>::pair(string&& _Val1, unsigned int&& _Val2) : first(_Val1), second(_Val2) {
+}
+}
+
 // GLOBAL: gl_00062
 CInstantMapMgr* CInstantMapMgr::m_cpSelf = NULL;
 
