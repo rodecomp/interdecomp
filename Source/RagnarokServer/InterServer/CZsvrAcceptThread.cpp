@@ -42,7 +42,10 @@ public:
 
     lCSession(const SOCKET in_Socket, const unsigned long in_IPAddr);
     lCSession(const lCSession& in_Session);
-    virtual ~lCSession();
+    // OFFSET: 0x0040C223
+    // FUNCTION: fn_00533
+    virtual ~lCSession() {
+    }
   };
 
   static CZsvrAcceptThread* m_cpSelf;
@@ -141,11 +144,6 @@ CZsvrAcceptThread::lCSession::lCSession(const lCSession& in_Session)
       m_ZSID(in_Session.m_ZSID),
       m_ErrorCnt(in_Session.m_ErrorCnt),
       m_RecvBuffer(in_Session.m_RecvBuffer) {
-}
-
-// OFFSET: 0x0040C223
-// FUNCTION: fn_00533
-CZsvrAcceptThread::lCSession::~lCSession() {
 }
 
 // OFFSET: 0x0040C2F7
@@ -510,15 +508,16 @@ unsigned int CZsvrAcceptThread::ThreadFunction() {
       }
 
       for (std::map<SOCKET, lCSession>::iterator it = m_Sessions.begin(); it != m_Sessions.end(); ++it) {
-        if (FD_ISSET(it->second.m_Socket, &readSet)) {
+        lCSession& session = it->second;
+        if (FD_ISSET(session.m_Socket, &readSet)) {
           char buffer[sizeof(ZsvrAuthPacket)] = {0};
-          int length = recv(it->second.m_Socket, buffer, sizeof(buffer), 0);
+          int length = recv(session.m_Socket, buffer, sizeof(buffer), 0);
           if (length <= 0) {
-            ++it->second.m_ErrorCnt;
-            NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) auth fail : disconnect", fn_02420(NIPAddr(it->second.m_IPAddr)));
-            NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\czsvracceptthread.cpp", 206, "ZSVR(%s) auth fail : disconnect", fn_02420(NIPAddr(it->second.m_IPAddr)));
+            ++session.m_ErrorCnt;
+            NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) auth fail : disconnect", fn_02420(NIPAddr(session.m_IPAddr)));
+            NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\czsvracceptthread.cpp", 206, "ZSVR(%s) auth fail : disconnect", fn_02420(NIPAddr(session.m_IPAddr)));
           } else {
-            it->second.m_RecvBuffer.insert(it->second.m_RecvBuffer.end(), buffer, buffer + length);
+            session.m_RecvBuffer.insert(session.m_RecvBuffer.end(), buffer, buffer + length);
           }
         }
       }
@@ -526,53 +525,55 @@ unsigned int CZsvrAcceptThread::ThreadFunction() {
 
     unsigned long now = timeGetTime();
     for (std::map<SOCKET, lCSession>::iterator it = m_Sessions.begin(); it != m_Sessions.end(); ++it) {
-      if (it->second.m_RecvBuffer.size() > sizeof(ZsvrAuthPacket)) {
-        NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) auth fail : auth packet size error", fn_02420(NIPAddr(it->second.m_IPAddr)));
-        NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\czsvracceptthread.cpp", 226, "ZSVR(%s) auth fail : auth packet size error", fn_02420(NIPAddr(it->second.m_IPAddr)));
-        ++it->second.m_ErrorCnt;
-      } else if (it->second.m_RecvBuffer.size() == sizeof(ZsvrAuthPacket)) {
-        const ZsvrAuthPacket* packet = (const ZsvrAuthPacket*)it->second.m_RecvBuffer.data();
-        if (packet->m_PacketType == 0x2A3B) {
+      lCSession& session = it->second;
+      if (session.m_RecvBuffer.size() > sizeof(ZsvrAuthPacket)) {
+        NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) auth fail : auth packet size error", fn_02420(NIPAddr(session.m_IPAddr)));
+        NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\czsvracceptthread.cpp", 226, "ZSVR(%s) auth fail : auth packet size error", fn_02420(NIPAddr(session.m_IPAddr)));
+        ++session.m_ErrorCnt;
+      } else if (session.m_RecvBuffer.size() == sizeof(ZsvrAuthPacket)) {
+        const ZsvrAuthPacket* packet = (const ZsvrAuthPacket*)session.m_RecvBuffer.data();
+        if (0x2A3B == packet->m_PacketType) {
           unsigned long publicIP = CServerInfoMgr::GetObj()->GetServerIPAddr(packet->m_ZSID);
           unsigned long privateIP = CServerInfoMgr::GetObj()->GetServerPrivateIPAddr(packet->m_ZSID);
-          if (it->second.m_IPAddr == publicIP || it->second.m_IPAddr == privateIP) {
-            it->second.m_bAuth = true;
-            it->second.m_ZSID = packet->m_ZSID;
-            NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) auth success", fn_02420(NIPAddr(it->second.m_IPAddr)));
-            NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\czsvracceptthread.cpp", 251, "ZSVR(%s) auth success", fn_02420(NIPAddr(it->second.m_IPAddr)));
+          if (session.m_IPAddr == publicIP || session.m_IPAddr == privateIP) {
+            session.m_bAuth = true;
+            session.m_ZSID = packet->m_ZSID;
+            NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) auth success", fn_02420(NIPAddr(session.m_IPAddr)));
+            NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\czsvracceptthread.cpp", 251, "ZSVR(%s) auth success", fn_02420(NIPAddr(session.m_IPAddr)));
           } else {
-            NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) auth fail : not registered ip addr", fn_02420(NIPAddr(it->second.m_IPAddr)));
-            NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\czsvracceptthread.cpp", 256, "ZSVR(%s) auth fail : not registered ip addr", fn_02420(NIPAddr(it->second.m_IPAddr)));
-            ++it->second.m_ErrorCnt;
+            NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) auth fail : not registered ip addr", fn_02420(NIPAddr(session.m_IPAddr)));
+            NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\czsvracceptthread.cpp", 256, "ZSVR(%s) auth fail : not registered ip addr", fn_02420(NIPAddr(session.m_IPAddr)));
+            ++session.m_ErrorCnt;
           }
         } else {
-          NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) auth fail : unknown auth packet", fn_02420(NIPAddr(it->second.m_IPAddr)));
-          NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\czsvracceptthread.cpp", 263, "ZSVR(%s) auth fail : unknown auth packet", fn_02420(NIPAddr(it->second.m_IPAddr)));
-          ++it->second.m_ErrorCnt;
+          NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) auth fail : unknown auth packet", fn_02420(NIPAddr(session.m_IPAddr)));
+          NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\czsvracceptthread.cpp", 263, "ZSVR(%s) auth fail : unknown auth packet", fn_02420(NIPAddr(session.m_IPAddr)));
+          ++session.m_ErrorCnt;
         }
-      } else if (it->second.m_AcceptTime + 10000 < now) {
-        NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) auth timeout", fn_02420(NIPAddr(it->second.m_IPAddr)));
-        NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\czsvracceptthread.cpp", 270, "ZSVR(%s) auth timeout", fn_02420(NIPAddr(it->second.m_IPAddr)));
-        ++it->second.m_ErrorCnt;
+      } else if (session.m_AcceptTime + 10000 < now) {
+        NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) auth timeout", fn_02420(NIPAddr(session.m_IPAddr)));
+        NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\czsvracceptthread.cpp", 270, "ZSVR(%s) auth timeout", fn_02420(NIPAddr(session.m_IPAddr)));
+        ++session.m_ErrorCnt;
       }
     }
 
     for (std::map<SOCKET, lCSession>::iterator it = m_Sessions.begin(); it != m_Sessions.end();) {
-      if (it->second.m_ErrorCnt <= 0 && it->second.m_bAuth != true) {
+      lCSession& session = it->second;
+      if (session.m_ErrorCnt <= 0 && session.m_bAuth != true) {
         ++it;
         continue;
       }
 
-      if (it->second.m_bAuth == true) {
+      if (session.m_bAuth == true) {
         std::vector<unsigned char> data;
-        data.insert(data.end(), (unsigned char*)&it->second.m_IPAddr, (unsigned char*)&it->second.m_IPAddr + sizeof(it->second.m_IPAddr));
-        data.insert(data.end(), (unsigned char*)&it->second.m_ZSID, (unsigned char*)&it->second.m_ZSID + sizeof(it->second.m_ZSID));
-        N3MessageMgr::GetObj()->Post(CZsvrMgr::GetObj()->GetMyID(), N3MSGID(N3Object::CZsvrMgr, 0), it->second.m_Socket,
+        data.insert(data.end(), (unsigned char*)&session.m_IPAddr, (unsigned char*)&session.m_IPAddr + sizeof(session.m_IPAddr));
+        data.insert(data.end(), (unsigned char*)&session.m_ZSID, (unsigned char*)&session.m_ZSID + sizeof(session.m_ZSID));
+        N3MessageMgr::GetObj()->Post(CZsvrMgr::GetObj()->GetMyID(), N3MSGID(N3Object::CZsvrMgr, 0), session.m_Socket,
                                      N3DataTransferMgr::GetObj()->Put(data));
       } else {
-        closesocket(it->second.m_Socket);
+        closesocket(session.m_Socket);
       }
-      FD_CLR(it->second.m_Socket, &m_ReadSet);
+      FD_CLR(session.m_Socket, &m_ReadSet);
       it = m_Sessions.erase(it);
     }
   }
