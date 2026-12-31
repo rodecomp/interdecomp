@@ -3,6 +3,18 @@
 #include "RagnarokServer/shared/N3SyncObject.h"
 
 namespace std {
+template <>
+list<CCharacterDBWorkPtr>::iterator list<CCharacterDBWorkPtr>::erase(const_iterator _Where);
+
+// OFFSET: 0x00405A66
+// FUNCTION: fn_00273
+template <>
+list<CCharacterDBWorkPtr>::iterator list<CCharacterDBWorkPtr>::erase(const_iterator _Where) {
+  _Nodeptr _Pnode = this->_Unlinknode(_Where++);
+  this->_Freenode(_Pnode);
+  return (this->_Make_iter(_Where));
+}
+
 // OFFSET: 0x0040545A
 // FUNCTION: fn_00255
 template <>
