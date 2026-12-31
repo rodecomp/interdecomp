@@ -1036,6 +1036,13 @@ struct PACKET_ZS_SEND_00785 {
   /* 000E */ int dropRate;
 };
 
+struct PACKET_ZS_01227 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long unknown_0002;
+  /* 0006 */ unsigned long unknown_0006;
+  /* 000A */ unsigned long unknown_000A;
+};
+
 struct PACKET_ZS_GUILD {
   /* 0000 */ short header;
   /* 0002 */ unsigned long GDID;
@@ -1516,6 +1523,12 @@ public:
   void fn_00736(const PACKET_ZS_00736* packet);
   void fn_00737(const PACKET_ZS_00737* packet);
   void fn_00747(const PACKET_ZS_00747* packet);
+  void fn_00760(const PACKET_ZS_00760* packet);
+  void fn_00765(const PACKET_ZS_00765* packet);
+  void fn_00768(const PACKET_ZS_00768* packet);
+  void fn_00771(const PACKET_ZS_00771* packet);
+  void fn_00774(const PACKET_ZS_00771* packet);
+  void fn_00782(const PACKET_ZS_00782* packet);
   void fn_00682(int length);
   void fn_00696(int length);
   void fn_00697();
@@ -1573,12 +1586,6 @@ public:
   void fn_00752(const PACKET_ZS_00752* packet);
   void fn_00753(const PACKET_ZS_00753* packet);
   void fn_00758(int length);
-  void fn_00760(const PACKET_ZS_00760* packet);
-  void fn_00765(const PACKET_ZS_00765* packet);
-  void fn_00768(const PACKET_ZS_00768* packet);
-  void fn_00771(const PACKET_ZS_00771* packet);
-  void fn_00774(const PACKET_ZS_00771* packet);
-  void fn_00782(const PACKET_ZS_00782* packet);
   void fn_00787(CZClient* client);
 };
 
@@ -2818,6 +2825,641 @@ void CZPacketHandler::fn_00769(const PACKET_ZS_00769* packet) {
     }
   } break;
   }
+}
+
+// OFFSET: 0x0040F6F7
+// FUNCTION: fn_00680
+int CZPacketHandler::fn_00680(short header, int length) {
+  switch (header) {
+  case 0x2A16: {
+    std::vector<char> packet(length, 0);
+    m_recvQueue->GetData(length, packet.data());
+    fn_00732(packet);
+    break;
+  }
+  case 0x29DC: {
+    PACKET_ZS_00757 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00757(&packet);
+    break;
+  }
+  case 0x29D7: {
+    PACKET_ZS_00760 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00760(&packet);
+    break;
+  }
+  case 0x29D5: {
+    PACKET_ZS_00756 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00756(&packet);
+    break;
+  }
+  case 0x29CF: {
+    PACKET_ZS_00764 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00764(&packet);
+    break;
+  }
+  case 0x29CC: {
+    PACKET_ZS_00763 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00763(&packet);
+    break;
+  }
+  case 0x29C8: {
+    PACKET_ZS_HEADER packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00727(reinterpret_cast<int>(&packet));
+    break;
+  }
+  case 0x29C9: {
+    PACKET_ZS_HEADER packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00728(reinterpret_cast<int>(&packet));
+    break;
+  }
+  case 0x29C7: {
+    PACKET_ZS_00747 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00747(&packet);
+    break;
+  }
+  case 0x29C6: {
+    PACKET_ZS_00765 packet;
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00765(&packet);
+    break;
+  }
+  case 0x29C4: {
+    PACKET_ZS_00749 packet;
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00749(&packet);
+    break;
+  }
+  case 0x29BF: {
+    PACKET_ZS_00748 packet;
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00748(&packet);
+    break;
+  }
+  case 0x29BC: {
+    PACKET_ZS_00759 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00759(&packet);
+    break;
+  }
+  case 0x2992:
+    fn_00725(length);
+    break;
+  case 0x2975:
+    fn_00702(length);
+    break;
+  case 0x2904:
+    fn_00716(length);
+    break;
+  case 0x291C:
+    fn_00713(length);
+    break;
+  case 0x291E: {
+    PACKET_ZS_00731* packet = static_cast<PACKET_ZS_00731*>(_malloca(length));
+    if (packet != NULL) {
+      m_recvQueue->GetData(length, reinterpret_cast<char*>(packet));
+      fn_00731(packet);
+      _freea(packet);
+    }
+    break;
+  }
+  case 0x2916:
+    fn_00703(length);
+    break;
+  case 0x2917:
+    fn_00698(length);
+    break;
+  case 0x298E:
+    fn_00704(length);
+    break;
+  case 0x2923:
+    fn_00711(length);
+    break;
+  case 0x2931:
+    fn_00688(length);
+    break;
+  case 0x2993:
+    fn_00687(length);
+    break;
+  case 0x2926:
+    fn_00701(length);
+    break;
+  case 0x2927: {
+    PACKET_ZS_00773 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00773(&packet);
+    break;
+  }
+  case 0x2928:
+    fn_00699(length);
+    break;
+  case 0x292B:
+    fn_00706(length);
+    break;
+  case 0x292D: {
+    PACKET_ZS_00734* packet = static_cast<PACKET_ZS_00734*>(_malloca(length));
+    if (packet != NULL) {
+      m_recvQueue->GetData(length, reinterpret_cast<char*>(packet));
+      fn_00734(packet);
+      _freea(packet);
+    }
+    break;
+  }
+  case 0x2930:
+    fn_00695(length);
+    break;
+  case 0x2935:
+    fn_00718(length);
+    break;
+  case 0x29C1:
+    fn_00720(length);
+    break;
+  case 0x2A19:
+    fn_00719(length);
+    break;
+  case 0x2988:
+    fn_00722(length);
+    break;
+  case 0x2990:
+    fn_00721(length);
+    break;
+  case 0x2997:
+    fn_00696(length);
+    break;
+  case 0x2951:
+    fn_00712(length);
+    break;
+  case 0x2961:
+    fn_00685(length);
+    break;
+  case 0x2964:
+    fn_00710(length);
+    break;
+  case 0x296A:
+    fn_00684(length);
+    break;
+  case 0x297B:
+    fn_00690(length);
+    break;
+  case 0x2968:
+    fn_00694(length);
+    break;
+  case 0x294A:
+    fn_00709(length);
+    break;
+  case 0x297A: {
+    char buffer[0x2800] = {};
+    PACKET_ZS_GUILD2 guildPacket;
+    m_recvQueue->PeekData(sizeof(guildPacket), reinterpret_cast<char*>(&guildPacket));
+    m_recvQueue->GetData(length, buffer);
+    break;
+  }
+  case 0x293E:
+  case 0x2942:
+  case 0x294C:
+  case 0x296B:
+  case 0x2985: {
+    char buffer[0x2800] = {};
+    PACKET_ZS_GUILD2 guildPacket;
+    m_recvQueue->PeekData(sizeof(guildPacket), reinterpret_cast<char*>(&guildPacket));
+    m_recvQueue->GetData(length, buffer);
+    CIGuildMgr::GetObj()->DispatchPacket(m_client->m_zsid, guildPacket.header, guildPacket.GDID, length, buffer);
+    break;
+  }
+  case 0x299D:
+    fn_00693(length);
+    break;
+  case 0x299B:
+    fn_00683(length);
+    break;
+  case 0x299F:
+    fn_00717(length);
+    break;
+  case 0x29A2:
+    fn_00724(length);
+    break;
+  case 0x29B0:
+    fn_00682(length);
+    break;
+  case 0x29E8:
+    fn_00700(length);
+    break;
+  case 0x29EA:
+    fn_00689(length);
+    break;
+  case 0x29EE:
+    fn_00714(length);
+    break;
+  case 0x29F0:
+    fn_00715(length);
+    break;
+  case 0x2A1A:
+    fn_00686(0x2A1B, 0x36);
+    break;
+  case 0x2A1C:
+    fn_00686(0x2A1D, 6);
+    break;
+  case 0x2A1E:
+    fn_00686(0x2A1F, 0x12);
+    break;
+  case 0x2A42: {
+    PACKET_ZS_00746* packet = static_cast<PACKET_ZS_00746*>(_malloca(length));
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(packet));
+    fn_00746(packet);
+    _freea(packet);
+    break;
+  }
+  case 0x2A44: {
+    PACKET_ZS_00769 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00769(&packet);
+    break;
+  }
+  case 0x2A46: {
+    PACKET_ZS_00776 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00778(&packet);
+    break;
+  }
+  case 0x2A4A: {
+    PACKET_ZS_00770 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00770(&packet);
+    break;
+  }
+  case 0x2A4C: {
+    PACKET_ZS_00776 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00779(&packet);
+    break;
+  }
+  case 0x2A4E: {
+    PACKET_ZS_00740 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00740(&packet);
+    break;
+  }
+  case 0x2A50: {
+    PACKET_ZS_00741 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00741(&packet);
+    break;
+  }
+  case 0x2A52: {
+    PACKET_ZS_00776 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00776(&packet);
+    break;
+  }
+  case 0x2A54: {
+    PACKET_ZS_00742 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00742(&packet);
+    break;
+  }
+  case 0x2A56: {
+    PACKET_ZS_00776 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00777(&packet);
+    break;
+  }
+  case 0x2A58: {
+    PACKET_ZS_00751 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00751(&packet);
+    break;
+  }
+  case 0x2A88: {
+    PACKET_ZS_00754 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00754(&packet);
+    break;
+  }
+  case 0x2A5A: {
+    PACKET_ZS_00752 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00752(&packet);
+    break;
+  }
+  case 0x2A5C: {
+    PACKET_ZS_00780 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00780(&packet);
+    break;
+  }
+  case 0x2A5E: {
+    PACKET_ZS_00753 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00753(&packet);
+    break;
+  }
+  case 0x2A60: {
+    PACKET_ZS_00780 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00781(&packet);
+    break;
+  }
+  case 0x2A63: {
+    PACKET_ZS_00743 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00743(&packet);
+    break;
+  }
+  case 0x2A65: {
+    PACKET_ZS_00755 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00755(&packet);
+    break;
+  }
+  case 0x2A67: {
+    PACKET_ZS_00744* packet = static_cast<PACKET_ZS_00744*>(_malloca(length));
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(packet));
+    fn_00744(packet);
+    _freea(packet);
+    break;
+  }
+  case 0x2A78: {
+    PACKET_ZS_00767 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    CEntryQueueMgr::GetObj()->RemoveUser(packet.unknown_0002);
+    break;
+  }
+  case 0x2A80: {
+    PACKET_ZS_00745 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00745(&packet);
+    break;
+  }
+  case 0x2A86: {
+    PACKET_ZS_00750 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00750(&packet);
+    break;
+  }
+  case 0x2A82: {
+    PACKET_ZS_00761 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00761(&packet);
+    break;
+  }
+  case 0x2A30:
+  case 0x2A8E: {
+    short packet;
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    break;
+  }
+  case 0x2A90: {
+    PACKET_ZS_00765 packet;
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00765(&packet);
+    break;
+  }
+  case 0x2A79:
+    fn_00758(length);
+    break;
+  case 0x2A8A: {
+    PACKET_ZS_00772 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    fn_00772(&packet);
+    break;
+  }
+  case 0x2A2A:
+    fn_00723(length);
+    break;
+  case 0x2A94: {
+    PACKET_ZS_00707 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    fn_00707(&packet);
+    break;
+  }
+  case 0x2AA2: {
+    PACKET_ZS_01227 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    g_zsMgr2ecc->fn_01227(packet.unknown_0002, packet.unknown_0006, packet.unknown_000A);
+    break;
+  }
+  case 0x2AA3: {
+    PACKET_ZS_01227 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    g_zsMgr2ecc->fn_01228(packet.unknown_0002, packet.unknown_0006, packet.unknown_000A);
+    break;
+  }
+  case 0x2AA6:
+    fn_00738(length);
+    break;
+  case 0x2AAA: {
+    PACKET_ZS_00767 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    g_zsMgr2ecc->fn_01229(m_client->fn_00583(), packet.unknown_0002);
+    break;
+  }
+  case 0x2AAC: {
+    PACKET_ZS_00762 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    fn_00762(&packet);
+    break;
+  }
+  case 0x2AAD: {
+    char packet[6] = {};
+    m_recvQueue->GetData(sizeof(packet), packet);
+    break;
+  }
+  case 0x2ABD: {
+    PACKET_ZS_00767 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    fn_00767(&packet);
+    break;
+  }
+  case 0x2ABE: {
+    PACKET_ZS_00767 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    fn_00775(&packet);
+    break;
+  }
+  case 0x2AC0: {
+    PACKET_ZS_00733 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    fn_00733(packet);
+    break;
+  }
+  case 0x2AC6: {
+    PACKET_ZS_00771 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    fn_00774(&packet);
+    break;
+  }
+  case 0x2AC8: {
+    PACKET_ZS_00768 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    fn_00768(&packet);
+    break;
+  }
+  case 0x2AE6: {
+    PACKET_ZS_00736 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00736(&packet);
+    break;
+  }
+  case 0x2EE5: {
+    PACKET_ZS_00783* packet = static_cast<PACKET_ZS_00783*>(_malloca(length));
+    if (packet != NULL) {
+      m_recvQueue->GetData(length, reinterpret_cast<char*>(packet));
+      fn_00783(packet);
+      _freea(packet);
+    }
+    break;
+  }
+  case 0x2EE7: {
+    PACKET_ZS_00729 packet;
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00729(&packet);
+    break;
+  }
+  case 0x2EEB: {
+    PACKET_ZS_00771 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    fn_00771(&packet);
+    break;
+  }
+  case 0x2EEF: {
+    char packet[7] = {};
+    m_recvQueue->GetData(sizeof(packet), packet);
+    break;
+  }
+  case 0x2F3B: {
+    char packet[7] = {};
+    m_recvQueue->GetData(sizeof(packet), packet);
+    break;
+  }
+  case 0x2EF4: {
+    PACKET_ZS_00782 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    fn_00782(&packet);
+    break;
+  }
+  case 0x2937:
+  case 0x2A20:
+  case 0x2EF6:
+    fn_00705(length);
+    break;
+  case 0x2EFC: {
+    PACKET_ZS_00730 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    fn_00730(&packet);
+    break;
+  }
+  case 0x2EFA: {
+    PACKET_ZS_00739 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    fn_00739(&packet);
+    break;
+  }
+  case 0x2946:
+  case 0x2948:
+  case 0x2953:
+  case 0x295F:
+  case 0x296D:
+  case 0x2976:
+  case 0x298A:
+  case 0x2A21:
+  case 0x2A23:
+  case 0x2A8C:
+  case 0x2EF9: {
+    char buffer[0x2800] = {};
+    PACKET_ZS_GUILD guildPacket;
+    m_recvQueue->PeekData(sizeof(guildPacket), reinterpret_cast<char*>(&guildPacket));
+    m_recvQueue->GetData(length, buffer);
+    CIGuildMgr::GetObj()->DispatchPacket(m_client->m_zsid, guildPacket.header, guildPacket.GDID, length, buffer);
+    break;
+  }
+  case 0x2F01: {
+    char packet[7] = {};
+    m_recvQueue->GetData(length, packet);
+    break;
+  }
+  case 0x2F2B: {
+    char packet[11] = {};
+    m_recvQueue->GetData(sizeof(packet), packet);
+    break;
+  }
+  case 0x2F17: {
+    PACKET_ZS_00735 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00735(&packet);
+    break;
+  }
+  case 0x2F19: {
+    PACKET_ZS_00737 packet = {};
+    m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+    fn_00737(&packet);
+    break;
+  }
+  case 0x2F31:
+    fn_00697();
+    break;
+  case 0x2F09: {
+    char packet[32] = {};
+    m_recvQueue->GetData(length, packet);
+    fn_00726(packet);
+    break;
+  }
+  case 0x2F0D:
+  case 0x2F1B: {
+    char packet[14] = {};
+    m_recvQueue->GetData(length, packet);
+    break;
+  }
+  case 0x2F0F: {
+    PACKET_ZS_00766 packet = {};
+    m_recvQueue->GetData(length, reinterpret_cast<char*>(&packet));
+    fn_00766(&packet);
+    break;
+  }
+  case 0x2F1D: {
+    char* packet = static_cast<char*>(_malloca(length));
+    if (packet != NULL) {
+      m_recvQueue->GetData(length, packet);
+      _freea(packet);
+    }
+    break;
+  }
+  case 0x2F29: {
+    char packet[18] = {};
+    m_recvQueue->GetData(length, packet);
+    break;
+  }
+  case 0x2F2D:
+  case 0x2F2F: {
+    char packet[26] = {};
+    m_recvQueue->GetData(length, packet);
+    break;
+  }
+  case 0x2F37: {
+    char packet[33] = {};
+    m_recvQueue->GetData(length, packet);
+    break;
+  }
+  case 0x2F15:
+  case 0x2F33:
+    break;
+  case 0x2911:
+    return 0;
+  default:
+    m_client->fn_00584("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zspackethandler.cpp", 0x659, 4, timeGetTime());
+    m_recvQueue->Reset();
+    NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zspackethandler.cpp", 0x65D,
+                                          "ZSPacketHandler not header:%d:%d, freesize:%d, recvQueuesize:%d", header, m_client->fn_00583(),
+                                          m_recvQueue->GetFreeSize(), m_recvQueue->GetSize());
+    return 0;
+  }
+  return -1;
 }
 
 // OFFSET: 0x00410E2B
