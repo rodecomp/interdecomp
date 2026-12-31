@@ -16,6 +16,20 @@
 #include "RagnarokServer/InterServer/UserMgr.h"
 
 namespace std {
+// OFFSET: 0x00432B06
+// FUNCTION: fn_01694
+template <>
+template <>
+_List_buy<MakerRankInfo, allocator<MakerRankInfo> >::_List_buy(allocator<_List_node<MakerRankInfo, void*> >&& _Al)
+    : _Mybase(_STD forward<allocator<_List_node<MakerRankInfo, void*> > >(_Al)) {
+}
+
+// OFFSET: 0x00432D5E
+// FUNCTION: fn_01698
+template <>
+_List_buy<MakerRankInfo, allocator<MakerRankInfo> >::_List_buy() : _Mybase() {
+}
+
 // OFFSET: 0x0040F0D2
 // FUNCTION: fn_00652
 template <>
