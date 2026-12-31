@@ -4,6 +4,20 @@
 #include <string.h>
 #include <string>
 
+namespace std {
+// OFFSET: 0x004255A2
+// FUNCTION: fn_01270
+template <>
+inline basic_string<char>& basic_string<char>::operator=(basic_string<char>&& _Right) noexcept {
+  if (this != _STD addressof(_Right)) {
+    _Tidy_deallocate();
+    this->_Move_alloc(_Right._Getal());
+    _Assign_rv_contents(_STD move(_Right), bool_constant<_Always_equal_after_move<allocator<char> > >{});
+  }
+  return (*this);
+}
+}
+
 #include "RagnarokServer/InterServer/InterServer.h"
 #include "RagnarokServer/InterServer/CFullDumpAnalysisHelper.h"
 #include "RagnarokServer/InterServer/CInterServerConfigMgr.h"
