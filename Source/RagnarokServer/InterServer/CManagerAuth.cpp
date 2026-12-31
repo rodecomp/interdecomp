@@ -47,6 +47,19 @@ list<CMAAccountPair>::~list() noexcept {
 
 typedef _Hash<CMAAccountTraits> CMAAccountHash;
 
+// OFFSET: 0x00406851
+// FUNCTION: fn_00319
+template <>
+template <>
+void list<CMAAccountPair>::_Insert(_Unchecked_const_iterator _Where, CMAAccountPair&& _Val) {
+  const _Nodeptr _Rightnode = _Where._Ptr;
+  const _Nodeptr _Leftnode = _Rightnode->_Prev;
+  const _Nodeptr _Newnode = this->_Buynode(_Rightnode, _Leftnode, forward<CMAAccountPair>(_Val));
+  _Incsize(1);
+  _Rightnode->_Prev = _Newnode;
+  _Leftnode->_Next = _Newnode;
+}
+
 // OFFSET: 0x00406A1F
 // FUNCTION: fn_00323
 template <>
