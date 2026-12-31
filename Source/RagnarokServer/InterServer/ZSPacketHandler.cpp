@@ -3515,10 +3515,7 @@ void CZPacketHandler::fn_00758(int length) {
   packet->partyName[sizeof(packet->partyName) - 1] = 0;
   packet->dungeonName[dungeonNameLength] = 0;
   CParty* party = g_partyMgr.SearchParty(packet->partyID);
-  if (party != NULL && packet->masterGID == party->fn_00436()) {
-    CMemorialDungeonMgr::GetObj()->fn_01612(m_client->GetHSID(), packet->masterGID, packet->unknown_0049, std::string(packet->dungeonName),
-                                            std::string(packet->partyName), packet->partyID, std::string(party->fn_00435()));
-  } else {
+  if (party == NULL || packet->masterGID != party->fn_00436()) {
     CMemorialDungeonFileLog::GetObj()->fn_02615("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zspackethandler.cpp", 0x11C3, 0,
                                                 packet->partyID, "fail Subscription Error PartyID(%d)", packet->partyID);
     int sendLength = dungeonNameLength + sizeof(PACKET_ZS_SEND_00758);
@@ -3538,8 +3535,12 @@ void CZPacketHandler::fn_00758(int length) {
     if (dungeonNameLength > 0) {
       reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(dungeonNameLength);
     }
-    sendPacket->length = static_cast<short>(helper.m_AllocatedSize);
-    m_client->fn_00585(sendPacket->length, reinterpret_cast<char*>(sendPacket));
+    short sendPacketLength = static_cast<short>(helper.m_AllocatedSize);
+    sendPacket->length = sendPacketLength;
+    m_client->fn_00585(sendPacketLength, reinterpret_cast<char*>(sendPacket));
     _freea(sendBuffer);
+  } else {
+    CMemorialDungeonMgr::GetObj()->fn_01612(m_client->GetHSID(), packet->masterGID, packet->unknown_0049, std::string(packet->dungeonName),
+                                            std::string(packet->partyName), packet->partyID, std::string(party->fn_00435()));
   }
 }

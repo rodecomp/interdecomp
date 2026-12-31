@@ -9,7 +9,10 @@ public:
   // INLINED
   NMemoryHelper(char* in_pBuffer, const __int64 in_BufferSize) : m_pBuffer(in_pBuffer), m_BufferSize(in_BufferSize), m_AllocatedSize(0) {
   }
-  virtual ~NMemoryHelper();
+  // OFFSET: 0x0040F603
+  // FUNCTION: fn_00674
+  virtual ~NMemoryHelper() {
+  }
 };
 
 static_assert(sizeof(NMemoryHelper) == 0x20, "");
