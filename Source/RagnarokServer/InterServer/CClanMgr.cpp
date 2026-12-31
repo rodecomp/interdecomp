@@ -845,12 +845,12 @@ unsigned short CClanMgr::fn_01223(unsigned long clanID, int AID, int GID) {
 // FUNCTION: fn_01225
 void CClanMgr::fn_01225(int GID) {
   for (std::map<unsigned long, std::list<std::pair<int, int>>>::iterator clan = m_ClanMembers.begin(); clan != m_ClanMembers.end(); ++clan) {
-    for (std::list<std::pair<int, int>>::iterator member = clan->second.begin(); member != clan->second.end(); ++member) {
-      if (member->second == GID) {
+    std::list<std::pair<int, int>>& members = clan->second;
+    for (std::list<std::pair<int, int>>::iterator member = members.begin(); member != members.end(); ++member) {
+      if (GID == member->second) {
         CCharacterDBWorkPtr work = CCharacterDBManager::GetObj()->AllocWork("CUpdateClanMemberADBWork");
-        CUpdateClanMemberADBWork* updateWork = static_cast<CUpdateClanMemberADBWork*>(work.Get());
-        if (updateWork != NULL) {
-          updateWork->Set(member->first, GID, clan->first, 0);
+        if (work.Get() != NULL) {
+          static_cast<CUpdateClanMemberADBWork*>(work.Get())->Set(member->first, GID, clan->first, 0);
           CCharacterDBManager::GetObj()->fn_00818(work);
         }
         return;
