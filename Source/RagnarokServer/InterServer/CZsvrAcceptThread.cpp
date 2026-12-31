@@ -486,7 +486,9 @@ unsigned int CZsvrAcceptThread::ThreadFunction() {
     timeout.tv_sec = 0;
     timeout.tv_usec = 10000;
     int result = select(readSet.fd_count, &readSet, NULL, NULL, &timeout);
-    if (result == SOCKET_ERROR || result == 0)
+    if (result == SOCKET_ERROR)
+      continue;
+    if (result == 0)
       continue;
 
     if (result > 0) {
