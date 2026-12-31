@@ -1,0 +1,228 @@
+#include "RagnarokServer/InterServer/CManagerAuth.h"
+#include <windows.h>
+#include <cstddef>
+#include <new>
+#include <utility>
+
+#include "RagnarokServer/shared/NLuaState.h"
+
+extern "C" {
+typedef int (*lua_CFunction)(lua_State* L);
+
+int luaL_loadfile(lua_State* L, const char* filename);
+void luaL_openlibs(lua_State* L);
+void lua_getfield(lua_State* L, int index, const char* name);
+int lua_isnumber(lua_State* L, int index);
+int lua_isstring(lua_State* L, int index);
+int lua_pcall(lua_State* L, int argumentCount, int resultCount, int errorFunction);
+void lua_pushboolean(lua_State* L, int value);
+void lua_pushcclosure(lua_State* L, lua_CFunction function, int upvalueCount);
+void lua_pushstring(lua_State* L, const char* string);
+void lua_setfield(lua_State* L, int index, const char* name);
+int lua_toboolean(lua_State* L, int index);
+const char* lua_tolstring(lua_State* L, int index, size_t* length);
+double lua_tonumber(lua_State* L, int index);
+}
+
+enum { LUA_GLOBALSINDEX = -10002 };
+
+// OFFSET: 0x00406B21
+// FUNCTION: fn_00327
+CManagerAuth::CManagerAuth() {
+  m_bOK = true;
+}
+
+// OFFSET: 0x00406CFD
+// FUNCTION: fn_00334
+CManagerAuth::~CManagerAuth() {
+}
+
+// OFFSET: 0x00406DA2
+// FUNCTION: fn_00336
+bool CManagerAuth::CreateInstance() {
+  if (m_cpSelf != NULL)
+    return false;
+
+  m_cpSelf = new (std::nothrow) CManagerAuth();
+  if (m_cpSelf == NULL)
+    return false;
+
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+
+  if (!m_cpSelf->LoadScript()) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x00406E2D
+// FUNCTION: fn_00337
+void CManagerAuth::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
+
+// OFFSET: 0x00406E52
+// FUNCTION: fn_00338
+int CManagerAuth::fn_00338(std::string id) {
+  if (m_AccountMap.empty() || m_RightMap.empty())
+    return -1;
+
+  if (m_AccountMap.end() == m_AccountMap.find(id))
+    return -1;
+
+  RIGHTMAP::iterator itor = m_RightMap.find(id);
+  if (m_RightMap.end() == itor)
+    return -1;
+  return itor->second;
+}
+
+// OFFSET: 0x00406EBD
+// FUNCTION: fn_00339
+bool CManagerAuth::InsertAdministratorInfo(std::string id, std::string password) {
+  std::pair<ACCOUNTMAP::iterator, bool> result = m_AccountMap.insert(ACCOUNTMAP::value_type(id, password));
+  if (!result.second)
+    return false;
+  return true;
+}
+
+// OFFSET: 0x00406F2B
+// FUNCTION: fn_00340
+bool CManagerAuth::fn_00340(std::string id, std::string password) {
+  if (m_AccountMap.empty())
+    return false;
+
+  ACCOUNTMAP::iterator itor = m_AccountMap.find(id);
+  if (m_AccountMap.end() == itor)
+    return false;
+  if (itor->second.compare(password) != 0)
+    return false;
+  return true;
+}
+
+// OFFSET: 0x00406F91
+// FUNCTION: fn_00341
+bool CManagerAuth::LoadScript() {
+  NLuaState lua;
+  if (!lua.m_bOK)
+    return false;
+
+  luaL_openlibs(lua.m_pLuaState);
+  lua_pushcclosure(lua.m_pLuaState, LuaInsertAdministratorInfo, 0);
+  lua_setfield(lua.m_pLuaState, LUA_GLOBALSINDEX, "InsertAdministratorInfo");
+  lua_pushcclosure(lua.m_pLuaState, LuaSetFunctionalAccount, 0);
+  lua_setfield(lua.m_pLuaState, LUA_GLOBALSINDEX, "SetFunctionalAccount");
+
+  if (luaL_loadfile(lua.m_pLuaState, "AdministratorRightConfig.lua")) {
+    MessageBoxA(NULL, lua_tolstring(lua.m_pLuaState, -1, NULL), "CAdministratorRightMgr", MB_OK);
+    return false;
+  }
+
+  if (lua_pcall(lua.m_pLuaState, 0, 0, 0)) {
+    MessageBoxA(NULL, lua_tolstring(lua.m_pLuaState, -1, NULL), "CAdministratorRightMgr", MB_OK);
+    return false;
+  }
+
+  lua_getfield(lua.m_pLuaState, LUA_GLOBALSINDEX, "main");
+  if (lua_pcall(lua.m_pLuaState, 0, 2, 0)) {
+    MessageBoxA(NULL, lua_tolstring(lua.m_pLuaState, -1, NULL), "CAdministratorRightMgr", MB_OK);
+    return false;
+  }
+
+  if (!lua_isstring(lua.m_pLuaState, -1)) {
+    MessageBoxA(NULL, "second return value is not string...", "CAdministratorRightMgr", MB_OK);
+    return false;
+  }
+
+  if (!lua_toboolean(lua.m_pLuaState, -2)) {
+    std::string message = std::string("error found unknown item :") + std::string(lua_tolstring(lua.m_pLuaState, -1, NULL));
+    MessageBoxA(NULL, message.c_str(), "CAdministratorRightMgr", MB_OK);
+    return false;
+  }
+
+  return true;
+}
+
+// OFFSET: 0x0040711C
+// FUNCTION: fn_00342
+bool CManagerAuth::SetFunctionalAccount(unsigned int right, std::string id) {
+  if (m_AccountMap.end() == m_AccountMap.find(id))
+    return false;
+
+  RIGHTMAP::iterator itor = m_RightMap.find(id);
+  if (m_RightMap.end() == itor) {
+    m_RightMap.insert(RIGHTMAP::value_type(id, right));
+  } else {
+    switch (right) {
+    case RIGHT_1:
+    case RIGHT_2:
+    case RIGHT_4:
+    case RIGHT_8:
+      itor->second |= right;
+      break;
+    }
+  }
+  return true;
+}
+
+// OFFSET: 0x004074B7
+// FUNCTION: fn_00356
+int CManagerAuth::LuaInsertAdministratorInfo(lua_State* L) {
+  if (!lua_isstring(L, -2)) {
+    lua_pushboolean(L, false);
+    lua_pushstring(L, "1st argument is must string");
+    return 2;
+  }
+  if (!lua_isstring(L, -1)) {
+    lua_pushboolean(L, false);
+    lua_pushstring(L, "2nd argument is must string");
+    return 2;
+  }
+
+  std::string id = lua_tolstring(L, -2, NULL);
+  std::string password = lua_tolstring(L, -1, NULL);
+  if (!GetObj()->InsertAdministratorInfo(id, password)) {
+    lua_pushboolean(L, false);
+    lua_pushstring(L, std::string("[CAdministratorRightMgr] wrong insert administrator info error.").c_str());
+    return 2;
+  }
+
+  lua_pushboolean(L, true);
+  lua_pushstring(L, std::string("good").c_str());
+  return 2;
+}
+
+// OFFSET: 0x004075FA
+// FUNCTION: fn_00357
+int CManagerAuth::LuaSetFunctionalAccount(lua_State* L) {
+  if (!lua_isnumber(L, -2)) {
+    lua_pushboolean(L, false);
+    lua_pushstring(L, "1st argument is must number");
+    return 2;
+  }
+  if (!lua_isstring(L, -1)) {
+    lua_pushboolean(L, false);
+    lua_pushstring(L, "2nd argument is must string");
+    return 2;
+  }
+
+  int right = static_cast<int>(lua_tonumber(L, -2));
+  std::string id = lua_tolstring(L, -1, NULL);
+  if (!GetObj()->SetFunctionalAccount(right, id)) {
+    lua_pushboolean(L, false);
+    lua_pushstring(L, std::string("[CAdministratorRightMgr] Enter the account was not registered.").c_str());
+    return 2;
+  }
+
+  lua_pushboolean(L, true);
+  lua_pushstring(L, std::string("good").c_str());
+  return 2;
+}
