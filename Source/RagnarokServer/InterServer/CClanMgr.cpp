@@ -36,6 +36,19 @@ typedef _Tmap_traits<unsigned long, list<pair<int, int> >, less<unsigned long>, 
     ClanMembersTraits;
 typedef _List_node<pair<int, int>, void*> ClanMemberNode;
 
+// OFFSET: 0x0040F425
+// FUNCTION: fn_00666
+template <>
+_List_alloc<_List_base_types<pair<int, int>, allocator<pair<int, int> > > >::~_List_alloc() noexcept {
+  _Freeheadnode(_Myhead());
+}
+
+// OFFSET: 0x0040F241
+// FUNCTION: fn_00659
+template <>
+_List_buy<pair<int, int>, allocator<pair<int, int> > >::_List_buy() : _Mybase() {
+}
+
 // OFFSET: 0x00423253
 // FUNCTION: fn_01196
 template <>
