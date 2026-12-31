@@ -182,26 +182,6 @@ inline CAsyncWorkMgr* InstanceCAsyncWorkMgr() {
   return CAsyncWorkMgr::GetObj();
 }
 
-struct CProcessResultBase {
-  /* 0000 */ int m_Line;
-  /* 0004 */ std::string m_File;
-
-  ~CProcessResultBase();
-};
-
-struct CProcessResult : public CProcessResultBase {
-  /* 001C */ std::string m_Message;
-  /* 0034 */ bool m_bOK;
-
-  ~CProcessResult();
-};
-
-struct CProcessResultPair {
-  /* 0000 */ CProcessResult m_Result;
-
-  ~CProcessResultPair();
-};
-
 typedef std::tuple<bool, std::string, std::string, int> ProcessResult;
 
 ProcessResult InitializeProcess();
@@ -355,16 +335,6 @@ void CProcessThread::End() {
   N2Thread::End();
 }
 
-
-
-
-
-
-// OFFSET: 0x00427AE9
-// FUNCTION: fn_01300
-CProcessResultPair::~CProcessResultPair() {
-}
-
 // GLOBAL: gl_00215
 unsigned long g_sleepTime;
 
@@ -417,19 +387,19 @@ template <>
 constexpr tuple<string, string, int>::tuple(_Exact_args_t, const string& _This_arg, const char (&_File)[76], int&& _Line)
     : _Mybase(_Exact_args_t{}, _STD forward<const char (&)[76]>(_File), _STD forward<int>(_Line)), _Myfirst(_STD forward<const string&>(_This_arg)) {
 }
-}
 
 // OFFSET: 0x00427A4D
 // FUNCTION: fn_01298
-CProcessResultBase::~CProcessResultBase() {
-}
+template tuple<string, int>::~tuple();
 
 // OFFSET: 0x00427A93
 // FUNCTION: fn_01299
-CProcessResult::~CProcessResult() {
-}
+template tuple<string, string, int>::~tuple();
 
-namespace std {
+// OFFSET: 0x00427AE9
+// FUNCTION: fn_01300
+template tuple<bool, string, string, int>::~tuple();
+
 // OFFSET: 0x00428642
 // FUNCTION: fn_01324
 template <>
