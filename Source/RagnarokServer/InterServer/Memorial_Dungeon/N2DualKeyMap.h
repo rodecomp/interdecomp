@@ -48,10 +48,10 @@ public:
       return *this;
     }
     bool operator==(const Iterator& in_Other) const {
-      return m_Itor == in_Other.m_Itor;
+      return in_Other.m_Itor == m_Itor;
     }
     bool operator!=(const Iterator& in_Other) const {
-      return m_Itor != in_Other.m_Itor;
+      return in_Other.m_Itor != m_Itor;
     }
   };
 
