@@ -54,8 +54,8 @@ void CZsvrMgr::Disconnect(int zsid) {
   std::map<int, CZServer*>::iterator it = m_zsvrs.find(zsid);
   if (it != m_zsvrs.end()) {
     CZServer* zsvr = it->second;
-    zsvr->m_pStream->Close("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zsvr\\czsvrmgr.cpp", 49, false);
-    CZsvrAcceptHandler::GetObj()->Free(zsvr->m_pStream);
+    zsvr->m_stream->Close("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zsvr\\czsvrmgr.cpp", 49, false);
+    CZsvrAcceptHandler::GetObj()->Free(zsvr->m_stream);
     Free(zsvr);
     m_zsvrs.erase(it);
   }
@@ -80,7 +80,7 @@ void CZsvrMgr::Process() {
   std::map<int, CZServer*>::iterator it = m_zsvrs.begin();
   while (it != m_zsvrs.end()) {
     CZServer* zsvr = it->second;
-    if (zsvr->fn_00588() == -1 && zsvr->m_ErrorCnt < 4) {
+    if (zsvr->fn_00588() == -1 && zsvr->m_count < 4) {
       ++it;
       continue;
     }
@@ -88,15 +88,15 @@ void CZsvrMgr::Process() {
     NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%d) disconnected...(%s)", zsvr->GetZSID(), fn_02420(NIPAddr(zsvr->m_IPAddr)));
     zsvr->OnClose();
 
-    if (zsvr->m_pStream->m_error != 0) {
+    if (zsvr->m_stream->m_error != 0) {
       NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zsvr\\czsvrmgr.cpp", 157,
-                                            "io between servers closed. %d", zsvr->m_pStream->m_error);
+                                            "io between servers closed. %d", zsvr->m_stream->m_error);
     }
     NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zsvr\\czsvrmgr.cpp", 159,
-                                          "ZoneProcess Disconnected:%d, IsErrorServer:%d", zsvr->GetZSID(), zsvr->m_ErrorCnt);
+                                          "ZoneProcess Disconnected:%d, IsErrorServer:%d", zsvr->GetZSID(), zsvr->m_count);
 
-    zsvr->m_pStream->Close("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zsvr\\czsvrmgr.cpp", 162, false);
-    CZsvrAcceptHandler::GetObj()->Free(zsvr->m_pStream);
+    zsvr->m_stream->Close("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zsvr\\czsvrmgr.cpp", 162, false);
+    CZsvrAcceptHandler::GetObj()->Free(zsvr->m_stream);
     Free(zsvr);
     it = m_zsvrs.erase(it);
   }

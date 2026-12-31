@@ -63,7 +63,7 @@ void CZServerMgr::SendAll(int hsid, int length, const char* data) {
 CAsyncStream* CZServerMgr::GetStream(int zsid) {
   std::map<int, CZServer*>::iterator it = m_zsvrs.find(zsid);
   if (it != m_zsvrs.end()) {
-    return it->second->m_pStream;
+    return it->second->m_stream;
   }
   return NULL;
 }

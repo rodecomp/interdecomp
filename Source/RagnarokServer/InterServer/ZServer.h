@@ -10,6 +10,7 @@
 #include <string>
 
 #include "RagnarokServer/NetLib/PacketQueue.h"
+#include "RagnarokServer/shared/Client.h"
 
 class CAsyncStream;
 class CZServer;
@@ -113,24 +114,6 @@ public:
 };
 
 static_assert(sizeof(CZSPacketHandler) == 0x10, "");
-
-class CClient {
-public:
-  /* 0004 */ CAsyncStream* m_pStream;
-  /* 0008 */ CRITICAL_SECTION m_cs;
-  /* 0020 */ unsigned long m_ErrorCnt;
-  /* 0024 */ unsigned long m_ErrorTime;
-
-  CClient();
-  virtual ~CClient();
-  virtual int GetType();
-  virtual int GetClientType();
-  virtual void fn_02553(const char* in_pFileName, const int in_Line, const unsigned long in_Cnt, const unsigned long in_Time);
-  virtual void Init();
-  virtual void Send(const int in_Length, const char* in_pData);
-};
-
-static_assert(sizeof(CClient) == 0x28, "");
 
 class CZServer : public CClient {
 public:

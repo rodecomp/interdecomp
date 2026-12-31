@@ -140,7 +140,7 @@ int CZServer::GetZSID() {
 // OFFSET: 0x0040D91E
 // FUNCTION: fn_00585
 void CClient::Init() {
-  m_ErrorTime = timeGetTime();
+  m_time = timeGetTime();
 }
 
 
@@ -173,13 +173,13 @@ void CZServer::LeaveMap(const std::string in_MapName) {
 // OFFSET: 0x0040DD70
 // FUNCTION: fn_00593
 void CClient::Send(const int in_Length, const char* in_pData) {
-  m_pStream->Send(in_Length, in_pData);
+  m_stream->Send(in_Length, in_pData);
 }
 
 // OFFSET: 0x0040DD7C
 // FUNCTION: fn_00594
 void CZServer::Send(const int in_Length, const char* in_pData) {
-  m_pStream->Send(in_Length, in_pData);
+  m_stream->Send(in_Length, in_pData);
   m_LastSendTime = timeGetTime();
 }
 

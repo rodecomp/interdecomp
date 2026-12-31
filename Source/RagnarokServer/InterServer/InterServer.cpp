@@ -1,12 +1,67 @@
+#include <winsock2.h>
+#include <windows.h>
+#include <stdio.h>
+#include <string.h>
+#include <string>
+
 #include "RagnarokServer/InterServer/InterServer.h"
 #include "RagnarokServer/InterServer/IGuildInfoDB.h"
+#include "RagnarokServer/InterServer/IGuildMgr.h"
 #include "RagnarokServer/InterServer/PartyMgr.h"
+#include "RagnarokServer/InterServer/ServerManager/CMsvrMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
+#include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
+#include "RagnarokServer/shared/NOutputTextMgr.h"
+#include "RagnarokServer/shared/shared.h"
+
+class CButton {
+public:
+  /* 0000 */ HWND m_hWnd;
+  /* 0004 */ int m_id;
+  /* 0008 */ int m_x;
+  /* 000C */ int m_y;
+  /* 0010 */ int m_width;
+  /* 0014 */ int m_height;
+
+  CButton(int id);
+  ~CButton();
+
+  // INLINED
+  int GetX() const {
+    return m_x;
+  }
+  // INLINED
+  int GetY() const {
+    return m_y;
+  }
+  // INLINED
+  int GetWidth() const {
+    return m_width;
+  }
+  void fn_01321(HWND hParent, HINSTANCE hInstance, int x, int y, int width, int height, const char* text);
+};
+
+static_assert(sizeof(CButton) == 0x18, "");
 
 void fn_02644(void (*in_pOutput)(const char*));
 
 void WriteServerIdentity(const char* in_pText);
+
+// GLOBAL: gl_00191
+CButton g_criticalLogButton(20);
+
+// GLOBAL: gl_00190
+CButton g_traceLogButton(21);
+
+// GLOBAL: gl_00187
+int g_lastLineCnt = -1;
+
+// GLOBAL: gl_00188
+int g_unknown4e2f20;
+
+// GLOBAL: gl_00189
+int g_unknown4e2f3c;
 
 // GLOBAL: gl_00052
 int g_guildWarEnabled = 1;
@@ -49,8 +104,108 @@ int GetGuildWarEnabled(int in_Type) {
   return in_Type != 0 ? 0 : g_guildWarEnabled;
 }
 
+// OFFSET: 0x00425A68
+// FUNCTION: fn_01284
+void OnPaint(HWND hWnd) {
+  PAINTSTRUCT ps;
+  BeginPaint(hWnd, &ps);
+  RECT rect;
+  GetClientRect(hWnd, &rect);
+  FillRect(ps.hdc, &rect, static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH)));
+
+  if (NOutputTextMgr::GetObj() != NULL) {
+    g_lastLineCnt = NOutputTextMgr::GetObj()->GetMaxLineCnt();
+    int line = 0;
+    for (int y = 300; y > 60; y -= 16, line++) {
+      std::string text = NOutputTextMgr::GetObj()->GetText(g_lastLineCnt - line);
+      if (text.empty())
+        break;
+      TextOutA(ps.hdc, 10, y, text.c_str(), text.length());
+    }
+  }
+
+  char buffer[1024];
+  memset(buffer, 0, sizeof(buffer));
+  sprintf_s(buffer, sizeof(buffer), "ZSVR : %d", CZsvrMgr::GetObj()->GetCount());
+  TextOutA(ps.hdc, 10, 316, buffer, strlen(buffer));
+  sprintf_s(buffer, sizeof(buffer), "SVRMGR : %d", CMsvrMgr::GetObj()->GetClientCount());
+  TextOutA(ps.hdc, 10, 332, buffer, strlen(buffer));
+
+  sprintf_s(buffer, sizeof(buffer), "no");
+  if (NCriticalErrorLog::GetObj()->GetOutput())
+    sprintf_s(buffer, sizeof(buffer), "yes");
+  TextOutA(ps.hdc, g_criticalLogButton.GetX() + g_criticalLogButton.GetWidth() + 5, g_criticalLogButton.GetY(), buffer, strlen(buffer));
+
+  sprintf_s(buffer, sizeof(buffer), "no");
+  if (Trace == TraceF)
+    sprintf_s(buffer, sizeof(buffer), "yes");
+  TextOutA(ps.hdc, g_traceLogButton.GetX() + g_traceLogButton.GetWidth() + 5, g_traceLogButton.GetY(), buffer, strlen(buffer));
+
+  EndPaint(hWnd, &ps);
+}
+
 // OFFSET: 0x00425CF3
 // FUNCTION: fn_01285
 void WriteServerIdentity(const char* in_pText) {
   NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\interserver.cpp", 1082, "%s", in_pText);
+}
+
+// OFFSET: 0x004268E8
+// FUNCTION: fn_01287
+LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
+  switch (message) {
+  case WM_CREATE: {
+    int x = LOWORD(GetDialogBaseUnits());
+    int y = HIWORD(GetDialogBaseUnits());
+    g_criticalLogButton.fn_01321(hWnd, reinterpret_cast<LPCREATESTRUCTA>(lParam)->hInstance, x + 400, y, 160, 21, "critical log");
+    g_traceLogButton.fn_01321(hWnd, reinterpret_cast<LPCREATESTRUCTA>(lParam)->hInstance, x + 400, y + 22, 160, 21, "trace log");
+    break;
+  }
+  case WM_COMMAND:
+    switch (LOWORD(wParam)) {
+    case 20:
+      NCriticalErrorLog::GetObj()->SetOutput(!NCriticalErrorLog::GetObj()->GetOutput());
+      InvalidateRect(hWnd, NULL, FALSE);
+      break;
+    case 21:
+      Trace = Trace != TraceF ? TraceF : fn_00038;
+      InvalidateRect(hWnd, NULL, FALSE);
+      break;
+    }
+    break;
+  case WM_CHAR:
+    g_unknown4e2f3c++;
+    if (g_unknown4e2f3c > 1)
+      g_unknown4e2f3c = 0;
+    break;
+  case WM_CLOSE:
+    NCriticalErrorLog::GetObj()->WriteFmtAlways("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\interserver.cpp", 447, "WM_CLOSE found");
+    break;
+  case WM_PAINT:
+    OnPaint(hWnd);
+    break;
+  case WM_DESTROY:
+    NCriticalErrorLog::GetObj()->WriteFmtAlways("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\interserver.cpp", 518, "WM_DESTROY found");
+    PostQuitMessage(0);
+    break;
+  case WM_TIMER:
+    if (g_lastLineCnt != NOutputTextMgr::GetObj()->GetMaxLineCnt())
+      InvalidateRect(hWnd, NULL, TRUE);
+    break;
+  case WM_RBUTTONDOWN:
+    InvalidateRect(hWnd, NULL, TRUE);
+    break;
+  case WM_RBUTTONDBLCLK:
+    g_unknown4e2f20 = 1;
+    break;
+  case WM_MBUTTONDOWN:
+    if (CIGuildMgr::GetObj() != NULL) {
+      int GDID = GetPrivateProfileIntA("DEBUG", "OUTGUILDINFO", 0, g_interServerConfigFile);
+      if (GDID == 0)
+        return 0;
+      CIGuildMgr::GetObj()->fn_01073(GDID);
+    }
+    break;
+  }
+  return DefWindowProcA(hWnd, message, wParam, lParam);
 }
