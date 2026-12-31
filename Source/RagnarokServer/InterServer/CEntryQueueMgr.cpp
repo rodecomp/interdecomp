@@ -7,6 +7,52 @@
 #include "RagnarokServer/InterServer/UserMgr.h"
 #include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 
+
+namespace std {
+typedef pair<const unsigned long, pair<unsigned long, string> > EntryQueueUserPair;
+typedef _Tmap_traits<unsigned long, pair<unsigned long, string>, less<unsigned long>, allocator<EntryQueueUserPair>, false>
+    EntryQueueUserTraits;
+typedef _Tset_traits<string, less<string>, allocator<string>, false> BattleFieldMapTraits;
+
+template <>
+_Tree<EntryQueueUserTraits>::~_Tree() noexcept;
+template <>
+_Tree<BattleFieldMapTraits>::~_Tree() noexcept;
+template <>
+_Tree_comp_alloc<EntryQueueUserTraits>::~_Tree_comp_alloc() noexcept;
+template <>
+_Tree_comp_alloc<BattleFieldMapTraits>::~_Tree_comp_alloc() noexcept;
+
+// OFFSET: 0x004226E3
+// FUNCTION: fn_01163
+template <>
+_Tree<EntryQueueUserTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x0042273C
+// FUNCTION: fn_01164
+template <>
+_Tree<BattleFieldMapTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x00422795
+// FUNCTION: fn_01165
+template <>
+_Tree_comp_alloc<EntryQueueUserTraits>::~_Tree_comp_alloc() noexcept {
+  _Freeheadnode(_Get_data()._Myhead);
+}
+
+// OFFSET: 0x004227CF
+// FUNCTION: fn_01166
+template <>
+_Tree_comp_alloc<BattleFieldMapTraits>::~_Tree_comp_alloc() noexcept {
+  _Freeheadnode(_Get_data()._Myhead);
+}
+
+}
+
 #pragma pack(push, 1)
 struct PACKET_IZ_ENTRY_QUEUE_RESULT {
   /* 0000 */ short m_PacketType;
