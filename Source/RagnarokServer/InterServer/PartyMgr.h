@@ -23,6 +23,11 @@ struct CHARINFO_IN_GROUP {
 
 static_assert(sizeof(CHARINFO_IN_GROUP) == 0x26, "");
 
+struct CZSUnknown426 {
+  /* 0000 */ int unknown_0000;
+  /* 0004 */ short unknown_0004;
+};
+
 class CParty {
 public:
   /* 0004 */ unsigned long m_partyID;
@@ -37,6 +42,9 @@ public:
   virtual ~CParty();
 
   void fn_00427();
+  unsigned long fn_00433();
+  void fn_00426(CZSUnknown426 unknown1);
+  BOOL fn_00444();
   const char* fn_00435() const;
   unsigned long fn_00436() const;
   void fn_00445(unsigned long AID);
