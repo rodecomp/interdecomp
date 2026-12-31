@@ -9,8 +9,11 @@ public:
   CExpParameter();
   virtual ~CExpParameter();
 
+  void LoadGuildExp();
   int GetGuildNextExp(short level);
   void fn_00919();
 };
 
 static_assert(sizeof(CExpParameter) == 0x0C, "");
+
+extern const char* g_scriptDSN;

@@ -1,4 +1,28 @@
+#include <windows.h>
+#include <sql.h>
+#include <sqlext.h>
+#include <string>
+
 #include "RagnarokServer/InterServer/ExpParameter.h"
+
+class NODBCSessionHandler {
+public:
+  /* 0004 */ bool m_ready;
+  /* 0008 */ void* m_session;
+  /* 000C */ SQLHSTMT m_statement;
+
+  NODBCSessionHandler(std::string databaseName);
+  virtual ~NODBCSessionHandler();
+
+  SQLRETURN fn_01920(SQLUSMALLINT column, SQLSMALLINT targetType, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
+  SQLRETURN fn_01922(std::string query);
+  SQLRETURN fn_01923();
+  void fn_02263(const char* file, int line, const char* message);
+  void fn_02260();
+};
+
+// GLOBAL: gl_00054
+const char* g_scriptDSN = "script";
 
 namespace std {
 typedef pair<const short, int> GuildExpPair;
@@ -176,6 +200,37 @@ CExpParameter::CExpParameter() {
 // OFFSET: 0x00418DC1
 // FUNCTION: fn_00917
 CExpParameter::~CExpParameter() {
+}
+
+// OFFSET: 0x00418E2F
+// FUNCTION: fn_00919
+void CExpParameter::LoadGuildExp() {
+  NODBCSessionHandler session(g_scriptDSN);
+
+  SQLRETURN result = session.fn_01922("{call GetGuildexp}");
+  if (SQL_SUCCESS == result || SQL_SUCCESS_WITH_INFO == result) {
+    SQLLEN indicator = 0;
+    short level;
+    int exp;
+    session.fn_01920(1, SQL_C_SSHORT, &level, 0, &indicator);
+    session.fn_01920(2, SQL_C_SLONG, &exp, 0, &indicator);
+
+    int count = 0;
+    do {
+      if (SQL_NO_DATA == session.fn_01923()) {
+        break;
+      }
+      if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
+        session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\expparameter.cpp", 70, NULL);
+        session.fn_02260();
+        return;
+      }
+      m_guildExpTable[level] = exp;
+    } while (count++ < 100);
+  } else if (SQL_NO_DATA != result) {
+    session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\expparameter.cpp", 51, NULL);
+    session.fn_02260();
+  }
 }
 
 // OFFSET: 0x00418F51
