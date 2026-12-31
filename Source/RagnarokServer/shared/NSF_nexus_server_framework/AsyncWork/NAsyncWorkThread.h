@@ -27,6 +27,7 @@ public:
   bool isOK() const {
     return m_bOK;
   }
+  bool Begin();
   void End();
   virtual void PostThreadQuitMessage();
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);

@@ -86,3 +86,26 @@ void NAsyncWorkMgr::Process(const unsigned int in_MaxCnt) {
     ret.second.Get()->fn_00038();
   }
 }
+
+// OFFSET: 0x0043EC8D
+// FUNCTION: fn_02254
+void NAsyncWorkMgr::Request(const NAsyncWorkPtr& in_Work) {
+  m_cpRequestQueue->PushBack(in_Work);
+}
+
+// OFFSET: 0x0043EC99
+// FUNCTION: fn_02255
+bool NAsyncWorkMgr::Start() {
+  for (std::vector<NAsyncWorkThread*>::iterator itor = m_ThreadContainer.begin(); itor != m_ThreadContainer.end(); ++itor) {
+    if (!(*itor)->Begin())
+      return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x0043ECBE
+// FUNCTION: fn_02256
+void NAsyncWorkMgr::Stop() {
+  for (std::vector<NAsyncWorkThread*>::iterator itor = m_ThreadContainer.begin(); itor != m_ThreadContainer.end(); ++itor)
+    (*itor)->End();
+}

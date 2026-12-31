@@ -2,6 +2,7 @@
 
 #include <vector>
 
+class NAsyncWorkPtr;
 class NAsyncWorkRequestQueue;
 class NAsyncWorkResponseQueue;
 class NAsyncWorkThread;
@@ -24,6 +25,10 @@ public:
   bool isOK() const {
     return m_bOK;
   }
+
+  void Request(const NAsyncWorkPtr& in_Work);
+  bool Start();
+  void Stop();
 
 private:
   bool Init(const unsigned int in_ThreadNum);

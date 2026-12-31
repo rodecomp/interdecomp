@@ -29,6 +29,7 @@ private:
 public:
   virtual void PostThreadQuitMessage() = 0;
 
+  bool Begin();
   void End();
   void Resume();
 

@@ -3,6 +3,22 @@
 #include "RagnarokServer/shared/NSF_nexus_server_framework/AsyncWork/NAsyncWork.h"
 #include "RagnarokServer/shared/NSF_nexus_server_framework/AsyncWork/NAsyncWorkRequestQueue.h"
 #include "RagnarokServer/shared/NSF_nexus_server_framework/AsyncWork/NAsyncWorkResponseQueue.h"
+#include "RagnarokServer/shared/NMessageMgr.h"
+
+// OFFSET: 0x00462DF0
+// FUNCTION: fn_03246
+NAsyncWorkThread::NAsyncWorkThread(NAsyncWorkRequestQueue* in_cpRequestQueue, NAsyncWorkResponseQueue* in_cpResponseQueue)
+    : NThread("AsyncWorkThread"), m_cpRequestQueue(in_cpRequestQueue), m_cpResponseQueue(in_cpResponseQueue) {
+  m_bOK = false;
+  NMessageMgr::GetObj()->Insert(GetMyID(), this);
+  m_bOK = true;
+}
+
+// OFFSET: 0x00462E8D
+// FUNCTION: fn_03247
+NAsyncWorkThread::~NAsyncWorkThread() {
+  NMessageMgr::GetObj()->Remove(GetMyID(), this);
+}
 
 // OFFSET: 0x00462F7D
 // FUNCTION: fn_03252
@@ -14,6 +30,12 @@ void NAsyncWorkThread::PostThreadQuitMessage() {
 // FUNCTION: fn_03253
 void NAsyncWorkThread::Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
   m_MessageQueue.Put(in_Msg, in_wParam, in_lParam);
+}
+
+// OFFSET: 0x00462F9B
+// FUNCTION: fn_03254
+bool NAsyncWorkThread::Begin() {
+  return NThread::Begin();
 }
 
 // OFFSET: 0x00462FA3
