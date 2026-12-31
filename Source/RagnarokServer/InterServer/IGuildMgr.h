@@ -57,7 +57,7 @@ public:
   void fn_01062(int zsid, void* packet);
   void fn_01065(int zsid, std::list<unsigned long>* guilds);
   void fn_01056(CIGuildInfo* guild, BOOL isDelete);
-  bool fn_01058(unsigned long GDID, void* packet);
+  BOOL fn_01058(unsigned long GDID, void* packet);
   void fn_01059();
   void fn_01060(unsigned long GDID);
   BOOL fn_02235(CIGuildInfo* guild);
