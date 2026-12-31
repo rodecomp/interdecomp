@@ -2008,3 +2008,94 @@ void CZPacketHandler::fn_00769(const PACKET_ZS_00769* packet) {
   } break;
   }
 }
+
+// OFFSET: 0x00410E2B
+// FUNCTION: fn_00682
+void CZPacketHandler::fn_00682(int length) {
+  __time32_t currentTime;
+  _time32(&currentTime);
+  PACKET_ZS_00682 packet;
+  m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+  double unknown1 = _difftime32(packet.unknown_0006, packet.unknown_0002);
+  double unknown2 = _difftime32(currentTime, packet.unknown_0006);
+  if (g_unknown4e2f28 < unknown1) {
+    g_unknown4e2f28 = unknown1;
+    g_unknown4e2f24 = m_client->fn_00583();
+  }
+  if (g_unknown4e2f30 < unknown2) {
+    g_unknown4e2f30 = unknown2;
+    g_unknown4e2f24 = m_client->fn_00583();
+  }
+}
+
+// OFFSET: 0x00411348
+// FUNCTION: fn_00696
+void CZPacketHandler::fn_00696(int length) {
+  PACKET_ZS_00696 packet;
+  m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+  CUserData* user = g_userMgr.SearchUserByName(packet.unknown_0006, packet.unknown_0002);
+  if (user != NULL) {
+    PACKET_ZS_00696 sendPacket = {};
+    sendPacket.header = 0x2998;
+    sendPacket.unknown_0002 = packet.unknown_0002;
+    memmove(sendPacket.unknown_0006, packet.unknown_0006, 24);
+    CZsvrMgr::GetObj()->fn_00634(user->m_zoneServerID, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+  }
+}
+
+
+
+
+// OFFSET: 0x00412FEB
+// FUNCTION: fn_00742
+void CZPacketHandler::fn_00742(const PACKET_ZS_00742* packet) {
+  int zsid = g_zsMgr2ec8->fn_01178(std::string(packet->unknown_000A));
+  if (zsid == -1) {
+    PACKET_ZS_SEND2_00742 sendPacket = {0};
+    sendPacket.header = 0x2A57;
+    sendPacket.unknown_0002 = packet->unknown_0006;
+    sendPacket.unknown_0006 = 3;
+    strncpy_s(sendPacket.unknown_0007, sizeof(sendPacket.unknown_0007), packet->unknown_000A, _TRUNCATE);
+    m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
+  } else {
+    PACKET_ZS_SEND_00742 sendPacket = {0};
+    sendPacket.header = 0x2A55;
+    sendPacket.unknown_0002 = packet->unknown_0002;
+    sendPacket.unknown_0006 = packet->unknown_0006;
+    strncpy_s(sendPacket.unknown_000A, sizeof(sendPacket.unknown_000A), packet->unknown_000A, _TRUNCATE);
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+  }
+}
+
+// OFFSET: 0x004131AE
+// FUNCTION: fn_00745
+void CZPacketHandler::fn_00745(const PACKET_ZS_00745* packet) {
+  int zsid = g_zsMgr2ec8->fn_01178(std::string(packet->unknown_000A));
+  if (zsid != -1) {
+    PACKET_ZS_00745 sendPacket = {};
+    sendPacket.header = 0x2A81;
+    sendPacket.unknown_0002 = packet->unknown_0002;
+    sendPacket.unknown_0006 = packet->unknown_0006;
+    strncpy_s(sendPacket.unknown_000A, sizeof(sendPacket.unknown_000A), packet->unknown_000A, _TRUNCATE);
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+  }
+}
+
+// OFFSET: 0x00413974
+// FUNCTION: fn_00757
+void CZPacketHandler::fn_00757(const PACKET_ZS_00757* packet) {
+  switch (packet->unknown_0002) {
+  case 0:
+    CMemorialDungeonMgr::GetObj()->m_unknown0005 = 1;
+    break;
+  case 1:
+    CMemorialDungeonMgr::GetObj()->m_unknown0005 = 0;
+    break;
+  }
+  PACKET_ZS_SEND_00757 sendPacket = {};
+  sendPacket.header = 0x29DD;
+  sendPacket.unknown_0002 = CMemorialDungeonMgr::GetObj()->m_unknown0005;
+  sendPacket.unknown_0003 = packet->unknown_0006;
+  sendPacket.unknown_0007 = packet->unknown_000A;
+  m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
+}
