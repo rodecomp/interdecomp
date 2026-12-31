@@ -10,6 +10,10 @@
 #include <tuple>
 #include <vector>
 
+#include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CInsertNpcProvideExpInfo.h"
+#include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CRecycleGlobalDBMgr.h"
+#include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CRequestDBWorkMessage.h"
+#include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CUpdateNpcProvideExpInfo.h"
 #include "RagnarokServer/InterServer/CNpcProvideExpInfoMgr.h"
 #include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 #include "RagnarokServer/shared/CServerInfoMgr.h"
@@ -35,6 +39,37 @@ public:
   SQLRETURN fn_01923();
 };
 
+
+class CGlobalDBManager {
+private:
+  static CGlobalDBManager* m_cpSelf;
+
+  /* 0000 */ char unknown_0000[0x70];
+  /* 0070 */ CRequestDBWorkMessage m_Request;
+  /* 00A8 */ char unknown_00A8[0x3C];
+  /* 00E4 */ CRecycleGlobalDBMgr m_RecycleMgr;
+
+public:
+  // INLINED
+  static CGlobalDBManager* GetObj() {
+    return m_cpSelf;
+  }
+
+  CGlobalDBWorkPtr fn_00121(const std::string& in_Name);
+  void fn_00818(CGlobalDBWorkPtr in_Work);
+};
+
+static_assert(sizeof(CGlobalDBManager) == 0x124, "");
+
+// GLOBAL: gl_00192
+CGlobalDBManager* CGlobalDBManager::m_cpSelf = NULL;
+
+// OFFSET: 0x00402CF6
+// FUNCTION: fn_00121
+CGlobalDBWorkPtr CGlobalDBManager::fn_00121(const std::string& in_Name) {
+  return CGlobalDBWorkPtr(m_RecycleMgr.Alloc(in_Name), &m_RecycleMgr);
+}
+
 // GLOBAL: gl_00207
 CNpcProvideExpInfoMgr* CNpcProvideExpInfoMgr::m_cpSelf = NULL;
 
@@ -48,6 +83,24 @@ CNpcProvideExpInfoMgr::CNpcProvideExpInfoMgr() : m_lastIndex(0), field_0050(fals
 // OFFSET: 0x00415D56
 // FUNCTION: fn_00815
 CNpcProvideExpInfoMgr::~CNpcProvideExpInfoMgr() {
+}
+
+
+// OFFSET: 0x00415DFF
+// FUNCTION: fn_00817
+void CNpcProvideExpInfoMgr::fn_00817(int value1, int value2, int value3, int time) {
+  CGlobalDBWorkPtr work = CGlobalDBManager::GetObj()->fn_00121("CInsertNpcProvideExpInfo");
+  if (work.Get() != NULL) {
+    ++m_lastIndex;
+    static_cast<CInsertNpcProvideExpInfo*>(work.Get())->Set(m_lastIndex, value1, value2, value3, time);
+    CGlobalDBManager::GetObj()->fn_00818(work);
+  }
+}
+
+// OFFSET: 0x00415EA8
+// FUNCTION: fn_00818
+void CGlobalDBManager::fn_00818(CGlobalDBWorkPtr in_Work) {
+  m_Request.Push(in_Work);
 }
 
 // OFFSET: 0x00415EED
@@ -76,6 +129,17 @@ bool CNpcProvideExpInfoMgr::CreateInstance() {
   }
 
   return true;
+}
+
+
+// OFFSET: 0x00415FA6
+// FUNCTION: fn_00821
+void CNpcProvideExpInfoMgr::fn_00821(int index) {
+  CGlobalDBWorkPtr work = CGlobalDBManager::GetObj()->fn_00121("CDeleteNpcProvideExpInfo");
+  if (work.Get() != NULL) {
+    static_cast<CDeleteNpcProvideExpInfo*>(work.Get())->Set(index);
+    CGlobalDBManager::GetObj()->fn_00818(work);
+  }
 }
 
 // OFFSET: 0x0041603C
@@ -246,6 +310,18 @@ void CNpcProvideExpInfoMgr::SaveToDB() {
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
       handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\cnpcprovideexpinfomgr.cpp", 206, NULL);
       handler.fn_02260();
+    }
+  }
+}
+
+// OFFSET: 0x0041663A
+// FUNCTION: fn_00831
+void CNpcProvideExpInfoMgr::fn_00831() {
+  for (std::multiset<lcInfo>::iterator it = m_infos.begin(); it != m_infos.end(); ++it) {
+    CGlobalDBWorkPtr work = CGlobalDBManager::GetObj()->fn_00121("CUpdateNpcProvideExpInfo");
+    if (work.Get() != NULL) {
+      static_cast<CUpdateNpcProvideExpInfo*>(work.Get())->Set(it->index, it->expireTime - timeGetTime());
+      CGlobalDBManager::GetObj()->fn_00818(work);
     }
   }
 }
