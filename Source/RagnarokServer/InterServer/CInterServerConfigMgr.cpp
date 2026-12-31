@@ -6,6 +6,19 @@
 #include "RagnarokServer/InterServer/CStringCrypt.h"
 #include "RagnarokServer/InterServer/InterServer.h"
 
+struct lcBoolStringResult {
+  /* 0000 */ bool first;
+  /* 0004 */ std::string second;
+
+  lcBoolStringResult(std::pair<bool, const char*>&& right);
+};
+
+// OFFSET: 0x00408464
+// FUNCTION: fn_00395
+lcBoolStringResult::lcBoolStringResult(std::pair<bool, const char*>&& right) : first(right.first), second(right.second) {
+}
+
+
 // GLOBAL: gl_00193
 CInterServerConfigMgr* CInterServerConfigMgr::m_cpSelf = NULL;
 
