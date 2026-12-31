@@ -126,20 +126,6 @@ ClanMemberNode* _List_buy<pair<int, int>, allocator<pair<int, int> > >::_Buynode
 // OFFSET: 0x00423402
 // FUNCTION: fn_01200
 template <>
-map<unsigned long, list<pair<int, int> > >::map();
-template <>
-_Tree<ClanMembersTraits>::~_Tree() noexcept;
-template <>
-void vector<pair<int, int> >::push_back(const pair<int, int>& _Val);
-template <>
-vector<pair<int, int> >::~vector() noexcept;
-template <>
-template <>
-void allocator_traits<allocator<ClanMembersPair> >::construct(allocator<ClanMembersPair>&, ClanMembersPair* _Ptr,
-                                                               piecewise_construct_t&& _Piecewise,
-                                                               tuple<const unsigned long&>&& _KeyTuple,
-                                                               tuple<>&& _ValueTuple);
-template <>
 template <>
 _Tree_iterator<ClanMembersTreeVal> _Tree<ClanMembersTraits>::_Insert_at<ClanMembersPair&, ClanMembersNode*>(bool _Addleft,
                                                                                ClanMembersNode* _Wherenode,
