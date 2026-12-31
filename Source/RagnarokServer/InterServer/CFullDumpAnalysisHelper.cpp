@@ -36,6 +36,15 @@ bool CFullDumpAnalysisHelper::CreateInstance() {
   return true;
 }
 
+// OFFSET: 0x00406257
+// FUNCTION: fn_04778
+void CFullDumpAnalysisHelper::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
+
 // OFFSET: 0x0040626F
 // FUNCTION: fn_00304
 void CFullDumpAnalysisHelper::fn_00304() {
