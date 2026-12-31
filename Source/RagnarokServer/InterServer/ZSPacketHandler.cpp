@@ -2811,44 +2811,45 @@ void CZPacketHandler::fn_00706(int length) {
 // OFFSET: 0x00411BA9
 // FUNCTION: fn_00708
 int CZPacketHandler::fn_00708() {
+  struct {
+    /* 0000 */ short header;
+    /* 0002 */ unsigned short length;
+  } packet = {};
   int queueSize = m_recvQueue->GetSize();
   if (queueSize < 2)
     return -1;
-  int peek = 0;
-  m_recvQueue->PeekData(queueSize < 4 ? 2 : 4, (char*)&peek);
-  short header = (short)peek;
-  CPacketSizeMgr::Info info = g_packetSizeMgr.fn_02605(header);
-  unsigned short packetSize = (unsigned short)(peek >> 16);
+  m_recvQueue->PeekData(queueSize >= (int)sizeof(packet) ? sizeof(packet) : sizeof(packet.header), (char*)&packet);
+  CPacketSizeMgr::Info info = g_packetSizeMgr.fn_02605(packet.header);
   if (info.type == 1) {
-    packetSize = (unsigned short)info.size;
+    packet.length = (unsigned short)info.size;
   } else if (info.type == 0) {
-    if (queueSize < 4)
+    if (queueSize < (int)sizeof(packet))
       return -1;
-    if (packetSize < info.size) {
+    if (packet.length < info.size) {
       NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zspackethandler.cpp", 0xB3,
-                                           "variable packet size minimum guarantee. header(%d) packetSize(%d) min(%d)", header, packetSize, info.size);
+                                           "variable packet size minimum guarantee. header(%d) packetSize(%d) min(%d)", packet.header, packet.length, info.size);
       return 0;
     }
   } else {
     NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zspackethandler.cpp", 0xBA,
-                                         "unknown packet receive header(%d)", header);
+                                         "unknown packet receive header(%d)", packet.header);
     return 0;
   }
-  if (packetSize == 0 || packetSize > 0xFFDC) {
+  if (packet.length == 0 || packet.length > 0xFFDC) {
     NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zspackethandler.cpp", 0xC1,
-                                         "packetsize:%d, Freesize:%d, Size:%d, header:%d", packetSize, m_recvQueue->GetFreeSize(), m_recvQueue->GetSize(), header);
+                                         "packetsize:%d, Freesize:%d, Size:%d, header:%d", packet.length, m_recvQueue->GetFreeSize(), m_recvQueue->GetSize(), packet.header);
     return 0;
   }
-  if (queueSize < packetSize)
+  if (queueSize < packet.length)
     return -1;
-  int result = fn_00680(header, packetSize);
-  if (result == -1) {
-    m_lastRecvTime = timeGetTime();
-    return -1;
+  int result = fn_00680(packet.header, packet.length);
+  if (result != -1) {
+    NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zspackethandler.cpp", 0xDD,
+                                         "packetsize:%d, Freesize:%d, Size:%d, header:%d", packet.length, m_recvQueue->GetFreeSize(), m_recvQueue->GetSize(), packet.header);
+    return result;
   }
-  NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zspackethandler.cpp", 0xDD,
-                                       "packetsize:%d, Freesize:%d, Size:%d, header:%d", packetSize, m_recvQueue->GetFreeSize(), m_recvQueue->GetSize(), header);
-  return result;
+  m_lastRecvTime = timeGetTime();
+  return -1;
 }
 
 // OFFSET: 0x00411DC7
@@ -2860,42 +2861,113 @@ void CZPacketHandler::fn_00711(int length) {
     /* 0002 */ int unknown_0002;
     /* 0006 */ unsigned long AID;
     /* 000A */ unsigned long partyID;
-  } packet = {};
+  } packet;
 #pragma pack(pop)
   m_recvQueue->GetData(sizeof(packet), (char*)&packet);
   CUserData* user = g_userMgr.SearchUser(packet.AID, 0);
   if (user == NULL)
     return;
-  if (g_partyMgr.fn_00510(user->m_GID) == 0) {
-    CParty* party = g_partyMgr.SearchParty(packet.partyID);
-    if (party == NULL)
-      return;
-    if (party->GetMemberCount() < g_partyMgr.m_maxMemberCount) {
-      PACKET_ZS_SEND_00711 sendPacket = {};
-      sendPacket.header = 0x2925;
-      sendPacket.AID = packet.AID;
-      sendPacket.partyID = packet.partyID;
-      g_partyMgr.fn_00496(packet.partyID, sendPacket.partyName);
-      g_userMgr.SendToZoneServer(packet.AID, sizeof(sendPacket), (const char*)&sendPacket);
-      return;
-    }
-    PACKET_ZS_SEND_00701 sendPacket = {};
+
+  PACKET_ZS_SEND_00701 sendPacket;
+  if (g_partyMgr.fn_00510(user->m_GID) != 0) {
     sendPacket.header = 0x2924;
     sendPacket.unknown_0002 = packet.unknown_0002;
-    memcpy(sendPacket.characterName, user->m_characterName, 24);
-    sendPacket.result = 3;
-    m_client->fn_00585(sizeof(sendPacket), (char*)&sendPacket);
-  } else {
-    PACKET_ZS_SEND_00701 sendPacket = {};
-    sendPacket.header = 0x2924;
-    sendPacket.unknown_0002 = packet.unknown_0002;
-    memcpy(sendPacket.characterName, user->m_characterName, 24);
+    memcpy(sendPacket.characterName, user->m_characterName, sizeof(sendPacket.characterName));
     sendPacket.result = 0;
     m_client->fn_00585(sizeof(sendPacket), (char*)&sendPacket);
+    return;
   }
+
+  CParty* party = g_partyMgr.SearchParty(packet.partyID);
+  if (party == NULL)
+    return;
+  if (party->GetMemberCount() >= g_partyMgr.GetMaxMemberCount()) {
+    sendPacket.header = 0x2924;
+    sendPacket.unknown_0002 = packet.unknown_0002;
+    memcpy(sendPacket.characterName, user->m_characterName, sizeof(sendPacket.characterName));
+    sendPacket.result = 3;
+    m_client->fn_00585(sizeof(sendPacket), (char*)&sendPacket);
+    return;
+  }
+
+  PACKET_ZS_SEND_00711 invitePacket;
+  invitePacket.header = 0x2925;
+  invitePacket.AID = packet.AID;
+  invitePacket.partyID = packet.partyID;
+  g_partyMgr.fn_00496(packet.partyID, invitePacket.partyName);
+  g_userMgr.SendToZoneServer(packet.AID, sizeof(invitePacket), (const char*)&invitePacket);
 }
 
 
+
+// OFFSET: 0x00412409
+// FUNCTION: fn_00722
+void CZPacketHandler::fn_00722(int length) {
+  PACKET_ZS_00722 packet;
+  m_recvQueue->GetData(sizeof(packet), (char*)&packet);
+  int type = packet.type;
+  unsigned long AID = packet.AID;
+  int unknown1 = packet.unknown_000A;
+  int unknown2 = packet.unknown_000E;
+
+  PACKET_ZS_SEND_00721 sendPacket;
+  sendPacket.type = type;
+  sendPacket.header = 0x2989;
+  CUserData* sender = g_userMgr.SearchUser(AID, 0);
+  if (sender == NULL)
+    return;
+
+  int zsid;
+  switch (type) {
+  case 0: {
+    CUserData* target = g_userMgr.SearchUserByAccountName(packet.name, 0);
+    if (target == NULL)
+      return;
+    zsid = target->m_zoneServerID;
+    sendPacket.targetAID = target->m_AID;
+    sendPacket.AID = AID;
+    memcpy(sendPacket.characterName, sender->m_characterName, sizeof(sendPacket.characterName));
+    break;
+  }
+  case 1: {
+    CUserData* target = g_userMgr.SearchUserByName(packet.name, 0);
+    if (target == NULL)
+      return;
+    zsid = target->m_zoneServerID;
+    sendPacket.targetAID = target->m_AID;
+    sendPacket.AID = AID;
+    memcpy(sendPacket.characterName, sender->m_characterName, sizeof(sendPacket.characterName));
+    break;
+  }
+  case 2: {
+    CUserData* target = g_userMgr.SearchUserByAccountName(packet.name, 0);
+    if (target == NULL)
+      return;
+    zsid = target->m_zoneServerID;
+    sendPacket.unknown_000E = unknown1;
+    sendPacket.unknown_0012 = unknown2;
+    memcpy(sendPacket.mapName, sender->m_mapName, sizeof(sendPacket.mapName));
+    sendPacket.targetAID = target->m_AID;
+    break;
+  }
+  case 3: {
+    CUserData* target = g_userMgr.SearchUserByName(packet.name, 0);
+    if (target == NULL)
+      return;
+    zsid = target->m_zoneServerID;
+    sendPacket.unknown_000E = unknown1;
+    sendPacket.unknown_0012 = unknown2;
+    memcpy(sendPacket.mapName, sender->m_mapName, sizeof(sendPacket.mapName));
+    sendPacket.targetAID = target->m_AID;
+    break;
+  }
+  default:
+    return;
+  }
+
+  if (CServerInfoMgr::GetObj()->IsSameDestinationOne(m_client->m_zsid, zsid))
+    CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), (char*)&sendPacket);
+}
 
 // OFFSET: 0x00412549
 // FUNCTION: fn_00723
