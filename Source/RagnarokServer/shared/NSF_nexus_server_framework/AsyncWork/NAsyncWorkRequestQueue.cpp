@@ -9,6 +9,7 @@ typedef _List_alloc<_List_base_types<NAsyncWorkPtr, allocator<NAsyncWorkPtr>>> _
 typedef _List_buy<NAsyncWorkPtr, allocator<NAsyncWorkPtr>> _WorkListBuy;
 typedef list<NAsyncWorkPtr, allocator<NAsyncWorkPtr>> _WorkList;
 typedef pair<bool, NAsyncWorkPtr> _BoolWorkPair;
+typedef _List_unchecked_iterator<_List_val<_List_simple_types<unsigned long long>>> _ProcessingKeyIterator;
 
 template <>
 typename _WorkListAlloc::_Nodeptr _WorkListAlloc::_Buynode0(_Nodeptr _Next, _Nodeptr _Prev);
@@ -26,6 +27,23 @@ _WorkList::iterator _WorkList::erase(const_iterator _Where);
 template <>
 template <>
 _BoolWorkPair::pair(const bool& _Val1, const NAsyncWorkPtr& _Val2);
+
+// OFFSET: 0x004625F1
+// FUNCTION: fn_03222
+template <>
+inline _ProcessingKeyIterator _Find_unchecked1(_ProcessingKeyIterator _First, const _ProcessingKeyIterator _Last, const unsigned long long& _Val, false_type) {
+  for (; _First != _Last; ++_First)
+    if (*_First == _Val)
+      break;
+  return (_First);
+}
+
+// OFFSET: 0x00462738
+// FUNCTION: fn_03227
+template <>
+_WorkList::~list() noexcept {
+  _Tidy();
+}
 
 // OFFSET: 0x00462A84
 // FUNCTION: fn_03234
