@@ -1,0 +1,28 @@
+#pragma once
+
+#include <map>
+
+class CPacketSizeMgr {
+public:
+  struct Info {
+    /* 0000 */ int type;
+    /* 0004 */ int size;
+
+    // INLINED
+    Info(int in_Type, int in_Size) : type(in_Type), size(in_Size) {
+    }
+  };
+
+  struct PacketSize {
+    /* 0000 */ int size;
+    /* 0004 */ int minSize;
+    /* 0008 */ int unknown_0008;
+  };
+
+  Info fn_02605(int header);
+
+private:
+  /* 0000 */ std::map<int, PacketSize> m_packetSizes;
+};
+
+static_assert(sizeof(CPacketSizeMgr) == 0x8, "");
