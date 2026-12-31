@@ -153,6 +153,44 @@ _Tree_iterator<PacketSizeTreeVal> _Tree<PacketSizeTraits>::_Insert_at<PacketSize
   return _Tree_iterator<PacketSizeTreeVal>(_Newnode, addressof(_My_data));
 }
 
+// OFFSET: 0x00447503
+// FUNCTION: fn_02595
+template <>
+template <>
+pair<_Tree_iterator<PacketSizeTreeVal>, bool> _Tree<PacketSizeTraits>::_Insert_nohint<PacketSizePair&, PacketSizeNode*>(
+    bool _Leftish, PacketSizePair& _Val, PacketSizeNode* _Newnode) {
+  PacketSizeTreeVal& _My_data = this->_Get_data();
+  _TRY_BEGIN
+  PacketSizeNode* _Wherenode = _My_data._Myhead;
+  PacketSizeNode* _Trynode = _Wherenode->_Parent;
+  bool _Addleft = true;
+  while (!_Trynode->_Isnil) {
+    _Wherenode = _Trynode;
+    if (_Leftish) {
+      _Addleft = !_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Trynode), this->_Kfn(_Val));
+    } else {
+      _Addleft = _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Trynode));
+    }
+    _Trynode = _Addleft ? _Trynode->_Left : _Trynode->_Right;
+  }
+  iterator _Where = iterator(_Wherenode, addressof(_My_data));
+  if (!_Addleft) {
+  } else if (_Where == begin()) {
+    return _Pairib(_Insert_at(true, _Wherenode, forward<PacketSizePair&>(_Val), _Newnode), true);
+  } else {
+    --_Where;
+  }
+  if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Ptr), this->_Kfn(_Val))) {
+    return _Pairib(_Insert_at(_Addleft, _Wherenode, forward<PacketSizePair&>(_Val), _Newnode), true);
+  }
+  _Destroy_if_node(_Newnode);
+  return _Pairib(_Where, false);
+  _CATCH_ALL
+  _Destroy_if_node(_Newnode);
+  _RERAISE;
+  _CATCH_END
+}
+
 // OFFSET: 0x004475D6
 // FUNCTION: fn_02596
 template <>
