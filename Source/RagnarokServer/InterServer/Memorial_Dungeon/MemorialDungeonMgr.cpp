@@ -38,6 +38,8 @@ typedef _Tree_val<_Tree_simple_types<MemorialDungeonKeyPair> > MemorialDungeonKe
 typedef _Tree_val<_Tree_simple_types<MemorialReservedPair> > MemorialReservedTreeVal;
 
 template <>
+MemorialReservedNode* _Tree_comp_alloc<MemorialReservedTraits>::_Buyheadnode();
+template <>
 MemorialReservedNode* _Tree_comp_alloc<MemorialReservedTraits>::_Buynode0();
 template <>
 void _Tree_comp_alloc<MemorialReservedTraits>::_Freenode0(MemorialReservedNode* _Pnode);
@@ -127,6 +129,27 @@ template <>
 pair<unsigned long, MemorialReservedObject> make_pair(const unsigned long& _Val1, MemorialReservedObject&& _Val2) {
   return (pair<unsigned long, MemorialReservedObject>(_STD forward<const unsigned long&>(_Val1), _STD forward<MemorialReservedObject>(_Val2)));
 }
+
+// OFFSET: 0x00430AE7
+// FUNCTION: fn_01614
+template <>
+MemorialReservedNode* _Tree_comp_alloc<MemorialReservedTraits>::_Buyheadnode() {
+  _Alnode& _Al = _Getal();
+  MemorialReservedNode* _Pnode = _Al.allocate(1);
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Left), _Pnode);
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Parent), _Pnode);
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Right), _Pnode);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  _Pnode->_Color = _Black;
+  _Pnode->_Isnil = true;
+  return (_Pnode);
+}
+
+template MemorialReservedNode* _Tree_comp_alloc<MemorialReservedTraits>::_Buyheadnode();
 
 // OFFSET: 0x00430B37
 // FUNCTION: fn_01615
