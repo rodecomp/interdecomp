@@ -46,6 +46,7 @@ public:
   void Free(T* in_pObject);
   void Reset();
   int GetAllocSize();
+  int GetFreeSize();
 };
 
 // OFFSET: 0x0043D313
@@ -183,3 +184,4 @@ template <class T> int CMemoryMgr<T>::GetAllocSize() {
 
   return count;
 }
+

@@ -12,6 +12,7 @@ class CUserData;
 class CPartyMgr {
 private:
   /* 0004 */ std::map<unsigned long, CParty*> m_parties;
+public:
   /* 000C */ CMemoryMgr<CParty> m_partyPool;
 
 public:

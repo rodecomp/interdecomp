@@ -337,12 +337,57 @@ int g_guildPoolAllocSize;
 DWORD g_maxProcessTime;
 
 void DestroyProcess();
-int fn_01307(void* pool);
 
 
 
 
 namespace std {
+
+}
+
+
+// OFFSET: 0x00427888
+// FUNCTION: fn_01294
+CProcessResultBase::CProcessResultBase(bool in_bOK, const char* in_pFile, const int& in_Line) : m_Line(in_Line), m_File(in_pFile) {
+  (void)in_bOK;
+}
+
+// OFFSET: 0x00427845
+// FUNCTION: fn_01293
+CProcessResult::CProcessResult(bool in_bOK, const char* in_pMessage, const char* in_pFile, const int& in_Line)
+    : CProcessResultBase(false, in_pFile, in_Line), m_Message(in_pMessage) {
+  (void)in_bOK;
+}
+
+// OFFSET: 0x00427805
+// FUNCTION: fn_01292
+CProcessResult::CProcessResult(bool in_bOK, const std::string& in_Message, const char* in_pFile, const int& in_Line)
+    : CProcessResultBase(false, in_pFile, in_Line), m_Message(in_Message) {
+  (void)in_bOK;
+}
+
+// OFFSET: 0x00427A4D
+// FUNCTION: fn_01298
+CProcessResultBase::~CProcessResultBase() {
+}
+
+// OFFSET: 0x00427A93
+// FUNCTION: fn_01299
+CProcessResult::~CProcessResult() {
+}
+
+
+namespace std {
+// OFFSET: 0x00428642
+// FUNCTION: fn_01324
+template <>
+template <>
+map<unsigned int, int>::_Pairib map<unsigned int, int>::_Try_emplace(const key_type& in_Key) {
+  iterator where = lower_bound(in_Key);
+  if (where == end() || key_comp()(in_Key, where->first))
+    return _Pairib(emplace_hint(where, piecewise_construct, forward_as_tuple(in_Key), forward_as_tuple()), true);
+  return _Pairib(where, false);
+}
 
 }
 
