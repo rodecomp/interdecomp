@@ -11,6 +11,8 @@
 #include "RagnarokServer/InterServer/IGuildInfo.h"
 #include "RagnarokServer/InterServer/IGuildInfoDB.h"
 #include "RagnarokServer/InterServer/PartyDB.h"
+#include "RagnarokServer/shared/NODBCSessionHandler.h"
+#include "RagnarokServer/shared/TimeValue.h"
 
 namespace std {
 typedef _Tset_traits<unsigned long, less<unsigned long>, allocator<unsigned long>, false> GuildIdTraits;
@@ -109,34 +111,6 @@ inline _Tree<GuildIdTraits>::iterator _Tree<GuildIdTraits>::_Insert_at(bool _Add
 }
 }
 
-class NODBCSessionHandler {
-public:
-  /* 0004 */ bool m_isReady;
-  /* 0008 */ void* m_session;
-  /* 000C */ SQLHSTMT m_statement;
-
-  virtual ~NODBCSessionHandler();
-
-  NODBCSessionHandler(std::string dsn);
-  void fn_02260();
-  void fn_02263(const char* file, int line, const char* message);
-  SQLRETURN fn_01920(SQLUSMALLINT column, SQLSMALLINT targetType, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
-  SQLRETURN fn_01921(SQLUSMALLINT parameter, SQLSMALLINT inputOutputType, SQLSMALLINT valueType, SQLSMALLINT parameterType, SQLULEN columnSize,
-                     SQLSMALLINT decimalDigits, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
-  SQLRETURN fn_01922(std::string query);
-  SQLRETURN fn_01923();
-  SQLRETURN MoreResults();
-};
-
-class TimeValue {
-public:
-  /* 0000 */ long m_time;
-
-  TimeValue(long time);
-  ~TimeValue();
-  SQL_TIMESTAMP_STRUCT fn_02625();
-};
-
 // OFFSET: 0x0041BD0C
 // FUNCTION: fn_01002
 CIGuildInfoDB::CIGuildInfoDB() {
@@ -153,17 +127,17 @@ int CIGuildInfoDB::ChangeGuildMaster(unsigned long guildId, unsigned long master
   int returnValue = 0;
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_OUTPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &returnValue, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &masterId, 0, &indicator);
-  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &newMasterId, 0, &indicator);
-  handler.fn_01921(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &newMasterPosition, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_OUTPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &returnValue, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &masterId, 0, &indicator);
+  handler.BindParameter(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &newMasterId, 0, &indicator);
+  handler.BindParameter(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &newMasterPosition, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{ ? = call usp_change_guild_master( ?, ?, ?, ? ) }");
+  SQLRETURN result = handler.ExecDirect("{ ? = call usp_change_guild_master( ?, ?, ?, ? ) }");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 4335, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 4335, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
@@ -171,8 +145,8 @@ int CIGuildInfoDB::ChangeGuildMaster(unsigned long guildId, unsigned long master
   result = handler.MoreResults();
   while (SQL_NO_DATA != result) {
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 4347, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 4347, nullptr);
+      handler.Disconnect();
       return 0;
     }
 
@@ -187,12 +161,12 @@ int CIGuildInfoDB::ChangeGuildMaster(unsigned long guildId, unsigned long master
 int CIGuildInfoDB::DeleteGuildAllyInfo(unsigned long guildId) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call DeleteGuildAllyInfo(?)}");
+  SQLRETURN result = handler.ExecDirect("{call DeleteGuildAllyInfo(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2484, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2484, nullptr);
+    handler.Disconnect();
     return 0;
   }
 
@@ -204,12 +178,12 @@ int CIGuildInfoDB::DeleteGuildAllyInfo(unsigned long guildId) {
 int CIGuildInfoDB::DeleteGuildBanishInfo(unsigned long guildId) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call DeleteGuildBanishInfo(?)}");
+  SQLRETURN result = handler.ExecDirect("{call DeleteGuildBanishInfo(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2550, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2550, nullptr);
+    handler.Disconnect();
     return 0;
   }
 
@@ -221,12 +195,12 @@ int CIGuildInfoDB::DeleteGuildBanishInfo(unsigned long guildId) {
 int CIGuildInfoDB::DeleteGuildMPosition(unsigned long guildId) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call DeleteGuildMPosition(?)}");
+  SQLRETURN result = handler.ExecDirect("{call DeleteGuildMPosition(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2617, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2617, nullptr);
+    handler.Disconnect();
     return 0;
   }
 
@@ -238,14 +212,14 @@ int CIGuildInfoDB::DeleteGuildMPosition(unsigned long guildId) {
 int CIGuildInfoDB::DeleteGuildAllyInfo(unsigned long guildId, unsigned long opponentGuildId, int relation) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &opponentGuildId, 0, &indicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &relation, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &opponentGuildId, 0, &indicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &relation, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call DeleteGuildAllyInfo2(?, ?, ?)}");
+  SQLRETURN result = handler.ExecDirect("{call DeleteGuildAllyInfo2(?, ?, ?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3126, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3126, nullptr);
+    handler.Disconnect();
     return 0;
   }
 
@@ -257,13 +231,13 @@ int CIGuildInfoDB::DeleteGuildAllyInfo(unsigned long guildId, unsigned long oppo
 int CIGuildInfoDB::DeleteGuildBanishInfo(unsigned long guildId, unsigned long characterId) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &characterId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &characterId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call DeleteGuildBanishInfoByGID(?, ?)}");
+  SQLRETURN result = handler.ExecDirect("{call DeleteGuildBanishInfoByGID(?, ?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3189, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3189, nullptr);
+    handler.Disconnect();
     return 0;
   }
 
@@ -275,12 +249,12 @@ int CIGuildInfoDB::DeleteGuildBanishInfo(unsigned long guildId, unsigned long ch
 int CIGuildInfoDB::DeleteGuild(unsigned long guildId) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call DeleteGuild(?)}");
+  SQLRETURN result = handler.ExecDirect("{call DeleteGuild(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2421, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2421, nullptr);
+    handler.Disconnect();
     return 0;
   }
 
@@ -292,12 +266,12 @@ int CIGuildInfoDB::DeleteGuild(unsigned long guildId) {
 int CIGuildInfoDB::DeleteGuildMInfo(unsigned long characterId) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &characterId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &characterId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call DeleteGuildMInfo(?)}");
+  SQLRETURN result = handler.ExecDirect("{call DeleteGuildMInfo(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2017, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2017, nullptr);
+    handler.Disconnect();
     return 0;
   }
 
@@ -309,12 +283,12 @@ int CIGuildInfoDB::DeleteGuildMInfo(unsigned long characterId) {
 int CIGuildInfoDB::DeleteGuildNotice(unsigned long guildId) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call DeleteGuildNotice(?)}");
+  SQLRETURN result = handler.ExecDirect("{call DeleteGuildNotice(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3060, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3060, nullptr);
+    handler.Disconnect();
     return 0;
   }
 
@@ -326,12 +300,12 @@ int CIGuildInfoDB::DeleteGuildNotice(unsigned long guildId) {
 int CIGuildInfoDB::DeleteGuildSkill(unsigned long guildId) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call DeleteGuildSkill(?)}");
+  SQLRETURN result = handler.ExecDirect("{call DeleteGuildSkill(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3740, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3740, nullptr);
+    handler.Disconnect();
     return 0;
   }
 
@@ -343,13 +317,13 @@ int CIGuildInfoDB::DeleteGuildSkill(unsigned long guildId) {
 bool CIGuildInfoDB::DeleteGuildStorage(unsigned long guildId) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{ call usp_DeleteGuildStorage( ? ) }");
+  SQLRETURN result = handler.ExecDirect("{ call usp_DeleteGuildStorage( ? ) }");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 4281, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 4281, nullptr);
+      handler.Disconnect();
     }
     return false;
   }
@@ -362,29 +336,29 @@ bool CIGuildInfoDB::DeleteGuildStorage(unsigned long guildId) {
 unsigned long CIGuildInfoDB::GetGuildId(unsigned long characterId) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &characterId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &characterId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call GetGDIDByGID(?)}");
+  SQLRETURN result = handler.ExecDirect("{call GetGDIDByGID(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1431, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1431, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
 
   unsigned long guildId = 0;
-  handler.fn_01920(1, SQL_C_SLONG, &guildId, 0, &indicator);
+  handler.BindCol(1, SQL_C_SLONG, &guildId, 0, &indicator);
 
-  result = handler.fn_01923();
+  result = handler.Fetch();
   if (SQL_NO_DATA == result) {
     guildId = 0;
     return 0;
   }
 
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1446, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1446, nullptr);
+    handler.Disconnect();
     return 0;
   }
 
@@ -395,21 +369,21 @@ unsigned long CIGuildInfoDB::GetGuildId(unsigned long characterId) {
 // FUNCTION: fn_01017
 bool CIGuildInfoDB::GetGuildAgit(std::set<unsigned long>& guildIds) {
   NODBCSessionHandler handler(g_characterDSN);
-  SQLRETURN result = handler.fn_01922("{call GetGuildAgitDB}");
+  SQLRETURN result = handler.ExecDirect("{call GetGuildAgitDB}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3851, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3851, nullptr);
+      handler.Disconnect();
     }
     return false;
   }
 
   unsigned long guildId = 0;
   SQLLEN indicator = 0;
-  handler.fn_01920(1, SQL_C_SLONG, &guildId, 0, &indicator);
+  handler.BindCol(1, SQL_C_SLONG, &guildId, 0, &indicator);
 
   while (true) {
-    switch (handler.fn_01923()) {
+    switch (handler.Fetch()) {
     case SQL_SUCCESS:
     case SQL_SUCCESS_WITH_INFO:
       guildIds.insert(guildId);
@@ -417,8 +391,8 @@ bool CIGuildInfoDB::GetGuildAgit(std::set<unsigned long>& guildIds) {
     case SQL_NO_DATA:
       return true;
     default:
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3876, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3876, nullptr);
+      handler.Disconnect();
       return false;
     }
   }
@@ -429,13 +403,13 @@ bool CIGuildInfoDB::GetGuildAgit(std::set<unsigned long>& guildIds) {
 int CIGuildInfoDB::GetGuildAllyInfo(unsigned long guildId, int* size, GUILDALLYINFO* allies) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call GetGuildAllyInfo(?)}");
+  SQLRETURN result = handler.ExecDirect("{call GetGuildAllyInfo(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 919, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 919, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
@@ -443,16 +417,16 @@ int CIGuildInfoDB::GetGuildAllyInfo(unsigned long guildId, int* size, GUILDALLYI
   SQLLEN textIndicator = SQL_NTS;
   int count = 0;
   GUILDALLYINFO record = {0};
-  handler.fn_01920(1, SQL_C_SLONG, &record.GDID, 0, &indicator);
-  handler.fn_01920(2, SQL_C_SLONG, &record.OpponentGDID, 0, &indicator);
-  handler.fn_01920(3, SQL_C_CHAR, record.GuildName, sizeof(record.GuildName), &textIndicator);
-  handler.fn_01920(4, SQL_C_SLONG, &record.Relation, 0, &indicator);
+  handler.BindCol(1, SQL_C_SLONG, &record.GDID, 0, &indicator);
+  handler.BindCol(2, SQL_C_SLONG, &record.OpponentGDID, 0, &indicator);
+  handler.BindCol(3, SQL_C_CHAR, record.GuildName, sizeof(record.GuildName), &textIndicator);
+  handler.BindCol(4, SQL_C_SLONG, &record.Relation, 0, &indicator);
 
-  result = handler.fn_01923();
+  result = handler.Fetch();
   while (SQL_NO_DATA != result) {
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 940, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 940, nullptr);
+      handler.Disconnect();
       return 0;
     }
 
@@ -464,7 +438,7 @@ int CIGuildInfoDB::GetGuildAllyInfo(unsigned long guildId, int* size, GUILDALLYI
     ++count;
     *size = count * sizeof(record);
 
-    result = handler.fn_01923();
+    result = handler.Fetch();
   }
 
   return count;
@@ -477,28 +451,28 @@ int CIGuildInfoDB::GetGuildBanishInfo(unsigned long guildId, int* size, GUILDBAN
   SQLLEN indicator = 0;
   SQLLEN textIndicator = SQL_NTS;
   int count = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call usp_get_guild_banish_info2(?)}");
+  SQLRETURN result = handler.ExecDirect("{call usp_get_guild_banish_info2(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1136, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1136, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
 
   GUILDBANISHINFO record;
-  handler.fn_01920(1, SQL_C_SLONG, &record.GDID, 0, &indicator);
-  handler.fn_01920(2, SQL_C_CHAR, record.Reason, 40, &textIndicator);
-  handler.fn_01920(3, SQL_C_SLONG, &record.GID, 0, &indicator);
-  handler.fn_01920(4, SQL_C_SLONG, &record.AID, 0, &indicator);
+  handler.BindCol(1, SQL_C_SLONG, &record.GDID, 0, &indicator);
+  handler.BindCol(2, SQL_C_CHAR, record.Reason, 40, &textIndicator);
+  handler.BindCol(3, SQL_C_SLONG, &record.GID, 0, &indicator);
+  handler.BindCol(4, SQL_C_SLONG, &record.AID, 0, &indicator);
 
-  result = handler.fn_01923();
+  result = handler.Fetch();
   while (SQL_NO_DATA != result) {
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1194, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1194, nullptr);
+      handler.Disconnect();
       return 0;
     }
 
@@ -510,7 +484,7 @@ int CIGuildInfoDB::GetGuildBanishInfo(unsigned long guildId, int* size, GUILDBAN
     ++count;
     *size = count * sizeof(record);
 
-    result = handler.fn_01923();
+    result = handler.Fetch();
   }
 
   return count;
@@ -521,13 +495,13 @@ int CIGuildInfoDB::GetGuildBanishInfo(unsigned long guildId, int* size, GUILDBAN
 int CIGuildInfoDB::GetGuildInfo(unsigned long guildId, GUILDINFO* info) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call usp_get_guild_info( ? ) }");
+  SQLRETURN result = handler.ExecDirect("{call usp_get_guild_info( ? ) }");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 403, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 403, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
@@ -535,34 +509,34 @@ int CIGuildInfoDB::GetGuildInfo(unsigned long guildId, GUILDINFO* info) {
   SQLLEN textIndicator = SQL_NTS;
   SQLLEN timeIndicator = SQL_NTS;
   SQL_TIMESTAMP_STRUCT timestamp;
-  handler.fn_01920(1, SQL_C_SLONG, &info->GDID, 0, &indicator);
-  handler.fn_01920(2, SQL_C_SLONG, &info->Level, 0, &indicator);
-  handler.fn_01920(3, SQL_C_CHAR, info->Name, sizeof(info->Name), &textIndicator);
-  handler.fn_01920(4, SQL_C_SLONG, &info->MaxUserNum, 0, &indicator);
-  handler.fn_01920(5, SQL_C_SLONG, &info->Honor, 0, &indicator);
-  handler.fn_01920(6, SQL_C_SLONG, &info->Virtue, 0, &indicator);
-  handler.fn_01920(7, SQL_C_SLONG, &info->Type, 0, &indicator);
-  handler.fn_01920(8, SQL_C_SLONG, &info->Class, 0, &indicator);
-  handler.fn_01920(9, SQL_C_SLONG, &info->Money, 0, &indicator);
-  handler.fn_01920(10, SQL_C_SLONG, &info->ArenaWin, 0, &indicator);
-  handler.fn_01920(11, SQL_C_SLONG, &info->ArenaLose, 0, &indicator);
-  handler.fn_01920(12, SQL_C_SLONG, &info->ArenaDrawn, 0, &indicator);
-  handler.fn_01920(13, SQL_C_CHAR, info->ManageLand, sizeof(info->ManageLand), &textIndicator);
-  handler.fn_01920(14, SQL_C_SLONG, &info->Exp, 0, &indicator);
-  handler.fn_01920(15, SQL_C_SLONG, &info->EmblemVersion, 0, &indicator);
-  handler.fn_01920(16, SQL_C_SLONG, &info->Point, 0, &indicator);
-  handler.fn_01920(17, SQL_C_CHAR, info->Desc, sizeof(info->Desc), &textIndicator);
-  handler.fn_01920(18, SQL_C_SLONG, &info->MasterGID, 0, &indicator);
-  handler.fn_01920(19, SQL_C_TYPE_TIMESTAMP, &timestamp, 8, &timeIndicator);
+  handler.BindCol(1, SQL_C_SLONG, &info->GDID, 0, &indicator);
+  handler.BindCol(2, SQL_C_SLONG, &info->Level, 0, &indicator);
+  handler.BindCol(3, SQL_C_CHAR, info->Name, sizeof(info->Name), &textIndicator);
+  handler.BindCol(4, SQL_C_SLONG, &info->MaxUserNum, 0, &indicator);
+  handler.BindCol(5, SQL_C_SLONG, &info->Honor, 0, &indicator);
+  handler.BindCol(6, SQL_C_SLONG, &info->Virtue, 0, &indicator);
+  handler.BindCol(7, SQL_C_SLONG, &info->Type, 0, &indicator);
+  handler.BindCol(8, SQL_C_SLONG, &info->Class, 0, &indicator);
+  handler.BindCol(9, SQL_C_SLONG, &info->Money, 0, &indicator);
+  handler.BindCol(10, SQL_C_SLONG, &info->ArenaWin, 0, &indicator);
+  handler.BindCol(11, SQL_C_SLONG, &info->ArenaLose, 0, &indicator);
+  handler.BindCol(12, SQL_C_SLONG, &info->ArenaDrawn, 0, &indicator);
+  handler.BindCol(13, SQL_C_CHAR, info->ManageLand, sizeof(info->ManageLand), &textIndicator);
+  handler.BindCol(14, SQL_C_SLONG, &info->Exp, 0, &indicator);
+  handler.BindCol(15, SQL_C_SLONG, &info->EmblemVersion, 0, &indicator);
+  handler.BindCol(16, SQL_C_SLONG, &info->Point, 0, &indicator);
+  handler.BindCol(17, SQL_C_CHAR, info->Desc, sizeof(info->Desc), &textIndicator);
+  handler.BindCol(18, SQL_C_SLONG, &info->MasterGID, 0, &indicator);
+  handler.BindCol(19, SQL_C_TYPE_TIMESTAMP, &timestamp, 8, &timeIndicator);
 
-  result = handler.fn_01923();
+  result = handler.Fetch();
   if (SQL_NO_DATA == result) {
     return 0;
   }
 
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 446, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 446, nullptr);
+    handler.Disconnect();
     return 0;
   }
 
@@ -588,36 +562,36 @@ int CIGuildInfoDB::GetGuildMInfo(unsigned long guildId, int* size, GUILDMINFO* m
   SQLLEN indicator = 0;
   SQLLEN textIndicator = SQL_NTS;
   int count = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call usp_get_guild_member_Inof2(?)}");
+  SQLRETURN result = handler.ExecDirect("{call usp_get_guild_member_Inof2(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 729, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 729, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
 
   GUILDMINFO record;
-  handler.fn_01920(1, SQL_C_SLONG, &record.GID, 0, &indicator);
-  handler.fn_01920(2, SQL_C_SLONG, &record.Level, 0, &indicator);
-  handler.fn_01920(3, SQL_C_SLONG, &record.job, 0, &indicator);
-  handler.fn_01920(4, SQL_C_CHAR, record.Memo, sizeof(record.Memo), &textIndicator);
-  handler.fn_01920(5, SQL_C_SLONG, &record.Service, 0, &indicator);
-  handler.fn_01920(6, SQL_C_SLONG, &record.MemberExp, 0, &indicator);
-  handler.fn_01920(7, SQL_C_SLONG, &record.GDID, 0, &indicator);
-  handler.fn_01920(8, SQL_C_SLONG, &record.AID, 0, &indicator);
-  handler.fn_01920(9, SQL_C_SLONG, &record.PositionID, 0, &indicator);
+  handler.BindCol(1, SQL_C_SLONG, &record.GID, 0, &indicator);
+  handler.BindCol(2, SQL_C_SLONG, &record.Level, 0, &indicator);
+  handler.BindCol(3, SQL_C_SLONG, &record.job, 0, &indicator);
+  handler.BindCol(4, SQL_C_CHAR, record.Memo, sizeof(record.Memo), &textIndicator);
+  handler.BindCol(5, SQL_C_SLONG, &record.Service, 0, &indicator);
+  handler.BindCol(6, SQL_C_SLONG, &record.MemberExp, 0, &indicator);
+  handler.BindCol(7, SQL_C_SLONG, &record.GDID, 0, &indicator);
+  handler.BindCol(8, SQL_C_SLONG, &record.AID, 0, &indicator);
+  handler.BindCol(9, SQL_C_SLONG, &record.PositionID, 0, &indicator);
   record.sex = 0;
   record.headPalette = 0;
   record.head = 0;
 
-  result = handler.fn_01923();
+  result = handler.Fetch();
   while (SQL_NO_DATA != result) {
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 802, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 802, nullptr);
+      handler.Disconnect();
       return 0;
     }
 
@@ -631,7 +605,7 @@ int CIGuildInfoDB::GetGuildMInfo(unsigned long guildId, int* size, GUILDMINFO* m
       *size = count * sizeof(record);
     }
 
-    result = handler.fn_01923();
+    result = handler.Fetch();
   }
 
   return count;
@@ -642,13 +616,13 @@ int CIGuildInfoDB::GetGuildMInfo(unsigned long guildId, int* size, GUILDMINFO* m
 int CIGuildInfoDB::GetGuildMPosition(unsigned long guildId, int* size, GUILDMPOSITION* positions) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call usp_GetGuildMPositionDB(?)}");
+  SQLRETURN result = handler.ExecDirect("{call usp_GetGuildMPositionDB(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1296, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1296, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
@@ -656,20 +630,20 @@ int CIGuildInfoDB::GetGuildMPosition(unsigned long guildId, int* size, GUILDMPOS
   SQLLEN textIndicator = SQL_NTS;
   int count = 0;
   GUILDMPOSITION record;
-  handler.fn_01920(1, SQL_C_SLONG, &record.GDID, 0, &indicator);
-  handler.fn_01920(2, SQL_C_SLONG, &record.Grade, 0, &indicator);
-  handler.fn_01920(3, SQL_C_CHAR, record.PosName, sizeof(record.PosName), &textIndicator);
-  handler.fn_01920(4, SQL_C_SLONG, &record.StorageRight, 0, &indicator);
-  handler.fn_01920(5, SQL_C_SLONG, &record.JoinRight, 0, &indicator);
-  handler.fn_01920(6, SQL_C_SLONG, &record.PenaltyRight, 0, &indicator);
-  handler.fn_01920(7, SQL_C_SLONG, &record.PositionID, 0, &indicator);
-  handler.fn_01920(8, SQL_C_SLONG, &record.Service, 0, &indicator);
+  handler.BindCol(1, SQL_C_SLONG, &record.GDID, 0, &indicator);
+  handler.BindCol(2, SQL_C_SLONG, &record.Grade, 0, &indicator);
+  handler.BindCol(3, SQL_C_CHAR, record.PosName, sizeof(record.PosName), &textIndicator);
+  handler.BindCol(4, SQL_C_SLONG, &record.StorageRight, 0, &indicator);
+  handler.BindCol(5, SQL_C_SLONG, &record.JoinRight, 0, &indicator);
+  handler.BindCol(6, SQL_C_SLONG, &record.PenaltyRight, 0, &indicator);
+  handler.BindCol(7, SQL_C_SLONG, &record.PositionID, 0, &indicator);
+  handler.BindCol(8, SQL_C_SLONG, &record.Service, 0, &indicator);
 
-  result = handler.fn_01923();
+  result = handler.Fetch();
   while (SQL_NO_DATA != result) {
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1333, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1333, nullptr);
+      handler.Disconnect();
       return 0;
     }
 
@@ -681,7 +655,7 @@ int CIGuildInfoDB::GetGuildMPosition(unsigned long guildId, int* size, GUILDMPOS
     ++count;
     *size = count * sizeof(record);
 
-    result = handler.fn_01923();
+    result = handler.Fetch();
   }
 
   return count;
@@ -692,30 +666,30 @@ int CIGuildInfoDB::GetGuildMPosition(unsigned long guildId, int* size, GUILDMPOS
 int CIGuildInfoDB::GetGuildNotice(unsigned long guildId, GUILDNOTICE* notice) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call GetGuildNoticeDB(?)}");
+  SQLRETURN result = handler.ExecDirect("{call GetGuildNoticeDB(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1041, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1041, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
 
   SQLLEN textIndicator = SQL_NTS;
-  handler.fn_01920(1, SQL_C_SLONG, &notice->GDID, 0, &indicator);
-  handler.fn_01920(2, SQL_C_CHAR, notice->Subject, sizeof(notice->Subject), &textIndicator);
-  handler.fn_01920(3, SQL_C_CHAR, notice->Notice, sizeof(notice->Notice), &textIndicator);
+  handler.BindCol(1, SQL_C_SLONG, &notice->GDID, 0, &indicator);
+  handler.BindCol(2, SQL_C_CHAR, notice->Subject, sizeof(notice->Subject), &textIndicator);
+  handler.BindCol(3, SQL_C_CHAR, notice->Notice, sizeof(notice->Notice), &textIndicator);
 
-  result = handler.fn_01923();
+  result = handler.Fetch();
   if (SQL_NO_DATA == result) {
     return 0;
   }
 
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1059, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1059, nullptr);
+    handler.Disconnect();
     return 0;
   }
 
@@ -727,24 +701,24 @@ int CIGuildInfoDB::GetGuildNotice(unsigned long guildId, GUILDNOTICE* notice) {
 std::pair<bool, unsigned long> CIGuildInfoDB::GetGuildStorePermission(unsigned long guildId) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{ call usp_GetGuildStorePermGID( ? ) }");
+  SQLRETURN result = handler.ExecDirect("{ call usp_GetGuildStorePermGID( ? ) }");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 4111, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 4111, nullptr);
+      handler.Disconnect();
     }
     return std::pair<bool, unsigned long>(false, 0);
   }
 
   unsigned long characterId = 0;
-  handler.fn_01920(1, SQL_C_SLONG, &characterId, 0, &indicator);
+  handler.BindCol(1, SQL_C_SLONG, &characterId, 0, &indicator);
 
-  result = handler.fn_01923();
+  result = handler.Fetch();
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 4124, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 4124, nullptr);
+    handler.Disconnect();
     return std::pair<bool, unsigned long>(false, 0);
   }
 
@@ -757,30 +731,30 @@ int CIGuildSkillDB::GetGuildSkill(unsigned long guildId, unsigned char* skillInf
   NODBCSessionHandler handler(g_characterDSN);
   unsigned long id = guildId;
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &id, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &id, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call GetGuildSkill(?)}");
+  SQLRETURN result = handler.ExecDirect("{call GetGuildSkill(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3344, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3344, nullptr);
+      handler.Disconnect();
     }
     return -1;
   }
 
   SQLLEN pointIndicator = 0;
   SQLLEN skillIndicator = SQL_NTS;
-  handler.fn_01920(1, SQL_C_BINARY, skillInfo, 300, &skillIndicator);
-  handler.fn_01920(2, SQL_C_SLONG, skillPoint, 0, &pointIndicator);
+  handler.BindCol(1, SQL_C_BINARY, skillInfo, 300, &skillIndicator);
+  handler.BindCol(2, SQL_C_SLONG, skillPoint, 0, &pointIndicator);
 
-  result = handler.fn_01923();
+  result = handler.Fetch();
   if (SQL_NO_DATA == result) {
     return 0;
   }
 
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3358, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3358, nullptr);
+    handler.Disconnect();
     return -1;
   }
 
@@ -793,16 +767,16 @@ int CIGuildInfoDB::InsertGuildAllyInfo(GUILDALLYINFO* ally) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
   SQLLEN textIndicator = SQL_NTS;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &ally->GDID, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &ally->OpponentGDID, 0, &indicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(ally->GuildName), 0, ally->GuildName, 0, &textIndicator);
-  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &ally->Relation, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &ally->GDID, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &ally->OpponentGDID, 0, &indicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(ally->GuildName), 0, ally->GuildName, 0, &textIndicator);
+  handler.BindParameter(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &ally->Relation, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call InsertGuildAllyInfo(?,?,?,?)}");
+  SQLRETURN result = handler.ExecDirect("{call InsertGuildAllyInfo(?,?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2196, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2196, nullptr);
+      handler.Disconnect();
     }
     return -1;
   }
@@ -816,16 +790,16 @@ int CIGuildInfoDB::InsertGuildBanishInfo(GUILDBANISHINFO* banish) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
   SQLLEN textIndicator = SQL_NTS;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &banish->GDID, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, 40, 0, banish->Reason, 0, &textIndicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &banish->GID, 0, &indicator);
-  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &banish->AID, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &banish->GDID, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, 40, 0, banish->Reason, 0, &textIndicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &banish->GID, 0, &indicator);
+  handler.BindParameter(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &banish->AID, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call usp_insert_guild_banish_info2(?,?,?,?)}");
+  SQLRETURN result = handler.ExecDirect("{call usp_insert_guild_banish_info2(?,?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2108, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2108, nullptr);
+      handler.Disconnect();
     }
     return -1;
   }
@@ -839,20 +813,20 @@ int CIGuildInfoDB::InsertGuildMPosition(GUILDMPOSITION* position) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
   SQLLEN textIndicator = SQL_NTS;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->GDID, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->Grade, 0, &indicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(position->PosName), 0, position->PosName, 0, &textIndicator);
-  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->StorageRight, 0, &indicator);
-  handler.fn_01921(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->JoinRight, 0, &indicator);
-  handler.fn_01921(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->PenaltyRight, 0, &indicator);
-  handler.fn_01921(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->PositionID, 0, &indicator);
-  handler.fn_01921(8, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->Service, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->GDID, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->Grade, 0, &indicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(position->PosName), 0, position->PosName, 0, &textIndicator);
+  handler.BindParameter(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->StorageRight, 0, &indicator);
+  handler.BindParameter(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->JoinRight, 0, &indicator);
+  handler.BindParameter(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->PenaltyRight, 0, &indicator);
+  handler.BindParameter(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->PositionID, 0, &indicator);
+  handler.BindParameter(8, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->Service, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call usp_InsertGuildMPosition(?,?,?,?,?,?,?,?)}");
+  SQLRETURN result = handler.ExecDirect("{call usp_InsertGuildMPosition(?,?,?,?,?,?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2289, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2289, nullptr);
+      handler.Disconnect();
     }
     return -1;
   }
@@ -866,21 +840,21 @@ int CIGuildInfoDB::InsertGuildMInfo(GUILDMINFO* member) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
   SQLLEN textIndicator = SQL_NTS;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->GID, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->Level, 0, &indicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->job, 0, &indicator);
-  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(member->Memo), 0, member->Memo, 0, &textIndicator);
-  handler.fn_01921(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->Service, 0, &indicator);
-  handler.fn_01921(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->MemberExp, 0, &indicator);
-  handler.fn_01921(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->GDID, 0, &indicator);
-  handler.fn_01921(8, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->AID, 0, &indicator);
-  handler.fn_01921(9, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->PositionID, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->GID, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->Level, 0, &indicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->job, 0, &indicator);
+  handler.BindParameter(4, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(member->Memo), 0, member->Memo, 0, &textIndicator);
+  handler.BindParameter(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->Service, 0, &indicator);
+  handler.BindParameter(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->MemberExp, 0, &indicator);
+  handler.BindParameter(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->GDID, 0, &indicator);
+  handler.BindParameter(8, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->AID, 0, &indicator);
+  handler.BindParameter(9, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->PositionID, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call usp_insert_guild_member_info2(?,?,?,?,?,?,?,?,?)}");
+  SQLRETURN result = handler.ExecDirect("{call usp_insert_guild_member_info2(?,?,?,?,?,?,?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1923, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1923, nullptr);
+      handler.Disconnect();
     }
     return -1;
   }
@@ -893,13 +867,13 @@ int CIGuildInfoDB::InsertGuildMInfo(GUILDMINFO* member) {
 int CIGuildInfoDB::InsertGuildNotice(unsigned long guildId) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call InsertGuildNotice(?)}");
+  SQLRETURN result = handler.ExecDirect("{call InsertGuildNotice(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2929, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2929, nullptr);
+      handler.Disconnect();
     }
     return -1;
   }
@@ -912,13 +886,13 @@ int CIGuildInfoDB::InsertGuildNotice(unsigned long guildId) {
 void CIGuildSkillDB::InsertGuildSkill(unsigned long guildId, int skillPoint) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &skillPoint, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &skillPoint, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call InsertGuildSkill(?, ?)}");
+  SQLRETURN result = handler.ExecDirect("{call InsertGuildSkill(?, ?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-    handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3680, nullptr);
-    handler.fn_02260();
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3680, nullptr);
+    handler.Disconnect();
   }
 }
 
@@ -930,26 +904,26 @@ int CIGuildInfoDB::InsertGuild(unsigned long masterId, const char* guildName) {
   char name[24] = {0};
   SQLLEN indicator = 0;
   memcpy(name, guildName, sizeof(name));
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(name), 0, name, 0, &textIndicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &masterId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(name), 0, name, 0, &textIndicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &masterId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call usp_InsertGuild2( ?, ? )}");
+  SQLRETURN result = handler.ExecDirect("{call usp_InsertGuild2( ?, ? )}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 39, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 39, nullptr);
+      handler.Disconnect();
     }
     return -1;
   }
 
   int guildId = 0;
-  handler.fn_01920(1, SQL_C_SLONG, &guildId, 0, nullptr);
+  handler.BindCol(1, SQL_C_SLONG, &guildId, 0, nullptr);
 
-  result = handler.fn_01923();
+  result = handler.Fetch();
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 52, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 52, nullptr);
+      handler.Disconnect();
     }
     return -1;
   }
@@ -981,31 +955,31 @@ int CIGuildInfoDB::UpdateGuildInfo(CIGuildInfo* guild) {
   int masterGID = guild->m_masterGID;
   TimeValue time(guild->m_lastMasterChangeTime);
   SQL_TIMESTAMP_STRUCT timestamp = time.fn_02625();
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &GDID, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &level, 0, &indicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(guild->m_guildName), 0, guild->m_guildName, 0, &textIndicator);
-  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &maxUserNum, 0, &indicator);
-  handler.fn_01921(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &honor, 0, &indicator);
-  handler.fn_01921(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &virtue, 0, &indicator);
-  handler.fn_01921(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &type, 0, &indicator);
-  handler.fn_01921(8, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildClass, 0, &indicator);
-  handler.fn_01921(9, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &money, 0, &indicator);
-  handler.fn_01921(10, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &arenaWin, 0, &indicator);
-  handler.fn_01921(11, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &arenaLose, 0, &indicator);
-  handler.fn_01921(12, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &arenaDrawn, 0, &indicator);
-  handler.fn_01921(13, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(guild->m_manageLand), 0, guild->m_manageLand, 0, &textIndicator);
-  handler.fn_01921(14, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &exp, 0, &indicator);
-  handler.fn_01921(15, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &emblemVersion, 0, &indicator);
-  handler.fn_01921(16, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &point, 0, &indicator);
-  handler.fn_01921(17, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(guild->m_desc), 0, guild->m_desc, 0, &textIndicator);
-  handler.fn_01921(18, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &masterGID, 0, &indicator);
-  handler.fn_01921(19, SQL_PARAM_INPUT, SQL_C_TYPE_TIMESTAMP, SQL_TYPE_TIMESTAMP, 22, 0, &timestamp, sizeof(timestamp), &timeIndicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &GDID, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &level, 0, &indicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(guild->m_guildName), 0, guild->m_guildName, 0, &textIndicator);
+  handler.BindParameter(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &maxUserNum, 0, &indicator);
+  handler.BindParameter(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &honor, 0, &indicator);
+  handler.BindParameter(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &virtue, 0, &indicator);
+  handler.BindParameter(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &type, 0, &indicator);
+  handler.BindParameter(8, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildClass, 0, &indicator);
+  handler.BindParameter(9, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &money, 0, &indicator);
+  handler.BindParameter(10, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &arenaWin, 0, &indicator);
+  handler.BindParameter(11, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &arenaLose, 0, &indicator);
+  handler.BindParameter(12, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &arenaDrawn, 0, &indicator);
+  handler.BindParameter(13, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(guild->m_manageLand), 0, guild->m_manageLand, 0, &textIndicator);
+  handler.BindParameter(14, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &exp, 0, &indicator);
+  handler.BindParameter(15, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &emblemVersion, 0, &indicator);
+  handler.BindParameter(16, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &point, 0, &indicator);
+  handler.BindParameter(17, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(guild->m_desc), 0, guild->m_desc, 0, &textIndicator);
+  handler.BindParameter(18, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &masterGID, 0, &indicator);
+  handler.BindParameter(19, SQL_PARAM_INPUT, SQL_C_TYPE_TIMESTAMP, SQL_TYPE_TIMESTAMP, 22, 0, &timestamp, sizeof(timestamp), &timeIndicator);
 
-  SQLRETURN result = handler.fn_01922("{call UpdateGuildInfo2( ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)}");
+  SQLRETURN result = handler.ExecDirect("{call UpdateGuildInfo2( ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1578, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 1578, nullptr);
+      handler.Disconnect();
     }
     return -1;
   }
@@ -1018,18 +992,18 @@ int CIGuildInfoDB::UpdateGuildInfo(CIGuildInfo* guild) {
 int CIGuildInfoDB::UpdateGuildMember(unsigned long guildId, unsigned long characterId, int service, int memberExp, int memberExpLevel, int memberExpPoint) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &characterId, 0, &indicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &service, 0, &indicator);
-  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &memberExp, 0, &indicator);
-  handler.fn_01921(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &memberExpLevel, 0, &indicator);
-  handler.fn_01921(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &memberExpPoint, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &characterId, 0, &indicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &service, 0, &indicator);
+  handler.BindParameter(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &memberExp, 0, &indicator);
+  handler.BindParameter(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &memberExpLevel, 0, &indicator);
+  handler.BindParameter(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &memberExpPoint, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call UpdateGuildMember(?,?,?,?,?,?)}");
+  SQLRETURN result = handler.ExecDirect("{call UpdateGuildMember(?,?,?,?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3273, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3273, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
@@ -1043,15 +1017,15 @@ int CIGuildInfoDB::UpdateGuildNotice(unsigned long guildId, const char* subject,
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
   SQLLEN textIndicator = SQL_NTS;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, 60, 0, const_cast<char*>(subject), 0, &textIndicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, 120, 0, const_cast<char*>(notice), 0, &textIndicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, 60, 0, const_cast<char*>(subject), 0, &textIndicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, 120, 0, const_cast<char*>(notice), 0, &textIndicator);
 
-  SQLRETURN result = handler.fn_01922("{call UpdateGuildNotice(?,?,?)}");
+  SQLRETURN result = handler.ExecDirect("{call UpdateGuildNotice(?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2995, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2995, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
@@ -1064,15 +1038,15 @@ int CIGuildInfoDB::UpdateGuildNotice(unsigned long guildId, const char* subject,
 bool CIGuildInfoDB::UpdateGuildStorePermission(unsigned long guildId, unsigned long characterId, int permission) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &characterId, 0, &indicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &permission, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &characterId, 0, &indicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &permission, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{ call usp_UpdateGuildStorePermGID2( ?, ?, ? ) }");
+  SQLRETURN result = handler.ExecDirect("{ call usp_UpdateGuildStorePermGID2( ?, ?, ? ) }");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 4187, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 4187, nullptr);
+      handler.Disconnect();
     }
     return false;
   }
@@ -1085,15 +1059,15 @@ bool CIGuildInfoDB::UpdateGuildStorePermission(unsigned long guildId, unsigned l
 int CIGuildInfoDB::UpdateGuildMInfoPosition(unsigned long guildId, unsigned long characterId, int positionId) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &characterId, 0, &indicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &positionId, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &characterId, 0, &indicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &positionId, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call UpdateGuildMInfoPos(?,?,?)}");
+  SQLRETURN result = handler.ExecDirect("{call UpdateGuildMInfoPos(?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2792, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2792, nullptr);
+      handler.Disconnect();
     }
     return 0;
   }
@@ -1107,19 +1081,19 @@ bool CIGuildInfoDB::UpdateGuildMPosition(unsigned long guildId, GuildPositionUpd
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
   SQLLEN textIndicator = SQL_NTS;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->field_0000, 0, &indicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->field_000C, 0, &indicator);
-  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(position->name), 0, position->name, 0, &textIndicator);
-  handler.fn_01921(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value1, 0, &indicator);
-  handler.fn_01921(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value2, 0, &indicator);
-  handler.fn_01921(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value3, 0, &indicator);
+  handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->field_0000, 0, &indicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->field_000C, 0, &indicator);
+  handler.BindParameter(4, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(position->name), 0, position->name, 0, &textIndicator);
+  handler.BindParameter(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value1, 0, &indicator);
+  handler.BindParameter(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value2, 0, &indicator);
+  handler.BindParameter(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value3, 0, &indicator);
 
-  SQLRETURN result = handler.fn_01922("{call usp_UpdateGuildMPos(?,?,?,?,?,?,?)}");
+  SQLRETURN result = handler.ExecDirect("{call usp_UpdateGuildMPos(?,?,?,?,?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2691, nullptr);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 2691, nullptr);
+      handler.Disconnect();
     }
     return false;
   }
@@ -1138,28 +1112,28 @@ int CIGuildSkillDB::UpdateGuildSkill(unsigned long guildId, const unsigned char*
     SQLLEN indicator = 0;
     SQLLEN skillIndicator = size;
     SQLLEN pointIndicator = 0;
-    handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
-    handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_BINARY, SQL_VARBINARY, size, 0, buffer, 0, &skillIndicator);
-    handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &skillPoint, 0, &pointIndicator);
+    handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+    handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_BINARY, SQL_VARBINARY, size, 0, buffer, 0, &skillIndicator);
+    handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &skillPoint, 0, &pointIndicator);
     memcpy(buffer, skillInfo, size);
 
-    SQLRETURN result = handler.fn_01922("{call UpdateGuildSkill(?, ?, ?)}");
+    SQLRETURN result = handler.ExecDirect("{call UpdateGuildSkill(?, ?, ?)}");
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
       if (SQL_NO_DATA != result) {
-        handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3542, nullptr);
-        handler.fn_02260();
+        handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3542, nullptr);
+        handler.Disconnect();
       }
       return 0;
     }
   } else {
     SQLLEN indicator = 0;
-    handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
+    handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
 
-    SQLRETURN result = handler.fn_01922("update skill set skillInfo=NULL where GDID = ?");
+    SQLRETURN result = handler.ExecDirect("update skill set skillInfo=NULL where GDID = ?");
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
       if (SQL_NO_DATA != result) {
-        handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3557, nullptr);
-        handler.fn_02260();
+        handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfodb.cpp", 3557, nullptr);
+        handler.Disconnect();
       }
       return 0;
     }
