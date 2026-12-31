@@ -4,17 +4,7 @@
 #include <cstring>
 #include <string>
 
-class CManagerAuth {
-  static CManagerAuth* m_cpSelf;
-
-public:
-  // INLINED
-  static CManagerAuth* GetObj() {
-    return m_cpSelf;
-  }
-
-  bool fn_00340(std::string id, std::string password);
-};
+#include "RagnarokServer/InterServer/CManagerAuth.h"
 
 // GLOBAL: gl_00153
 CMClient g_mClient;
