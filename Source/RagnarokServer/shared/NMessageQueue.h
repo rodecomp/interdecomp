@@ -6,9 +6,9 @@
 
 class NMessageQueue {
 private:
-  class lcData { /* 0000 */
+  class lcData {
   public:
-    unsigned int m_Message;
+    /* 0000 */ unsigned int m_Message;
     /* 0004 */ unsigned int m_wParam;
     /* 0008 */ unsigned int m_lParam;
 

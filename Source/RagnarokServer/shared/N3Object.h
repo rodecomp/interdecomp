@@ -32,8 +32,8 @@ public:
     ItemTradeLogThread = 110,
     CASyncDBLogMgr = 111,
   };
-/* 0004 */ private:
-  const unsigned int m_MyID;
+private:
+  /* 0004 */ const unsigned int m_MyID;
 
 public:
   // INLINED

@@ -6,8 +6,9 @@
 
 class N3MessageQueue {
 private:
-  class lcData {/* 0000 */ public:
-    unsigned int m_Message;
+  class lcData {
+  public:
+    /* 0000 */ unsigned int m_Message;
     /* 0004 */ unsigned int m_wParam;
     /* 0008 */ unsigned int m_lParam;
 
@@ -16,7 +17,7 @@ private:
         : m_Message(in_Message), m_wParam(in_wParam), m_lParam(in_lParam) {
     }
   };
-/* 0004 */ CRITICAL_SECTION m_CS;
+  /* 0004 */ CRITICAL_SECTION m_CS;
   /* 001C */ std::deque<lcData> m_Queue;
   /* 0030 */ HANDLE m_hSemaphore;
   /* 0034 */ bool m_bOK;

@@ -10,8 +10,8 @@ public:
     STATE_RUN = 1,
     STATE_SUSPEND = 2,
   };
-/* 0004 */ private:
-  unsigned long m_ThreadID;
+private:
+  /* 0004 */ unsigned long m_ThreadID;
   /* 0008 */ bool m_bOK;
   /* 000C */ enumState m_State;
   /* 0010 */ HANDLE m_hThread;
