@@ -1758,9 +1758,9 @@ void CIGuildInfo::fn_00992(char type, int zsid, int AID, int GID, int GDID, int 
   packet.PacketType = 0x295D;
   packet.Type = type;
   packet.GDID = GDID;
-  packet.GID = GID;
   packet.Right = 0;
   packet.AID = AID;
+  packet.GID = GID;
 
   if (GDID != 0) {
     packet.EmblemVersion = emblemVersion;
