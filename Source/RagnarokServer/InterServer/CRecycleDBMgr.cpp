@@ -31,6 +31,152 @@ typedef _Deque_base_types<CAddClanMemberADBWork*, allocator<CAddClanMemberADBWor
 typedef _Deque_val<_Deque_simple_types<CAddClanMemberADBWork*> > FreeObjectVal;
 typedef _Tree_val<_Tree_simple_types<CAddClanMemberADBWork*> > UsedObjectVal;
 
+// OFFSET: 0x0040410B
+// FUNCTION: fn_00189
+template <>
+inline _Deque_const_iterator<FreeObjectVal>::reference _Deque_const_iterator<FreeObjectVal>::operator*() const {
+  const auto _Mycont = static_cast<const FreeObjectVal*>(this->_Getcont());
+  _Size_type _Block = _Mycont->_Getblock(_Myoff);
+  _Size_type _Off = _Myoff % _DEQUESIZ;
+  return (_Mycont->_Map[_Block][_Off]);
+}
+
+// OFFSET: 0x0040508A
+// FUNCTION: fn_00239
+template <>
+inline void allocator<_Tree_node<CAddClanMemberADBWork*, void*> >::deallocate(_Tree_node<CAddClanMemberADBWork*, void*>* const _Ptr, const size_t _Count) {
+  _Deallocate<_New_alignof<_Tree_node<CAddClanMemberADBWork*, void*> > >(_Ptr, sizeof(_Tree_node<CAddClanMemberADBWork*, void*>) * _Count);
+}
+
+// OFFSET: 0x00405123
+// FUNCTION: fn_00242
+template <>
+inline _Tree<UsedObjectTraits>::iterator _Tree<UsedObjectTraits>::erase(const_iterator _Where) {
+  auto& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  _Nodeptr _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, _STD addressof(_Erasednode->_Myval));
+  _Node::_Freenode0(_Al, _Erasednode);
+  return (iterator(_Successor._Ptr, _STD addressof(_My_data)));
+}
+
+// OFFSET: 0x004050D6
+// FUNCTION: fn_00241
+template <>
+inline _Tree<UsedObjectTraits>::iterator _Tree<UsedObjectTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return (begin());
+  } else {
+    while (_First != _Last)
+      erase(_First++);
+    return (iterator(_First._Ptr, _STD addressof(this->_Get_data())));
+  }
+}
+
+// OFFSET: 0x00404E50
+// FUNCTION: fn_00231
+template <>
+inline void deque<CAddClanMemberADBWork*>::_Tidy() {
+  _Alpty _Almap(this->_Getal());
+  while (!empty()) {
+    pop_back();
+  }
+  for (size_type _Block = this->_Mapsize(); 0 < _Block;) {
+    if (this->_Map()[--_Block] != pointer()) {
+      this->_Getal().deallocate(this->_Map()[_Block], _DEQUESIZ);
+      _Alpty_traits::destroy(_Almap, _STD addressof(this->_Map()[_Block]));
+    }
+  }
+  if (this->_Map() != _Mapptr()) {
+    _Almap.deallocate(this->_Map(), this->_Mapsize());
+  }
+  this->_Mapsize() = 0;
+  this->_Map() = _Mapptr();
+}
+
+// OFFSET: 0x00404DA1
+// FUNCTION: fn_00228
+template <>
+inline list<PoolContainerPair>::iterator list<PoolContainerPair>::_Make_iter(_Unchecked_const_iterator _Where) const {
+  return (iterator(_Where._Ptr, _STD addressof(this->_Get_data())));
+}
+
+// OFFSET: 0x00404EC7
+// FUNCTION: fn_00233
+template <>
+inline void list<PoolContainerPair>::_Unchecked_splice(_Unchecked_const_iterator _Where, _Unchecked_const_iterator _First,
+                                                       _Unchecked_const_iterator _Last) {
+  _First._Ptr->_Prev->_Next = _Last._Ptr;
+  _Last._Ptr->_Prev->_Next = _Where._Ptr;
+  _Where._Ptr->_Prev->_Next = _First._Ptr;
+  _Nodeptr _Pnode = _Where._Ptr->_Prev;
+  _Where._Ptr->_Prev = _Last._Ptr->_Prev;
+  _Last._Ptr->_Prev = _First._Ptr->_Prev;
+  _First._Ptr->_Prev = _Pnode;
+}
+
+// OFFSET: 0x00405159
+// FUNCTION: fn_00243
+template <>
+inline list<PoolContainerPair>::iterator list<PoolContainerPair>::erase(const_iterator _Where) {
+  _Nodeptr _Pnode = _Unlinknode(_Where++);
+  this->_Freenode(_Pnode);
+  return (_Make_iter(_Where));
+}
+
+// OFFSET: 0x00404EA9
+// FUNCTION: fn_00232
+template <>
+inline void vector<PoolContainerIt>::_Umove_if_noexcept(pointer _First, pointer _Last, pointer _Dest) {
+  _Umove_if_noexcept1(_First, _Last, _Dest,
+                      bool_constant<disjunction_v<is_nothrow_move_constructible<PoolContainerIt>, negation<is_copy_constructible<PoolContainerIt> > > >{});
+}
+
+// OFFSET: 0x00405271
+// FUNCTION: fn_00247
+template <>
+inline void vector<PoolContainerIt>::reserve(const size_type _Newcapacity) {
+  if (_Newcapacity > capacity()) {
+    if (_Newcapacity > max_size()) {
+      _Xlength();
+    }
+    _Reallocate_exactly(_Newcapacity);
+  }
+}
+
+// OFFSET: 0x00405190
+// FUNCTION: fn_00244
+template <>
+inline deque<CAddClanMemberADBWork*>::reference deque<CAddClanMemberADBWork*>::front() {
+  return (*begin());
+}
+
+// OFFSET: 0x00404AFE
+// FUNCTION: fn_00217
+template <>
+inline void _Hash<PoolContainerTraits>::_Destroy_if_node(_Unchecked_iterator _Plist) {
+  _List.erase(_Make_iter(_Plist));
+}
+
+// OFFSET: 0x004050A0
+// FUNCTION: fn_00240
+template <>
+inline _Hash<PoolContainerTraits>::iterator _Hash<PoolContainerTraits>::erase(const_iterator _Plist) {
+  size_type _Bucket = _Hashval(PoolContainerTraits::_Kfn(*_Plist));
+  _Erase_bucket(_Make_iter(_Plist), _Bucket);
+  return (_List.erase(_Plist));
+}
+
+// OFFSET: 0x004051AC
+// FUNCTION: fn_00245
+template <>
+inline float _Hash<PoolContainerTraits>::load_factor() const noexcept {
+  return ((float)size() / (float)bucket_count());
+}
+
 // OFFSET: 0x00403DC7
 // FUNCTION: fn_00175
 template <>
@@ -71,16 +217,6 @@ inline deque<CAddClanMemberADBWork*>::~deque() noexcept {
 template <>
 inline list<PoolContainerPair>::~list() noexcept {
   _Tidy();
-}
-
-// OFFSET: 0x0040410B
-// FUNCTION: fn_00189
-template <>
-inline _Deque_const_iterator<FreeObjectVal>::reference _Deque_const_iterator<FreeObjectVal>::operator*() const {
-  const auto _Mycont = static_cast<const FreeObjectVal*>(this->_Getcont());
-  _Size_type _Block = _Mycont->_Getblock(_Myoff);
-  _Size_type _Off = _Myoff % _DEQUESIZ;
-  return (_Mycont->_Map[_Block][_Off]);
 }
 
 // OFFSET: 0x00404134
