@@ -14,6 +14,7 @@
 #include "RagnarokServer/InterServer/PartyDB.h"
 #include "RagnarokServer/InterServer/Ranking/CRankingMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
+#include "RagnarokServer/shared/NODBCSessionHandler.h"
 
 namespace std {
 // OFFSET: 0x00432B06
@@ -414,24 +415,6 @@ static_assert(sizeof(PACKET_IZ_RANK_LIST) == 0x144, "");
 static_assert(sizeof(PACKET_IZ_RANK_2AB6) == 0xA, "");
 static_assert(sizeof(PACKET_IZ_RANK_2AB7) == 0x6, "");
 
-class NODBCSessionHandler {
-public:
-  /* 0004 */ bool m_ready;
-  /* 0008 */ void* m_session;
-  /* 000C */ SQLHSTMT m_statement;
-
-  NODBCSessionHandler(std::string databaseName);
-  virtual ~NODBCSessionHandler();
-
-  SQLRETURN fn_01920(SQLUSMALLINT column, SQLSMALLINT targetType, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
-  SQLRETURN fn_01921(SQLUSMALLINT parameter, SQLSMALLINT inputOutputType, SQLSMALLINT valueType, SQLSMALLINT parameterType, SQLULEN columnSize,
-                     SQLSMALLINT decimalDigits, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
-  SQLRETURN fn_01922(std::string query);
-  SQLRETURN fn_01923();
-  void OutputErrorString(const char* file, int line, const char* message);
-  void Disconnect();
-};
-
 // GLOBAL: gl_00132
 CRankingMgr* CRankingMgr::m_cpSelf = NULL;
 
@@ -499,9 +482,9 @@ void CRankingMgr::DestroyInstance() {
 bool CRankingMgr::fn_01714(int in_Type, MakerRankList* out_pRankList) {
   NODBCSessionHandler session(g_characterDSN);
   SQLLEN indicator = 0;
-  session.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_Type, 0, &indicator);
+  session.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_Type, 0, &indicator);
 
-  SQLRETURN result = session.fn_01922("{call GetTopMakerRank(?)}");
+  SQLRETURN result = session.ExecDirect("{call GetTopMakerRank(?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
       session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\ranking\\crankingmgr.cpp", 176, NULL);
@@ -515,13 +498,13 @@ bool CRankingMgr::fn_01714(int in_Type, MakerRankList* out_pRankList) {
   char charName[24] = {0};
   int type = -1;
   int point = 0;
-  session.fn_01920(1, SQL_C_SLONG, &charId, 0, &indicator);
-  session.fn_01920(2, SQL_C_CHAR, charName, sizeof(charName), &charNameIndicator);
-  session.fn_01920(3, SQL_C_SLONG, &type, 0, &indicator);
-  session.fn_01920(4, SQL_C_SLONG, &point, 0, &indicator);
+  session.BindCol(1, SQL_C_SLONG, &charId, 0, &indicator);
+  session.BindCol(2, SQL_C_CHAR, charName, sizeof(charName), &charNameIndicator);
+  session.BindCol(3, SQL_C_SLONG, &type, 0, &indicator);
+  session.BindCol(4, SQL_C_SLONG, &point, 0, &indicator);
 
   for (int i = 0; i < 10; ++i) {
-    switch (session.fn_01923()) {
+    switch (session.Fetch()) {
     case SQL_SUCCESS:
     case SQL_SUCCESS_WITH_INFO:
       out_pRankList->Update(MakerRankInfo(charId, charName, point));
