@@ -27,6 +27,17 @@ _Tree_comp_alloc<EntryQueueUserTraits>::~_Tree_comp_alloc() noexcept;
 template <>
 _Tree_comp_alloc<BattleFieldMapTraits>::~_Tree_comp_alloc() noexcept;
 
+typedef _Tree_node<pair<const unsigned long, pair<unsigned long, string> >, void*> QueueUserNodeDecl;
+typedef _Tree_node<string, void*> BattleMapNodeDecl;
+template <>
+void _Tree_comp_alloc<EntryQueueUserTraits>::_Freenode0(QueueUserNodeDecl* _Pnode);
+template <>
+void _Tree_comp_alloc<BattleFieldMapTraits>::_Freenode0(BattleMapNodeDecl* _Pnode);
+template <>
+QueueUserNodeDecl* _Tree_comp_alloc<EntryQueueUserTraits>::_Buynode0();
+template <>
+BattleMapNodeDecl* _Tree_comp_alloc<BattleFieldMapTraits>::_Buynode0();
+
 typedef pair<unsigned long, string> QueueUserValue;
 typedef pair<const unsigned long, QueueUserValue> QueueUserPair;
 typedef _Tree_node<QueueUserPair, void*> QueueUserNode;
@@ -224,6 +235,209 @@ _Tree_comp_alloc<EntryQueueUserTraits>::~_Tree_comp_alloc() noexcept {
 template <>
 _Tree_comp_alloc<BattleFieldMapTraits>::~_Tree_comp_alloc() noexcept {
   _Freeheadnode(_Get_data()._Myhead);
+}
+
+// OFFSET: 0x00423123
+// FUNCTION: fn_01191
+template <>
+void allocator<QueueUserNode>::deallocate(QueueUserNode* _Ptr, size_t _Count) {
+  _Deallocate<8, 0>(_Ptr, _Count * sizeof(QueueUserNode));
+}
+
+// OFFSET: 0x0042305B
+// FUNCTION: fn_01187
+template <>
+void _Tree_comp_alloc<EntryQueueUserTraits>::_Freenode0(QueueUserNode* _Pnode) {
+  QueueUserNode::_Freenode0(_Getal(), _Pnode);
+}
+
+// OFFSET: 0x0042306E
+// FUNCTION: fn_01188
+template <>
+void _Tree_comp_alloc<BattleFieldMapTraits>::_Freenode0(BattleMapNode* _Pnode) {
+  BattleMapNode::_Freenode0(_Getal(), _Pnode);
+}
+
+// OFFSET: 0x00422E9B
+// FUNCTION: fn_01181
+template <>
+QueueUserNode* _Tree_comp_alloc<EntryQueueUserTraits>::_Buyheadnode() {
+  _Alnode& _Al = _Getal();
+  QueueUserNode* _Pnode = _Al.allocate(1);
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _Pnode);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _Pnode);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _Pnode);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  _Pnode->_Color = _Black;
+  _Pnode->_Isnil = true;
+  return _Pnode;
+}
+
+// OFFSET: 0x00422EE8
+// FUNCTION: fn_01182
+template <>
+BattleMapNode* _Tree_comp_alloc<BattleFieldMapTraits>::_Buyheadnode() {
+  _Alnode& _Al = _Getal();
+  BattleMapNode* _Pnode = _Al.allocate(1);
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _Pnode);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _Pnode);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _Pnode);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  _Pnode->_Color = _Black;
+  _Pnode->_Isnil = true;
+  return _Pnode;
+}
+
+// OFFSET: 0x00422F35
+// FUNCTION: fn_01183
+template <>
+QueueUserNode* _Tree_comp_alloc<EntryQueueUserTraits>::_Buynode0() {
+  _Alnode& _Al = _Getal();
+  QueueUserNode* _Pnode = _Al.allocate(1);
+  QueueUserTreeVal& _My_data = _Get_data();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _My_data._Myhead);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return _Pnode;
+}
+
+// OFFSET: 0x00422F88
+// FUNCTION: fn_01184
+template <>
+BattleMapNode* _Tree_comp_alloc<BattleFieldMapTraits>::_Buynode0() {
+  _Alnode& _Al = _Getal();
+  BattleMapNode* _Pnode = _Al.allocate(1);
+  BattleMapTreeVal& _My_data = _Get_data();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _My_data._Myhead);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return _Pnode;
+}
+
+// OFFSET: 0x00422FDB
+// FUNCTION: fn_01185
+template <>
+void _Tree<EntryQueueUserTraits>::_Erase(QueueUserNode* _Rootnode) {
+  for (QueueUserNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, addressof(_Rootnode->_Myval));
+    QueueUserNode::_Freenode0(_Al, _Rootnode);
+  }
+}
+
+// OFFSET: 0x0042301B
+// FUNCTION: fn_01186
+template <>
+void _Tree<BattleFieldMapTraits>::_Erase(BattleMapNode* _Rootnode) {
+  for (BattleMapNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, addressof(_Rootnode->_Myval));
+    BattleMapNode::_Freenode0(_Al, _Rootnode);
+  }
+}
+
+// OFFSET: 0x00423081
+// FUNCTION: fn_01189
+template <>
+void _Tree<EntryQueueUserTraits>::clear() noexcept {
+  QueueUserTreeVal& _My_data = this->_Get_data();
+  QueueUserNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
+
+// OFFSET: 0x004230D2
+// FUNCTION: fn_01190
+template <>
+void _Tree<BattleFieldMapTraits>::clear() noexcept {
+  BattleMapTreeVal& _My_data = this->_Get_data();
+  BattleMapNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
+
+// OFFSET: 0x00423186
+// FUNCTION: fn_01193
+template <>
+_Tree<EntryQueueUserTraits>::iterator _Tree<EntryQueueUserTraits>::erase(const_iterator _Where) {
+  auto& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  QueueUserNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Erasednode->_Myval));
+  QueueUserNode::_Freenode0(_Al, _Erasednode);
+  return iterator(_Successor._Ptr, addressof(_My_data));
+}
+
+// OFFSET: 0x00423213
+// FUNCTION: fn_01195
+template <>
+_Tree<BattleFieldMapTraits>::iterator _Tree<BattleFieldMapTraits>::erase(const_iterator _Where) {
+  auto& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  BattleMapNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Erasednode->_Myval));
+  BattleMapNode::_Freenode0(_Al, _Erasednode);
+  return iterator(_Successor._Ptr, addressof(_My_data));
+}
+
+// OFFSET: 0x00423139
+// FUNCTION: fn_01192
+template <>
+_Tree<EntryQueueUserTraits>::iterator _Tree<EntryQueueUserTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return iterator(_First._Ptr, addressof(this->_Get_data()));
+}
+
+// OFFSET: 0x004231C6
+// FUNCTION: fn_01194
+template <>
+_Tree<BattleFieldMapTraits>::iterator _Tree<BattleFieldMapTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return iterator(_First._Ptr, addressof(this->_Get_data()));
 }
 
 }
