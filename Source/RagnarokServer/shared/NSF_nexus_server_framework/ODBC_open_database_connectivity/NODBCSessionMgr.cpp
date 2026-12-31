@@ -98,6 +98,14 @@ _SessionHash::_Hash(const key_compare& _Parg, const allocator_type& _Al) : _Trai
   _Init();
 }
 
+// OFFSET: 0x00453D6D
+// FUNCTION: fn_02691
+template <>
+template <>
+_SessionDequeAlloc::_Deque_alloc(allocator<NODBCSessionObject*>&& _Al) : _Mypair(_One_then_variadic_args_t(), _STD forward<allocator<NODBCSessionObject*>>(_Al)) {
+  _Alloc_proxy();
+}
+
 // OFFSET: 0x00454079
 // FUNCTION: fn_02701
 template <>
@@ -137,6 +145,14 @@ _SessionHash::iterator _SessionHash::erase(const_iterator _Plist) {
   size_type _Bucket = _Hashval(_Plist->first);
   _Erase_bucket(_Make_iter(_Plist), _Bucket);
   return (_List.erase(_Plist));
+}
+
+// OFFSET: 0x00453FD4
+// FUNCTION: fn_02698
+template <>
+template <>
+_SessionHash::iterator _SessionHash::erase(_SessionHash::iterator _Plist) {
+  return erase(const_iterator{_Plist});
 }
 
 // OFFSET: 0x00454F3C
