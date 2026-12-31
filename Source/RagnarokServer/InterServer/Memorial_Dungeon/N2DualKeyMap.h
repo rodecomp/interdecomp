@@ -14,7 +14,8 @@ public:
     }
     CObject(const T& in_Value, const K2& in_Key2) : m_Value(in_Value), m_Key2(in_Key2) {
     }
-    // INLINED
+    // OFFSET: 0x0042F00E
+    // FUNCTION: fn_01582
     virtual ~CObject() {
     }
   };
