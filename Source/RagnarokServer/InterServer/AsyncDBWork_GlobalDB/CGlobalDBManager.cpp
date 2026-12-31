@@ -196,6 +196,15 @@ void CGlobalDBManager::Process() {
   ProcessResponse();
 }
 
+// OFFSET: 0x00435A47
+// FUNCTION: fn_01811
+CGlobalDBManager::~CGlobalDBManager() {
+  for (std::vector<CGlobalDBThread*>::iterator it = m_Threads.begin(); it != m_Threads.end(); ++it) {
+    if (*it != NULL)
+      delete *it;
+  }
+  N3MessageMgr::GetObj()->Remove(GetMyID(), this);
+}
 
 // OFFSET: 0x00435BFB
 // FUNCTION: fn_01818
@@ -207,6 +216,14 @@ void CGlobalDBManager::fn_01818() {
 }
 
 
+// OFFSET: 0x00435D2E
+// FUNCTION: fn_01820
+bool CGlobalDBManager::CreateInstance(const std::string& in_ConnectStr) {
+  m_cpSelf = new (std::nothrow) CGlobalDBManager(2, in_ConnectStr);
+  if (m_cpSelf == NULL)
+    return false;
+  return m_cpSelf->m_bOK;
+}
 
 // OFFSET: 0x00435D81
 // FUNCTION: fn_01821
