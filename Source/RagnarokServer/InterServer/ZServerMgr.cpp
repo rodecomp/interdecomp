@@ -19,6 +19,16 @@ CZServerMgr::~CZServerMgr() {
   DeleteCriticalSection(&m_cs);
 }
 
+// OFFSET: 0x0040E519
+// FUNCTION: fn_00619
+void CZServerMgr::AddInstantMap(int zsid, const int mapID, const std::string mapName, const int type) {
+  N2SyncObject sync(m_cs);
+
+  std::map<int, CZServer*>::iterator it = m_zsvrs.find(zsid);
+  if (it != m_zsvrs.end()) {
+    it->second->AddInstantMap(mapID, mapName, type);
+  }
+}
 
 // OFFSET: 0x0040E5AB
 // FUNCTION: fn_00620
