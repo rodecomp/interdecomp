@@ -448,12 +448,10 @@ void CMemorialDungeonMgr::fn_01598(const unsigned long in_hPartyID, const bool i
 // OFFSET: 0x0042F990
 // FUNCTION: fn_01599
 void CMemorialDungeonMgr::Destroy() {
-  N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.begin();
-  while (itor != m_Dungeons.end()) {
+  for (N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.begin(); m_Dungeons.end() != itor; ++itor) {
     if (*itor != NULL) {
       delete *itor;
     }
-    ++itor;
   }
   m_Dungeons.clear();
   fn_01550();
