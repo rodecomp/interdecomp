@@ -171,13 +171,7 @@ class CIGuildInfo;
 #include "RagnarokServer/InterServer/ServerManager/CMsvrMgr.h"
 #include "RagnarokServer/InterServer/Statistics/StatisticsMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
-
-class CZsvrMgr {
-public:
-  static CZsvrMgr* m_cpSelf;
-  void Process();
-  void SendAll(short length, const char* data);
-};
+#include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 
 class CCharacterDBManager {
 public:
@@ -531,7 +525,7 @@ unsigned int CProcessThread::ThreadFunction() {
     CStatisticsMgr::GetObj()->Process();
     CGlobalDBManager::m_cpSelf->fn_01826();
     CCharacterDBManager::m_cpSelf->Process();
-    CZsvrMgr::m_cpSelf->Process();
+    CZsvrMgr::GetObj()->Process();
     CIGuildMgr::GetObj()->Update();
     CMsvrMgr::GetObj()->Process();
     CNpcProvideExpInfoMgr::GetObj()->Process();
@@ -557,7 +551,7 @@ unsigned int CProcessThread::ThreadFunction() {
       PACKET_IZ_TIME packet;
       packet.PacketType = 0x29af;
       packet.time = currentTime;
-      CZsvrMgr::m_cpSelf->SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
+      CZsvrMgr::GetObj()->SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
       g_unknown4e2f20 = 0;
     }
 
