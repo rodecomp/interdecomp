@@ -12,6 +12,29 @@ namespace std {
 typedef pair<const unsigned int, CMapInfo> CMapInfoPair;
 typedef _Tmap_traits<unsigned int, CMapInfo, less<unsigned int>, allocator<CMapInfoPair>, 0> CMapInfoTraits;
 
+// OFFSET: 0x004460D1
+// FUNCTION: fn_02556
+template <>
+inline string operator+<char, char_traits<char>, allocator<char> >(string&& _Left, const string& _Right) {
+  return (_STD move(_Left.append(_Right)));
+}
+
+// OFFSET: 0x0044604D
+// FUNCTION: fn_02554
+template <>
+template <>
+inline pair<const string, unsigned int>::pair(const char (&_Val1)[24], const int& _Val2)
+    : first(_STD forward<const char (&)[24]>(_Val1)), second(_STD forward<const int&>(_Val2)) {
+}
+
+// OFFSET: 0x00446080
+// FUNCTION: fn_02555
+template <>
+template <>
+inline pair<bool, CMapInfo>::pair(bool&& _Val1, const CMapInfo& _Val2) noexcept
+    : first(_STD forward<bool>(_Val1)), second(_STD forward<const CMapInfo&>(_Val2)) {
+}
+
 // OFFSET: 0x004466E6
 // FUNCTION: fn_02568
 template <>
