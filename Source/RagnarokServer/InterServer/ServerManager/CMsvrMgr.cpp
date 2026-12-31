@@ -1,42 +1,65 @@
-#include <windows.h>
-
+#include "RagnarokServer/InterServer/ServerManager/CMsvrMgr.h"
 #include <map>
+#include <new>
+#include <tuple>
 
-class N3SyncObject {
-public:
-  /* 0004 */ CRITICAL_SECTION& m_CS;
+#include "RagnarokServer/InterServer/ServerManager/CMsvrAcceptHandler.h"
+#include "RagnarokServer/shared/N3MessageMgr.h"
+#include "RagnarokServer/shared/N3SyncObject.h"
+#include "RagnarokServer/shared/NCriticalErrorLog.h"
+#include "RagnarokServer/shared/NIPAddr.h"
+#include "RagnarokServer/shared/NOutputTextMgr.h"
 
-  N3SyncObject(CRITICAL_SECTION& in_CS);
-  virtual ~N3SyncObject();
-};
-
-class CMClient;
-
-class CMClientMgr {
-public:
-  /* 0004 */ int m_lastClientId;
-  /* 0008 */ std::map<int, CMClient*> m_clients;
-  /* 0010 */ char unknown_0010[0x24];
-  /* 0034 */ CRITICAL_SECTION m_CS;
-
-  virtual ~CMClientMgr();
-};
-
-class CMsvrMgr : public CMClientMgr {
-public:
-  static CMsvrMgr* m_cpSelf;
-
-  static void DestroyInstance();
-
-  /* 004C */ char unknown_004C[0x48];
-
-  virtual ~CMsvrMgr();
-
-  int GetClientCount();
-};
+const char* fn_02420(const NIPAddr& in_IPAddr);
 
 // GLOBAL: gl_00011
 CMsvrMgr* CMsvrMgr::m_cpSelf = NULL;
+
+// OFFSET: 0x00431DD9
+// FUNCTION: fn_01665
+CMsvrMgr::CMsvrMgr() {
+  m_bOK = false;
+  N3MessageMgr::GetObj()->Insert(GetMyID(), this);
+  m_bOK = true;
+}
+
+// OFFSET: 0x00431E4E
+// FUNCTION: fn_01666
+CMsvrMgr::~CMsvrMgr() {
+  N3MessageMgr::GetObj()->Remove(GetMyID(), this);
+}
+
+// OFFSET: 0x00431F17
+// FUNCTION: fn_01670
+bool CMsvrMgr::CreateInstance() {
+  if (m_cpSelf != NULL)
+    return false;
+
+  m_cpSelf = new (std::nothrow) CMsvrMgr();
+  if (m_cpSelf == NULL)
+    return false;
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+  return true;
+}
+
+// OFFSET: 0x00431F84
+// FUNCTION: fn_01671
+void CMsvrMgr::Disconnect(int clientId) {
+  N3SyncObject sync(m_CS);
+
+  std::map<int, CMClient*>::iterator it = m_clients.find(clientId);
+  if (it != m_clients.end()) {
+    CMClient* client = it->second;
+    client->m_stream->Close("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvrmgr.cpp", 154, false);
+    CMsvrAcceptHandler::GetObj()->Free(client->m_stream);
+    fn_00869(client);
+    m_clients.erase(it);
+  }
+}
 
 // OFFSET: 0x00432015
 // FUNCTION: fn_01672
@@ -56,4 +79,37 @@ int CMsvrMgr::GetClientCount() {
 
   N3SyncObject sync(m_CS);
   return m_clients.size();
+}
+
+// OFFSET: 0x0043219E
+// FUNCTION: fn_01675
+void CMsvrMgr::ProcessMessage() {
+  if (::WaitForSingleObject(m_MessageQueue.GetSemaphoreHandle(), 0) != WAIT_OBJECT_0)
+    return;
+
+  std::tr1::tuple<bool, const unsigned int, const unsigned int, const unsigned int> message = m_MessageQueue.Get();
+  if (std::tr1::get<0>(message) != true)
+    return;
+
+  switch (std::tr1::get<1>(message)) {
+  case N3MSGID(N3Object::CMsvrMgr, 0): {
+    SOCKET socket = std::tr1::get<2>(message);
+    unsigned long ipAddr = std::tr1::get<3>(message);
+    if (CMsvrAcceptHandler::GetObj()->OnAccept(socket, ipAddr) == FALSE) {
+      ::closesocket(socket);
+      NOutputTextMgr::GetObj()->InsertFmt("SVRMGR(%s) connect fail", fn_02420(NIPAddr(ipAddr)));
+      NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvrmgr.cpp", 70, "SVRMGR(%s) connect fail",
+                                            fn_02420(NIPAddr(ipAddr)));
+    } else {
+      NOutputTextMgr::GetObj()->InsertFmt("SVRMGR(%s) connect", fn_02420(NIPAddr(ipAddr)));
+      NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvrmgr.cpp", 75, "SVRMGR(%s) connect",
+                                            fn_02420(NIPAddr(ipAddr)));
+    }
+    break;
+  }
+  default:
+    NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvrmgr.cpp", 81,
+                                          "unknown message receive(Msg:0x%X)", std::tr1::get<1>(message));
+    break;
+  }
 }

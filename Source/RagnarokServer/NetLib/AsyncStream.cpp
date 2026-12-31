@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstring>
 
+#include "RagnarokServer/NetLib/AsyncStream.h"
 #include "RagnarokServer/NetLib/PacketQueue.h"
 
 enum AsyncOperation {
@@ -15,63 +16,6 @@ enum AsyncStreamError {
   ASYNC_STREAM_ERROR_RECEIVE_QUEUE_FULL = 1,
   ASYNC_STREAM_ERROR_SEND_QUEUE_FULL = 2,
 };
-
-class CAsyncStream;
-
-class CAsyncStreamHandler {
-public:
-  virtual void Slot00() = 0;
-  virtual void Slot04() = 0;
-  virtual void Slot08() = 0;
-  virtual void Slot0C() = 0;
-  virtual void Slot10() = 0;
-  virtual void OnClose(int error) = 0;
-  virtual void OnError(int error) = 0;
-  virtual void Slot1C() = 0;
-  virtual void SetReceiveQueue(CPacketQueue* queue) = 0;
-};
-
-struct AsyncIoData {
-  /* 0000 */ WSAOVERLAPPED overlapped;
-  /* 0014 */ WSABUF wsaBuffer;
-  /* 001C */ char buffer[0x2800];
-  /* 281C */ int operation;
-  /* 2820 */ int unknown_2820;
-  /* 2824 */ CAsyncStream* stream;
-};
-
-class CAsyncStream {
-public:
-  /* 0004 */ ULONG_PTR m_id;
-  /* 0008 */ SOCKET m_socket;
-  /* 000C */ CPacketQueue m_sendQueue;
-  /* 0038 */ CPacketQueue m_receiveQueue;
-  /* 0064 */ CRITICAL_SECTION m_criticalSection;
-  /* 007C */ AsyncIoData m_receiveData;
-  /* 28A4 */ AsyncIoData m_sendData;
-  /* 50CC */ CAsyncStreamHandler* m_handler;
-  /* 50D0 */ int m_error;
-
-  CAsyncStream();
-  ~CAsyncStream();
-
-  virtual void Init(CAsyncStreamHandler* handler);
-  virtual bool Open(SOCKET socket);
-  virtual int Close(const char* file, int line, bool silent);
-  virtual void OnCompletion(BOOL success, DWORD transferred, AsyncIoData* ioData);
-  virtual int PostSend(int size);
-  virtual int OnReceive(int size);
-  virtual int OnSend(int size);
-
-  void Send(int size, const char* data);
-  void SetReceiveQueueSize(int size);
-  void SetSendQueueSize(int size);
-  ULONG GetPeerAddress();
-};
-
-static_assert(sizeof(AsyncIoData) == 0x2828, "");
-static_assert(offsetof(CAsyncStream, m_receiveData) == 0x7C, "");
-static_assert(offsetof(CAsyncStream, m_error) == 0x50D0, "");
 
 // GLOBAL: gl_00012
 ULONG_PTR g_nextStreamId;
@@ -127,7 +71,7 @@ int CAsyncStream::Close(const char* file, int line, bool silent) {
   this->m_socket = INVALID_SOCKET;
 
   if (!silent) {
-    this->m_handler->OnClose(this->m_error);
+    this->m_handler->OnCloseByReason(this->m_error);
   }
 
   LeaveCriticalSection(&this->m_criticalSection);
@@ -178,7 +122,7 @@ void CAsyncStream::Init(CAsyncStreamHandler* handler) {
   this->m_receiveQueue.Reset();
   this->m_sendQueue.Reset();
   this->m_handler = handler;
-  this->m_handler->SetReceiveQueue(&this->m_receiveQueue);
+  this->m_handler->SetQueue(&this->m_receiveQueue);
 }
 
 // OFFSET: 0x004378C9
@@ -200,7 +144,7 @@ void CAsyncStream::OnCompletion(BOOL success, DWORD transferred, AsyncIoData* io
   }
 
   if (!result) {
-    this->m_handler->OnError(this->m_error);
+    this->m_handler->SetLastError(this->m_error);
     this->Close("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\netlib\\asyncstream.cpp", 378, false);
   }
 }

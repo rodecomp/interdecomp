@@ -4,8 +4,11 @@
 #include <cstring>
 #include <new>
 #include <string>
+#include <tuple>
 
+#include "RagnarokServer/InterServer/ServerManager/CMsvrMgr.h"
 #include "RagnarokServer/shared/N3Inter.h"
+#include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/N3MessageQueue.h"
 #include "RagnarokServer/shared/N3Object.h"
 #include "RagnarokServer/shared/N3Thread.h"
@@ -46,6 +49,7 @@ private:
   virtual ~CMsvrAcceptThread();
 
   bool Listen();
+  void CloseListenSocket();
   virtual unsigned int ThreadFunction();
 };
 
@@ -53,6 +57,30 @@ static_assert(sizeof(CMsvrAcceptThread) == 0x80, "");
 
 // GLOBAL: gl_00051
 CMsvrAcceptThread* CMsvrAcceptThread::m_cpSelf = NULL;
+
+// FOLDED: fn_00540
+void CMsvrAcceptThread::CloseListenSocket() {
+  if (m_ListenSocket != INVALID_SOCKET) {
+    ::closesocket(m_ListenSocket);
+    m_ListenSocket = INVALID_SOCKET;
+  }
+}
+
+// OFFSET: 0x00431887
+// FUNCTION: fn_01654
+CMsvrAcceptThread::CMsvrAcceptThread(const unsigned long in_IPAddr, const short in_Port)
+    : N3Thread("CMsvrAcceptThread"), m_ListenSocket(INVALID_SOCKET), m_IPAddr(in_IPAddr), m_Port(in_Port) {
+  m_bOK = false;
+  if (!Listen())
+    return;
+  m_bOK = true;
+}
+
+// OFFSET: 0x0043192A
+// FUNCTION: fn_01655
+CMsvrAcceptThread::~CMsvrAcceptThread() {
+  CloseListenSocket();
+}
 
 // OFFSET: 0x004319E6
 // FUNCTION: fn_01659
@@ -124,4 +152,40 @@ void CMsvrAcceptThread::PostThreadQuitMessage() {
 void CMsvrAcceptThread::Begin() {
   NOutputTextMgr::GetObj()->InsertFmt("MGR wait %s(%d)", fn_02420(NIPAddr(m_IPAddr)), m_Port);
   N3Thread::Begin();
+}
+
+// OFFSET: 0x00431C9F
+// FUNCTION: fn_01664
+unsigned int CMsvrAcceptThread::ThreadFunction() {
+  for (;;) {
+    if (::WaitForSingleObject(m_MessageQueue.GetSemaphoreHandle(), 0) == WAIT_OBJECT_0) {
+      std::tr1::tuple<bool, const unsigned int, const unsigned int, const unsigned int> message = m_MessageQueue.Get();
+      if (std::tr1::get<0>(message) == true) {
+        if (std::tr1::get<1>(message) == MSG_QUIT)
+          return 0;
+        NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvracceptthread.cpp", 132,
+                                              "unknown message receive(Msg:0x%X)", std::tr1::get<1>(message));
+      }
+    }
+
+    fd_set readSet;
+    FD_ZERO(&readSet);
+    FD_SET(m_ListenSocket, &readSet);
+    timeval timeout;
+    timeout.tv_sec = 0;
+    timeout.tv_usec = 10000;
+    int result = ::select(1, &readSet, NULL, NULL, &timeout);
+    if (result == SOCKET_ERROR || result <= 0)
+      continue;
+    if (!FD_ISSET(m_ListenSocket, &readSet))
+      continue;
+
+    sockaddr_in address = {};
+    int length = sizeof(address);
+    SOCKET socket = ::WSAAccept(m_ListenSocket, reinterpret_cast<sockaddr*>(&address), &length, NULL, 0);
+    if (socket == INVALID_SOCKET)
+      continue;
+
+    N3MessageMgr::GetObj()->Post(CMsvrMgr::GetObj()->GetMyID(), N3MSGID(N3Object::CMsvrMgr, 0), socket, address.sin_addr.s_addr);
+  }
 }
