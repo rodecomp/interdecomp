@@ -685,6 +685,13 @@ sub_match<const char*>* _Uninitialized_move_unchecked<sub_match<const char*>*, s
   return (_Uninitialized_move_unchecked1(_First, _Last, _Dest, _Ptr_move_cat(_First, _Dest)));
 }
 
+// OFFSET: 0x004404A4
+// FUNCTION: fn_02305
+template <>
+RxGrp* _Uninitialized_value_construct_n1<RxGrp*, size_t, allocator<RxGrp> >(RxGrp* _First, size_t _Count,
+                                                                            allocator<RxGrp>&, true_type) {
+  return (_Zero_range(_First, _First + _Count));
+}
 
 // OFFSET: 0x004404EE
 // FUNCTION: fn_02307
