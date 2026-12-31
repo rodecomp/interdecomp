@@ -593,6 +593,12 @@ struct PACKET_ZS_SEND_00759 {
   /* 000E */ char unknown_000E[61];
 };
 
+struct PACKET_ZS_00760 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long unknown_0002;
+  /* 0006 */ unsigned long unknown_0006;
+};
+
 struct PACKET_ZS_00761 {
   /* 0000 */ short header;
   /* 0002 */ unsigned long AID;
@@ -637,6 +643,12 @@ struct PACKET_ZS_00764 {
   /* 000A */ int answer;
 };
 
+struct PACKET_ZS_00765 {
+  /* 0000 */ short header;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ int unknown_0006;
+};
+
 struct PACKET_ZS_00766 {
   /* 0000 */ short header;
   /* 0002 */ unsigned long AID;
@@ -657,11 +669,26 @@ struct PACKET_ZS_00767 {
   /* 0002 */ unsigned long unknown_0002;
 };
 
+struct PACKET_ZS_00768 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned char unknown_0002;
+  /* 0003 */ unsigned long unknown_0003;
+  /* 0007 */ unsigned long unknown_0007;
+  /* 000B */ unsigned long unknown_000B;
+};
+
 struct PACKET_ZS_00770 {
   /* 0000 */ short header;
   /* 0002 */ unsigned long AID;
   /* 0006 */ unsigned long GID;
   /* 000A */ char queueName[24];
+};
+
+struct PACKET_ZS_00771 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long unknown_0002;
+  /* 0006 */ unsigned long unknown_0006;
+  /* 000A */ unsigned long unknown_000A;
 };
 
 struct PACKET_ZS_00772 {
@@ -715,6 +742,11 @@ struct PACKET_ZS_SEND_00780 {
   /* 0006 */ unsigned char result;
   /* 0007 */ char unknown_0007[24];
   /* 001F */ char unknown_001F[24];
+};
+
+struct PACKET_ZS_00782 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long unknown_0002;
 };
 
 struct PACKET_ZS_SEND_00784 {
@@ -1288,9 +1320,22 @@ public:
   void fn_01612(int unknown1, unsigned long unknown2, unsigned long unknown3, std::string unknown4, std::string unknown5, unsigned long unknown6,
                 std::string unknown7);
   bool fn_01602(unsigned long unknown1);
+  void fn_01613(int unknown1, unsigned long unknown2, unsigned long unknown3);
   void fn_01604(const int in_ZSID, const unsigned int& in_Time);
   void fn_01606(unsigned long unknown1, unsigned long unknown2, unsigned long unknown3, std::string unknown4);
   void fn_01608(int unknown1, unsigned long unknown2, unsigned long unknown3, unsigned long unknown4, std::string unknown5);
+};
+
+class CGuildStorageMgr {
+  static CGuildStorageMgr* m_cpSelf;
+
+public:
+  // INLINED
+  static CGuildStorageMgr* GetObj() {
+    return m_cpSelf;
+  }
+
+  void fn_00389(unsigned int unknown1, unsigned int unknown2, unsigned int unknown3, unsigned int unknown4, unsigned int unknown5);
 };
 
 class CZSMgr2ec8 {
@@ -1528,6 +1573,13 @@ public:
   void fn_00752(const PACKET_ZS_00752* packet);
   void fn_00753(const PACKET_ZS_00753* packet);
   void fn_00758(int length);
+  void fn_00760(const PACKET_ZS_00760* packet);
+  void fn_00765(const PACKET_ZS_00765* packet);
+  void fn_00768(const PACKET_ZS_00768* packet);
+  void fn_00771(const PACKET_ZS_00771* packet);
+  void fn_00774(const PACKET_ZS_00771* packet);
+  void fn_00782(const PACKET_ZS_00782* packet);
+  void fn_00787(CZClient* client);
 };
 
 // OFFSET: 0x00415023
@@ -1565,6 +1617,12 @@ static void fn_00786(int zsid, const char* characterName, unsigned long AID, int
   sendPacket.AID = AID;
   sendPacket.result = result;
   CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+}
+
+// OFFSET: 0x00415197
+// FUNCTION: fn_00787
+void CZPacketHandler::fn_00787(CZClient* client) {
+  m_client = client;
 }
 
 // OFFSET: 0x004151A4
@@ -2243,6 +2301,15 @@ void CZPacketHandler::fn_00759(PACKET_ZS_00759* packet) {
   }
 }
 
+// OFFSET: 0x00413D4C
+// FUNCTION: fn_00760
+void CZPacketHandler::fn_00760(const PACKET_ZS_00760* packet) {
+  CUserData* user = g_userMgr.SearchUser(packet->unknown_0006, packet->unknown_0002);
+  if (user != NULL) {
+    CMemorialDungeonMgr::GetObj()->fn_01613(packet->unknown_0002, packet->unknown_0006, user->m_groupID);
+  }
+}
+
 // OFFSET: 0x00413D80
 // FUNCTION: fn_00761
 void CZPacketHandler::fn_00761(const PACKET_ZS_00761* packet) {
@@ -2343,6 +2410,13 @@ void CZPacketHandler::fn_00764(const PACKET_ZS_00764* packet) {
   fn_00786(g_userMgr.SearchZoneServerID(party->fn_00436()), user->m_characterName, party->fn_00436(), result);
 }
 
+// OFFSET: 0x004140E7
+// FUNCTION: fn_00765
+void CZPacketHandler::fn_00765(const PACKET_ZS_00765* packet) {
+  *reinterpret_cast<int*>(reinterpret_cast<char*>(m_client) + 0x74) = packet->unknown_0002;
+  *reinterpret_cast<int*>(reinterpret_cast<char*>(m_client) + 0x78) = packet->unknown_0006;
+}
+
 // OFFSET: 0x00414105
 // FUNCTION: fn_00766
 void CZPacketHandler::fn_00766(const PACKET_ZS_00766* packet) {
@@ -2380,6 +2454,14 @@ void CZPacketHandler::fn_00767(const PACKET_ZS_00767* packet) {
   }
 }
 
+// OFFSET: 0x00414260
+// FUNCTION: fn_00768
+void CZPacketHandler::fn_00768(const PACKET_ZS_00768* packet) {
+  if (packet->unknown_0007 != 0) {
+    CGuildStorageMgr::GetObj()->fn_00389(0x730002, packet->unknown_0003, packet->unknown_0007, packet->unknown_000B, packet->unknown_0002);
+  }
+}
+
 // OFFSET: 0x0041480B
 // FUNCTION: fn_00770
 void CZPacketHandler::fn_00770(const PACKET_ZS_00770* packet) {
@@ -2401,6 +2483,22 @@ void CZPacketHandler::fn_00770(const PACKET_ZS_00770* packet) {
     sendPacket.GID = packet->GID;
     strncpy_s(sendPacket.unknown_0007, sizeof(sendPacket.unknown_0007), packet->queueName, _TRUNCATE);
     m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
+  }
+}
+
+// OFFSET: 0x00414936
+// FUNCTION: fn_00771
+void CZPacketHandler::fn_00771(const PACKET_ZS_00771* packet) {
+  if (packet->unknown_0002 != 0) {
+    CGuildStorageMgr::GetObj()->fn_00389(0x730004, packet->unknown_0002, packet->unknown_0006, packet->unknown_000A, 0);
+  }
+}
+
+// OFFSET: 0x00414A56
+// FUNCTION: fn_00774
+void CZPacketHandler::fn_00774(const PACKET_ZS_00771* packet) {
+  if (packet->unknown_0006 != 0) {
+    CGuildStorageMgr::GetObj()->fn_00389(0x730000, packet->unknown_0002, packet->unknown_0006, packet->unknown_000A, 0);
   }
 }
 
@@ -2544,6 +2642,15 @@ void CZPacketHandler::fn_00781(const PACKET_ZS_00780* packet) {
     strncpy_s(sendPacket.unknown_001F, sizeof(sendPacket.unknown_001F), packet->unknown_0023, _TRUNCATE);
     CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
   }
+}
+
+// OFFSET: 0x00414E9E
+// FUNCTION: fn_00782
+void CZPacketHandler::fn_00782(const PACKET_ZS_00782* packet) {
+  PACKET_ZS_00782 sendPacket;
+  sendPacket.header = 0x2EF5;
+  sendPacket.unknown_0002 = packet->unknown_0002;
+  CZsvrMgr::GetObj()->fn_00622(sizeof(sendPacket), &sendPacket);
 }
 
 // OFFSET: 0x00414ECA
