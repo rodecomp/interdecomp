@@ -461,7 +461,7 @@ struct PACKET_IZ_LIVE_PING {
 struct PACKET_IZ_INSTANTMAP_RESULT {
   /* 0000 */ short header;
   /* 0002 */ int mapID;
-  /* 0006 */ bool bSuccess;
+  /* 0006 */ unsigned char result;
   /* 0007 */ char mapName[24];
 };
 #pragma pack(pop)
@@ -718,11 +718,11 @@ void CZServer::Send(const int in_Length, const char* in_pData) {
 
 // OFFSET: 0x0040DD9E
 // FUNCTION: fn_00595
-void CZServer::SendInstantMapResult(const int in_MapID, const bool in_bSuccess, const std::string in_MapName) {
+void CZServer::SendInstantMapResult(const int in_MapID, const unsigned char in_Result, const std::string in_MapName) {
   PACKET_IZ_INSTANTMAP_RESULT packet = {0};
   packet.header = HEADER_IZ_INSTANTMAP_RESULT;
   packet.mapID = in_MapID;
-  packet.bSuccess = in_bSuccess;
+  packet.result = in_Result;
   strncpy_s(packet.mapName, sizeof(packet.mapName), in_MapName.c_str(), _TRUNCATE);
   Send(sizeof(packet), reinterpret_cast<const char*>(&packet));
 }

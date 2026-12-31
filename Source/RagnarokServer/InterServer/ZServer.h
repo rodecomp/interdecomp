@@ -94,7 +94,7 @@ public:
   void fn_00590(const long in_Time);
   void RemoveInstantMap(const std::string in_MapName);
   void LeaveMap(const std::string in_MapName);
-  void SendInstantMapResult(const int in_MapID, const bool in_bSuccess, const std::string in_MapName);
+  void SendInstantMapResult(const int in_MapID, const unsigned char in_Result, const std::string in_MapName);
   void fn_00596(const int in_ZSID, const unsigned long in_IPAddr);
 };
 
