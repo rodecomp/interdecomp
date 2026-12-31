@@ -103,6 +103,7 @@
   "ThirdParty/lua/src/lparser.c": 0,
   "ThirdParty/lua/src/lstate.c": 0,
   "ThirdParty/lua/src/lstring.c": 0,
+  "ThirdParty/lua/src/lstrlib.c": 0,
   "ThirdParty/lua/src/ltable.c": 0,
   "ThirdParty/lua/src/ltablib.c": 0,
   "ThirdParty/lua/src/ltm.c": 0,
