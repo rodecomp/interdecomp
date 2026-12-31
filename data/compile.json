@@ -97,6 +97,7 @@
   "ThirdParty/lua/src/llex.c": 0,
   "ThirdParty/lua/src/lmathlib.c": 0,
   "ThirdParty/lua/src/lmem.c": 0,
+  "ThirdParty/lua/src/loadlib.c": 0,
   "ThirdParty/lua/src/lobject.c": 0,
   "ThirdParty/lua/src/loslib.c": 0,
   "ThirdParty/lua/src/lparser.c": 0,
