@@ -58,6 +58,69 @@ NOutputNoteNode* _Tree_comp_alloc<NOutputNoteTraits>::_Buynode(pair<unsigned int
   return (_Pnode);
 }
 
+// OFFSET: 0x00439B90
+// FUNCTION: fn_01982
+template <>
+void _Tree<NOutputNoteTraits>::_Destroy_if_node(NOutputNoteNode* _Newnode) {
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, _STD addressof(_Newnode->_Myval));
+  NOutputNoteNode::_Freenode0(_Al, _Newnode);
+}
+
+// OFFSET: 0x00439BB0
+// FUNCTION: fn_01983
+template <>
+void _Tree<NOutputNoteTraits>::_Erase(NOutputNoteNode* _Rootnode) {
+  for (NOutputNoteNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, _STD addressof(_Rootnode->_Myval));
+    NOutputNoteNode::_Freenode0(_Al, _Rootnode);
+  }
+}
+
+// OFFSET: 0x00439BF2
+// FUNCTION: fn_01984
+template <>
+void _Tree<NOutputNoteTraits>::clear() noexcept {
+  NOutputNoteTreeVal& _My_data = this->_Get_data();
+  NOutputNoteNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
+
+// OFFSET: 0x00439C90
+// FUNCTION: fn_01986
+template <>
+_Tree<NOutputNoteTraits>::iterator _Tree<NOutputNoteTraits>::erase(const_iterator _Where) {
+  NOutputNoteTreeVal& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  NOutputNoteNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, _STD addressof(_Erasednode->_Myval));
+  NOutputNoteNode::_Freenode0(_Al, _Erasednode);
+  return iterator(_Successor._Ptr, _STD addressof(_My_data));
+}
+
+// OFFSET: 0x00439C43
+// FUNCTION: fn_01985
+template <>
+_Tree<NOutputNoteTraits>::iterator _Tree<NOutputNoteTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return iterator(_First._Ptr, _STD addressof(this->_Get_data()));
+}
+
 // OFFSET: 0x0043935F
 // FUNCTION: fn_01962
 template <>
