@@ -32,6 +32,7 @@
   "Source/RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CUpdateClanMemberADBWork.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBManager.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CInsertNpcProvideExpInfo.cpp": 0,
+  "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CUpdateNpcProvideExpInfo.cpp": 0,
   "Source/RagnarokServer/InterServer/CIsvrSchedulerIdentity.cpp": 0,
   "Source/RagnarokServer/InterServer/CNpcProvideExpInfoMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/CZsvrAcceptThread.cpp": 0,
