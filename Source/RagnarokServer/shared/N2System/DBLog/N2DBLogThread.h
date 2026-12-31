@@ -53,6 +53,9 @@ public:
   }
   bool fn_02796(std::string in_ConnectStr);
   void fn_02003();
+
+private:
+  bool fn_02004();
 };
 
 static_assert(sizeof(N2ODBCCtrl) == 0x14, "");
@@ -74,13 +77,19 @@ private:
   /* 0014 */ CRITICAL_SECTION m_CS;
 
 public:
+  N2DBLogRequestQueue();
   virtual ~N2DBLogRequestQueue();
 
   // INLINED
   HANDLE GetSemaphoreHandle() const {
     return m_hSemaphore;
   }
+  bool Push(N2DBLog* in_pLog);
   N2DBLog* fn_02803();
+
+private:
+  bool Init();
+  void Destroy();
 };
 
 static_assert(sizeof(N2DBLogRequestQueue) == 0x2C, "");

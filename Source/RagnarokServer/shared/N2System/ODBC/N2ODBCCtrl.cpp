@@ -1,5 +1,13 @@
 #include "RagnarokServer/shared/N2System/DBLog/N2DBLogThread.h"
 
+// OFFSET: 0x00456084
+// FUNCTION: fn_02793
+N2ODBCCtrl::N2ODBCCtrl() : m_bConnect(false) {
+  m_bOK = false;
+  if (this->fn_02004())
+    m_bOK = true;
+}
+
 // OFFSET: 0x004560A6
 // FUNCTION: fn_02794
 N2ODBCCtrl::~N2ODBCCtrl() {
