@@ -179,6 +179,30 @@ int CAsyncStream::OnSend(int size) {
   return 1;
 }
 
+// OFFSET: 0x004379C5
+// FUNCTION: fn_01897
+bool CAsyncStream::Open(SOCKET socket) {
+  this->m_id = AllocateStreamId();
+  this->m_socket = socket;
+  if (!CreateIoCompletionPort(reinterpret_cast<HANDLE>(this->m_socket), g_completionPort, this->m_id, 0)) {
+    return false;
+  }
+
+  AsyncIoData* ioData = &this->m_receiveData;
+  this->m_error = 0;
+
+  DWORD received;
+  DWORD flags = 0;
+  if (WSARecv(this->m_socket, &ioData->wsaBuffer, 1, &received, &flags, &ioData->overlapped, NULL) == SOCKET_ERROR) {
+    int error = WSAGetLastError();
+    if (error != WSA_IO_PENDING) {
+      this->m_error = error;
+      return false;
+    }
+  }
+  return true;
+}
+
 // OFFSET: 0x00437A3B
 // FUNCTION: fn_01898
 void CAsyncStream::Send(int size, const char* data) {
