@@ -33,6 +33,7 @@
   "Source/RagnarokServer/InterServer/GVar.cpp": 0,
   "Source/RagnarokServer/InterServer/IGuildInfo.cpp": 0,
   "Source/RagnarokServer/InterServer/IGuildInfoDB.cpp": 0,
+  "Source/RagnarokServer/InterServer/Instant_Map/InstantMap.cpp": 0,
   "Source/RagnarokServer/InterServer/InterServer.cpp": 0,
   "Source/RagnarokServer/InterServer/MSPacketHandler.cpp": 0,
   "Source/RagnarokServer/InterServer/PartyDB.cpp": 0,
