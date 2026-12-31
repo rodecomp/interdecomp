@@ -3,10 +3,11 @@
 #include <windows.h>
 #include <map>
 
+#include "RagnarokServer/InterServer/IGuildInfoPacketDispatcher.h"
 #include "RagnarokServer/shared/Guild/Guild.h"
 
-class CIGuildInfo;
 struct PACKET_ZI_CHANGE_GUILD_MONEY;
+struct PACKET_ZI_GUILD_EXP;
 struct PACKET_ZI_GUILD_NOTICE;
 struct PACKET_ZI_GUILD_SKILL;
 struct PACKET_ZI_REQ_BAN_GUILD;
@@ -15,16 +16,9 @@ struct PACKET_ZI_REQ_CHANGE_POSITIONINFO;
 struct PACKET_ZI_REQ_JOIN_GUILD;
 struct PACKET_ZI_REQ_LEAVE_GUILD;
 
-class CIGuildInfoPacketHandler {
-public:
-  /* 0000 */ char unknown_0000[4];
-  /* 0004 */ CIGuildInfo* m_guildInfo;
-
-  int fn_00925(int zsid, unsigned long GDID, short packetType, unsigned short length, char* buffer);
-};
-
 class CIGuildInfo : public CGuild {
   friend class CIGuildInfoDB;
+  friend class CIGuildInfoPacketDispatcher;
   friend class CIGuildMgr;
 
 public:
@@ -38,15 +32,16 @@ public:
     /* 0004 */ int userCount;
   };
 
-  /* 0374 */ CIGuildInfoPacketHandler m_packetHandler;
+  /* 0374 */ CIGuildInfoPacketDispatcher m_packetHandler;
   /* 037C */ std::multimap<unsigned long, JoinRequest> m_joinRequests;
   /* 0384 */ int unknown_0384;
   /* 0388 */ std::map<unsigned long, ZServerInfo> m_zServers;
   /* 0390 */ int m_isBroadcastAll;
   /* 0394 */ unsigned long m_lastUpdateTime;
-  /* 0398 */ char unknown_0398[4];
+  /* 0398 */ int unknown_0398;
   /* 039C */ BOOL m_isActive;
 
+  CIGuildInfo();
   virtual ~CIGuildInfo();
   virtual void Init();
 
@@ -76,11 +71,13 @@ public:
   bool AddJoinRequest(unsigned long GDID, int AID, int GID);
 
   void fn_00679(int unused);
-  void fn_00951(int zsid);
+  void fn_00951(unsigned long zsid);
   BOOL fn_00952(unsigned long GDID);
+  BOOL fn_00966(int GDID);
   void fn_00967(const char* message, int line, const char* file);
   BOOL fn_00971(BOOL isBroadcast);
   void fn_00972(int zsid);
+  void fn_00974(PACKET_ZI_GUILD_EXP* packet);
   void fn_00977(unsigned long now);
   int fn_00981();
   void fn_00984(unsigned long zsid);

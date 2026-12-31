@@ -227,7 +227,8 @@ public:
   // INLINED
   CMemoryMgrObject(CMemoryMgr<T>& memoryMgr) : m_memoryMgr(memoryMgr), m_object(memoryMgr.Alloc()) {}
 
-  // INLINED
+  // OFFSET: 0x00419688
+  // FUNCTION: fn_00945
   ~CMemoryMgrObject() {
     if (m_object != NULL) {
       m_memoryMgr.Free(m_object);
@@ -235,6 +236,63 @@ public:
     }
   }
 };
+
+// OFFSET: 0x00419628
+// FUNCTION: fn_00944
+CIGuildInfo::CIGuildInfo() : unknown_0398(0) {
+}
+
+// OFFSET: 0x0041979E
+// FUNCTION: fn_00949
+CIGuildInfo::~CIGuildInfo() {
+}
+
+// OFFSET: 0x0041984A
+// FUNCTION: fn_00951
+void CIGuildInfo::fn_00951(unsigned long zsid) {
+  if (m_isBroadcastAll == 1) {
+    return;
+  }
+
+  if (IsZServerExist(zsid) == TRUE) {
+    std::map<unsigned long, ZServerInfo>::iterator it = m_zServers.find(zsid);
+    if (m_zServers.end() != it) {
+      ++it->second.userCount;
+    }
+  } else {
+    ZServerInfo info;
+    info.zsid = zsid;
+    info.userCount = 1;
+    m_zServers.insert(std::pair<const unsigned long, ZServerInfo>(zsid, info));
+    fn_00972(zsid);
+  }
+}
+
+// OFFSET: 0x004198BF
+// FUNCTION: fn_00952
+BOOL CIGuildInfo::fn_00952(unsigned long GDID) {
+  GUILDINFO info;
+  BOOL result = g_guildInfoDB.GetGuildInfo(GDID, &info);
+  if (info.Level >= 50) {
+    info.Level = 50;
+  }
+  SetGuildInfo(&info);
+  g_guildInfoDB.GetGuildNotice(GDID, &m_guildNotice);
+  if (result) {
+    result = LoadMemberInfo(GDID);
+  }
+  LoadAllyInfo(GDID);
+  LoadBanishInfo(GDID);
+  if (result) {
+    result = fn_00966(GDID);
+  }
+
+  if (GetGuildWarEnabled(0) && result) {
+    fn_00971(FALSE);
+  }
+
+  return result;
+}
 
 // OFFSET: 0x0041997A
 // FUNCTION: fn_00953
