@@ -186,6 +186,20 @@ typedef _Tmap_traits<unsigned int, CMapInfo, less<unsigned int>,
                      allocator<pair<const unsigned int, CMapInfo> >, 0>
     CMapInfoTraits;
 typedef _Tree_val<_Tree_simple_types<pair<const unsigned int, CMapInfo> > > CMapInfoTreeVal;
+typedef _Tree_node<pair<const string, unsigned int>, void*> CMapNameNode;
+typedef _Tmap_traits<string, unsigned int, less<string>, allocator<pair<const string, unsigned int> >, 0> CMapNameTraits;
+typedef _Tree_val<_Tree_simple_types<pair<const string, unsigned int> > > CMapNameTreeVal;
+template <>
+template <>
+CMapInfoNode* _Tree_comp_alloc<CMapInfoTraits>::_Buynode(const pair<const unsigned int, CMapInfo>&);
+template <>
+template <>
+_Tree_iterator<CMapInfoTreeVal> _Tree<CMapInfoTraits>::_Insert_at(bool, CMapInfoNode*,
+                                                                   pair<const unsigned int, CMapInfo>&&, _Not_a_node_tag);
+template <>
+template <>
+_Tree_iterator<CMapNameTreeVal> _Tree<CMapNameTraits>::_Insert_at(bool, CMapNameNode*,
+                                                                   pair<const string, unsigned int>&&, _Not_a_node_tag);
 
 // OFFSET: 0x00447261
 // FUNCTION: fn_02587
@@ -277,6 +291,161 @@ _Tree_iterator<CMapInfoTreeVal> _Tree<CMapInfoTraits>::erase(
     erase(_First++);
   }
   return _Tree_iterator<CMapInfoTreeVal>(_First._Ptr, addressof(this->_Get_data()));
+}
+
+
+// OFFSET: 0x00446109
+// FUNCTION: fn_02557
+template <>
+template <>
+CMapInfoNode* _Tree_comp_alloc<CMapInfoTraits>::_Buynode(const pair<const unsigned int, CMapInfo>& _Val) {
+  CMapInfoNode* _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), _STD forward<const pair<const unsigned int, CMapInfo>&>(_Val));
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+// OFFSET: 0x00446159
+// FUNCTION: fn_02558
+template <>
+template <>
+_Tree_iterator<CMapInfoTreeVal> _Tree<CMapInfoTraits>::_Insert_at(bool _Addleft, CMapInfoNode* _Wherenode,
+                                                                    pair<const unsigned int, CMapInfo>&& _Val, _Not_a_node_tag _Node) {
+  CMapInfoTreeVal& _My_data = this->_Get_data();
+  if (max_size() - 1 <= _My_data._Mysize) {
+    _Destroy_if_node(_Node);
+    _Xlength_error("map/set<T> too long");
+  }
+  CMapInfoNode* _Newnode = _Buy_if_not_node(_Node, _STD forward<pair<const unsigned int, CMapInfo>>(_Val));
+  ++_My_data._Mysize;
+  _Newnode->_Parent = _Wherenode;
+  if (_Wherenode == _My_data._Myhead) {
+    _My_data._Root() = _Newnode;
+    _My_data._Lmost() = _Newnode;
+    _My_data._Rmost() = _Newnode;
+  } else if (_Addleft) {
+    _Wherenode->_Left = _Newnode;
+    if (_Wherenode == _My_data._Lmost()) {
+      _My_data._Lmost() = _Newnode;
+    }
+  } else {
+    _Wherenode->_Right = _Newnode;
+    if (_Wherenode == _My_data._Rmost()) {
+      _My_data._Rmost() = _Newnode;
+    }
+  }
+  for (CMapInfoNode* _Pnode = _Newnode; _Pnode->_Parent->_Color == this->_Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      _Wherenode = _Pnode->_Parent->_Parent->_Right;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Lrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      _Wherenode = _Pnode->_Parent->_Parent->_Left;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Rrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+  _My_data._Root()->_Color = this->_Black;
+  return (_Tree_iterator<CMapInfoTreeVal>(_Newnode, addressof(_My_data)));
+}
+
+
+// OFFSET: 0x0044627B
+// FUNCTION: fn_02559
+template <>
+template <>
+_Tree_iterator<CMapNameTreeVal> _Tree<CMapNameTraits>::_Insert_at(bool _Addleft, CMapNameNode* _Wherenode,
+                                                                    pair<const string, unsigned int>&& _Val, _Not_a_node_tag _Node) {
+  CMapNameTreeVal& _My_data = this->_Get_data();
+  if (max_size() - 1 <= _My_data._Mysize) {
+    _Destroy_if_node(_Node);
+    _Xlength_error("map/set<T> too long");
+  }
+  CMapNameNode* _Newnode = _Buy_if_not_node(_Node, _STD forward<pair<const string, unsigned int>>(_Val));
+  ++_My_data._Mysize;
+  _Newnode->_Parent = _Wherenode;
+  if (_Wherenode == _My_data._Myhead) {
+    _My_data._Root() = _Newnode;
+    _My_data._Lmost() = _Newnode;
+    _My_data._Rmost() = _Newnode;
+  } else if (_Addleft) {
+    _Wherenode->_Left = _Newnode;
+    if (_Wherenode == _My_data._Lmost()) {
+      _My_data._Lmost() = _Newnode;
+    }
+  } else {
+    _Wherenode->_Right = _Newnode;
+    if (_Wherenode == _My_data._Rmost()) {
+      _My_data._Rmost() = _Newnode;
+    }
+  }
+  for (CMapNameNode* _Pnode = _Newnode; _Pnode->_Parent->_Color == this->_Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      _Wherenode = _Pnode->_Parent->_Parent->_Right;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Lrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      _Wherenode = _Pnode->_Parent->_Parent->_Left;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Rrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+  _My_data._Root()->_Color = this->_Black;
+  return (_Tree_iterator<CMapNameTreeVal>(_Newnode, addressof(_My_data)));
 }
 
 }
