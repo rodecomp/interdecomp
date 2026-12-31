@@ -28,6 +28,8 @@
 ** model but changing `fputs' to put the strings at a proper place
 ** (a console window or a log file, for instance).
 */
+// OFFSET: 0x0045C4E1
+// FUNCTION: fn_02986
 static int luaB_print (lua_State *L) {
   int n = lua_gettop(L);  /* number of arguments */
   int i;
@@ -80,6 +82,8 @@ static int luaB_tonumber (lua_State *L) {
 }
 
 
+// OFFSET: 0x0045C686
+// FUNCTION: fn_02988
 static int luaB_error (lua_State *L) {
   int level = luaL_optint(L, 2, 1);
   lua_settop(L, 1);

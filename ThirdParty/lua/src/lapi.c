@@ -1016,6 +1016,8 @@ LUA_API int  lua_status (lua_State *L) {
 ** Garbage-collection function
 */
 
+// OFFSET: 0x0043A61F
+// FUNCTION: fn_02021
 LUA_API int lua_gc (lua_State *L, int what, int data) {
   int res = 0;
   global_State *g;
@@ -1081,6 +1083,8 @@ LUA_API int lua_gc (lua_State *L, int what, int data) {
 */
 
 
+// OFFSET: 0x0043A60F
+// FUNCTION: fn_02020
 LUA_API int lua_error (lua_State *L) {
   lua_lock(L);
   api_checknelems(L, 1);

@@ -40,6 +40,8 @@
 */
 
 
+// OFFSET: 0x0043B6C9
+// FUNCTION: fn_02088
 LUALIB_API int luaL_argerror (lua_State *L, int narg, const char *extramsg) {
   lua_Debug ar;
   if (!lua_getstack(L, 0, &ar))  /* no stack frame? */
@@ -58,6 +60,8 @@ LUALIB_API int luaL_argerror (lua_State *L, int narg, const char *extramsg) {
 }
 
 
+// OFFSET: 0x0043C06F
+// FUNCTION: fn_02114
 LUALIB_API int luaL_typerror (lua_State *L, int narg, const char *tname) {
   const char *msg = lua_pushfstring(L, "%s expected, got %s",
                                     tname, luaL_typename(L, narg));
@@ -65,6 +69,8 @@ LUALIB_API int luaL_typerror (lua_State *L, int narg, const char *tname) {
 }
 
 
+// OFFSET: 0x0043C149
+// FUNCTION: fn_02117
 static void tag_error (lua_State *L, int narg, int tag) {
   luaL_typerror(L, narg, lua_typename(L, tag));
 }
@@ -85,6 +91,8 @@ LUALIB_API void luaL_where (lua_State *L, int level) {
 }
 
 
+// OFFSET: 0x0043B9EC
+// FUNCTION: fn_02099
 LUALIB_API int luaL_error (lua_State *L, const char *fmt, ...) {
   va_list argp;
   va_start(argp, fmt);
@@ -256,6 +264,8 @@ LUALIB_API int luaL_callmeta (lua_State *L, int obj, const char *event) {
 }
 
 
+// OFFSET: 0x0043C057
+// FUNCTION: fn_02113
 LUALIB_API void (luaL_register) (lua_State *L, const char *libname,
                                 const luaL_Reg *l) {
   luaI_openlib(L, libname, l, 0);
@@ -271,6 +281,8 @@ static int libsize (const luaL_Reg *l) {
 }
 
 
+// OFFSET: 0x0043BE5A
+// FUNCTION: fn_02107
 LUALIB_API void luaI_openlib (lua_State *L, const char *libname,
                               const luaL_Reg *l, int nup) {
   if (libname) {
