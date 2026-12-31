@@ -16,10 +16,10 @@ template <>
 NDTDataNode* _Tree_comp_alloc<NDTDataTraits>::_Buynode<piecewise_construct_t, tuple<const unsigned int&>, tuple<> >(piecewise_construct_t&&, tuple<const unsigned int&>&&, tuple<>&&);
 template <>
 template <>
-_Tree_iterator<NDTDataTreeVal> _Tree<NDTDataTraits>::_Insert_at(bool, NDTDataNode*, NDTDataPair&&, _Not_a_node_tag);
+_Tree_iterator<NDTDataTreeVal> _Tree<NDTDataTraits>::_Insert_at(bool, NDTDataNode*, NDTDataPair&, NDTDataNode*);
 template <>
 template <>
-pair<_Tree_iterator<NDTDataTreeVal>, bool> _Tree<NDTDataTraits>::_Insert_nohint(bool, NDTDataPair&&, _Not_a_node_tag);
+pair<_Tree_iterator<NDTDataTreeVal>, bool> _Tree<NDTDataTraits>::_Insert_nohint(bool, NDTDataPair&, NDTDataNode*);
 
 
 // OFFSET: 0x0043C233
@@ -161,8 +161,119 @@ NDTDataNode* _Tree_comp_alloc<NDTDataTraits>::_Buynode<piecewise_construct_t, tu
 }
 
 
+// OFFSET: 0x0043C32B
+// FUNCTION: fn_02126
+template <>
+template <>
+_Tree_iterator<NDTDataTreeVal> _Tree<NDTDataTraits>::_Insert_at(
+    bool _Addleft, NDTDataNode* _Wherenode, NDTDataPair& _Val, NDTDataNode* _Node) {
+  NDTDataTreeVal& _My_data = this->_Get_data();
+  if (max_size() - 1 <= _My_data._Mysize) {
+    _Destroy_if_node(_Node);
+    _Xlength_error("map/set<T> too long");
+  }
+  NDTDataNode* _Newnode = _Buy_if_not_node(_Node, _STD forward<NDTDataPair&>(_Val));
+  ++_My_data._Mysize;
+  _Newnode->_Parent = _Wherenode;
+  if (_Wherenode == _My_data._Myhead) {
+    _My_data._Root() = _Newnode;
+    _My_data._Lmost() = _Newnode;
+    _My_data._Rmost() = _Newnode;
+  } else if (_Addleft) {
+    _Wherenode->_Left = _Newnode;
+    if (_Wherenode == _My_data._Lmost()) {
+      _My_data._Lmost() = _Newnode;
+    }
+  } else {
+    _Wherenode->_Right = _Newnode;
+    if (_Wherenode == _My_data._Rmost()) {
+      _My_data._Rmost() = _Newnode;
+    }
+  }
+  for (NDTDataNode* _Pnode = _Newnode; _Pnode->_Parent->_Color == this->_Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      _Wherenode = _Pnode->_Parent->_Parent->_Right;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Lrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      _Wherenode = _Pnode->_Parent->_Parent->_Left;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Rrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+  _My_data._Root()->_Color = this->_Black;
+  return (_Tree_iterator<NDTDataTreeVal>(_Newnode, _STD addressof(_My_data)));
+}
 
-
+// OFFSET: 0x0043C55F
+// FUNCTION: fn_02128
+template <>
+template <>
+pair<_Tree_iterator<NDTDataTreeVal>, bool> _Tree<NDTDataTraits>::_Insert_nohint(
+    bool _Leftish, NDTDataPair& _Val, NDTDataNode* _Newnode) {
+  NDTDataTreeVal& _My_data = this->_Get_data();
+  _TRY_BEGIN
+  NDTDataNode* _Wherenode = _My_data._Myhead;
+  NDTDataNode* _Trynode = _Wherenode->_Parent;
+  bool _Addleft = true;
+  while (!_Trynode->_Isnil) {
+    _Wherenode = _Trynode;
+    if (_Leftish) {
+      _Addleft = !_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Trynode), this->_Kfn(_Val));
+    } else {
+      _Addleft = _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Trynode));
+    }
+    _Trynode = _Addleft ? _Trynode->_Left : _Trynode->_Right;
+  }
+  if (this->_Multi) {
+    return (pair<_Tree_iterator<NDTDataTreeVal>, bool>(
+        _Insert_at(_Addleft, _Wherenode, _STD forward<NDTDataPair&>(_Val), _Newnode), true));
+  } else {
+    _Tree_iterator<NDTDataTreeVal> _Where = _Tree_iterator<NDTDataTreeVal>(_Wherenode, _STD addressof(_My_data));
+    if (!_Addleft) {
+    } else if (_Where == begin()) {
+      return (pair<_Tree_iterator<NDTDataTreeVal>, bool>(
+          _Insert_at(true, _Wherenode, _STD forward<NDTDataPair&>(_Val), _Newnode), true));
+    } else {
+      --_Where;
+    }
+    if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Ptr), this->_Kfn(_Val))) {
+      return (pair<_Tree_iterator<NDTDataTreeVal>, bool>(
+          _Insert_at(_Addleft, _Wherenode, _STD forward<NDTDataPair&>(_Val), _Newnode), true));
+    } else {
+      _Destroy_if_node(_Newnode);
+      return (pair<_Tree_iterator<NDTDataTreeVal>, bool>(_Where, false));
+    }
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Newnode);
+  _RERAISE;
+  _CATCH_END
+}
 }
 
 namespace {
