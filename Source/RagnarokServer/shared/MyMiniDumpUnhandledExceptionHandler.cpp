@@ -88,16 +88,20 @@ vector<string>::size_type vector<string>::_Calculate_growth(const size_type _New
   }
   return (_Geometric);
 }
+// OFFSET: 0x004538CB
+// FUNCTION: fn_02675
+template <>
+void vector<string>::_Destroy(pointer _First, pointer _Last) {
+  _Destroy_range(_First, _Last, this->_Getal());
+}
 // OFFSET: 0x00453868
 // FUNCTION: fn_02674
 template <>
 void vector<string>::_Change_array(const pointer _Newvec, const size_type _Newsize, const size_type _Newcapacity) {
   this->_Orphan_all();
   if (this->_Myfirst() != pointer()) {
-    for (pointer _Ptr = this->_Myfirst(); _Ptr != this->_Mylast(); ++_Ptr) {
-      _Destroy_in_place(*_Ptr);
-    }
-    _Deallocate<8, 0>(this->_Myfirst(), capacity() * sizeof(string));
+    _Destroy(this->_Myfirst(), this->_Mylast());
+    this->_Getal().deallocate(this->_Myfirst(), capacity());
   }
   this->_Myfirst() = _Newvec;
   this->_Mylast() = _Newvec + _Newsize;
@@ -109,10 +113,8 @@ template <>
 void vector<string>::_Tidy() {
   this->_Orphan_all();
   if (this->_Myfirst() != pointer()) {
-    for (pointer _Ptr = this->_Myfirst(); _Ptr != this->_Mylast(); ++_Ptr) {
-      _Destroy_in_place(*_Ptr);
-    }
-    _Deallocate<8, 0>(this->_Myfirst(), capacity() * sizeof(string));
+    _Destroy(this->_Myfirst(), this->_Mylast());
+    this->_Getal().deallocate(this->_Myfirst(), capacity());
     this->_Myfirst() = pointer();
     this->_Mylast() = pointer();
     this->_Myend() = pointer();
@@ -342,12 +344,6 @@ string* _Uninitialized_move<string*, string*, allocator<string>>(string* const _
   _Seek_wrapped(_Dest, _Uninitialized_move_al_unchecked(_UFirst, _ULast, _UDest, _Al, _Ptr_move_cat(_UFirst, _UDest),
                                                          _Uses_default_construct_t<allocator<string>, decltype(_Unfancy(_UDest)), decltype(_STD move(*_UFirst))>()));
   return (_Dest);
-}
-// OFFSET: 0x004538CB
-// FUNCTION: fn_02675
-template <>
-void vector<string>::_Destroy(pointer _First, pointer _Last) {
-  _Destroy_range(_First, _Last, this->_Getal());
 }
 // OFFSET: 0x004521FA
 // FUNCTION: fn_02648
