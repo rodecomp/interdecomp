@@ -63,6 +63,7 @@ public:
   // OFFSET: 0x004359E5
   // FUNCTION: fn_01809
   virtual ~N3Scheduler() {
+    m_Tasks.clear();
   }
 
   // FOLDED: fn_00094
@@ -105,6 +106,12 @@ private:
 public:
   CGlobalDBManager(const int in_ThreadCnt, const std::string& in_ConnectStr);
   virtual ~CGlobalDBManager();
+
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+  void Release();
 
   static bool CreateInstance(const std::string& in_ConnectStr);
   static void DestroyInstance();
@@ -199,11 +206,15 @@ void CGlobalDBManager::Process() {
 // OFFSET: 0x00435A47
 // FUNCTION: fn_01811
 CGlobalDBManager::~CGlobalDBManager() {
-  for (std::vector<CGlobalDBThread*>::iterator it = m_Threads.begin(); it != m_Threads.end(); ++it) {
-    if (*it != NULL)
-      delete *it;
+  this->Release();
+  N3MessageMgr::GetObj()->Remove(this->GetMyID(), this);
+}
+
+// FOLDED: fn_00093
+void CGlobalDBManager::Release() {
+  for (std::vector<CGlobalDBThread*>::iterator itor = m_Threads.begin(); itor != m_Threads.end(); ++itor) {
+    delete *itor;
   }
-  N3MessageMgr::GetObj()->Remove(GetMyID(), this);
 }
 
 // OFFSET: 0x00435BFB
@@ -222,7 +233,11 @@ bool CGlobalDBManager::CreateInstance(const std::string& in_ConnectStr) {
   m_cpSelf = new (std::nothrow) CGlobalDBManager(2, in_ConnectStr);
   if (m_cpSelf == NULL)
     return false;
-  return m_cpSelf->m_bOK;
+
+  if (!m_cpSelf->isOK())
+    return false;
+
+  return true;
 }
 
 // OFFSET: 0x00435D81
