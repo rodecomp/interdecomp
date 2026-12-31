@@ -53,6 +53,128 @@ _Tree<JoinRequestTraits>::~_Tree() noexcept;
 template <>
 _Tree_comp_alloc<JoinRequestTraits>::~_Tree_comp_alloc() noexcept;
 
+template <>
+JoinRequestNode* _Tree_comp_alloc<JoinRequestTraits>::_Buyheadnode();
+template <>
+JoinRequestNode* _Tree_comp_alloc<JoinRequestTraits>::_Buynode0();
+template <>
+void _Tree<JoinRequestTraits>::_Erase(JoinRequestNode* _Rootnode);
+template <>
+void _Tree_comp_alloc<JoinRequestTraits>::_Freenode0(JoinRequestNode* _Pnode);
+template <>
+void _Tree<JoinRequestTraits>::clear() noexcept;
+template <>
+void allocator<JoinRequestNode>::deallocate(JoinRequestNode* _Ptr, size_t _Count);
+template <>
+_Tree<JoinRequestTraits>::iterator _Tree<JoinRequestTraits>::erase(const_iterator _First, const_iterator _Last);
+template <>
+_Tree<JoinRequestTraits>::iterator _Tree<JoinRequestTraits>::erase(const_iterator _Where);
+
+// OFFSET: 0x0041BB37
+// FUNCTION: fn_00994
+template <>
+JoinRequestNode* _Tree_comp_alloc<JoinRequestTraits>::_Buyheadnode() {
+  _Alnode& _Al = _Getal();
+  JoinRequestNode* _Pnode = _Al.allocate(1);
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _Pnode);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _Pnode);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _Pnode);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  _Pnode->_Color = _Black;
+  _Pnode->_Isnil = true;
+  return _Pnode;
+}
+
+// OFFSET: 0x0041BB84
+// FUNCTION: fn_00995
+template <>
+JoinRequestNode* _Tree_comp_alloc<JoinRequestTraits>::_Buynode0() {
+  _Alnode& _Al = _Getal();
+  JoinRequestNode* _Pnode = _Al.allocate(1);
+  JoinRequestTreeVal& _My_data = _Get_data();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _My_data._Myhead);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return _Pnode;
+}
+
+// OFFSET: 0x0041BBD7
+// FUNCTION: fn_00996
+template <>
+void _Tree<JoinRequestTraits>::_Erase(JoinRequestNode* _Rootnode) {
+  for (JoinRequestNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, addressof(_Rootnode->_Myval));
+    JoinRequestNode::_Freenode0(_Al, _Rootnode);
+  }
+}
+
+// OFFSET: 0x0041BC0F
+// FUNCTION: fn_00997
+template <>
+void _Tree_comp_alloc<JoinRequestTraits>::_Freenode0(JoinRequestNode* _Pnode) {
+  JoinRequestNode::_Freenode0(_Getal(), _Pnode);
+}
+
+// OFFSET: 0x0041BC22
+// FUNCTION: fn_00998
+template <>
+void _Tree<JoinRequestTraits>::clear() noexcept {
+  JoinRequestTreeVal& _My_data = this->_Get_data();
+  JoinRequestNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
+
+// OFFSET: 0x0041BC73
+// FUNCTION: fn_00999
+template <>
+void allocator<JoinRequestNode>::deallocate(JoinRequestNode* _Ptr, size_t _Count) {
+  _Deallocate<8, 0>(_Ptr, _Count * sizeof(JoinRequestNode));
+}
+
+// OFFSET: 0x0041BC89
+// FUNCTION: fn_01000
+template <>
+_Tree<JoinRequestTraits>::iterator _Tree<JoinRequestTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return iterator(_First._Ptr, addressof(this->_Get_data()));
+}
+
+// OFFSET: 0x0041BCD6
+// FUNCTION: fn_01001
+template <>
+_Tree<JoinRequestTraits>::iterator _Tree<JoinRequestTraits>::erase(const_iterator _Where) {
+  auto& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  JoinRequestNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Erasednode->_Myval));
+  JoinRequestNode::_Freenode0(_Al, _Erasednode);
+  return iterator(_Successor._Ptr, addressof(_My_data));
+}
+
 // OFFSET: 0x004192EC
 // FUNCTION: fn_00938
 template <>
