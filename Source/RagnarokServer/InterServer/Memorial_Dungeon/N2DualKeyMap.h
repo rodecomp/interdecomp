@@ -64,6 +64,8 @@ public:
   virtual ~N2DualKeyMap() {
   }
 
+  // OFFSET: 0x00430C69
+  // FUNCTION: fn_01621
   Iterator begin() {
     return Iterator(m_Map1.begin());
   }
@@ -79,6 +81,8 @@ public:
   Iterator find(const K1 in_Key1) {
     return Iterator(m_Map1.find(in_Key1));
   }
+  // OFFSET: 0x00431018
+  // FUNCTION: fn_01633
   // OFFSET: 0x00431089
   // FUNCTION: fn_01634
   Iterator find2(const K2 in_Key2) {
@@ -102,6 +106,8 @@ public:
     }
     return true;
   }
+  // OFFSET: 0x00430D71
+  // FUNCTION: fn_01625
   // OFFSET: 0x00430DE8
   // FUNCTION: fn_01626
   Iterator erase(const Iterator in_Itor) {
