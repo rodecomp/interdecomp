@@ -29,6 +29,10 @@ private:
 public:
   virtual void PostThreadQuitMessage() = 0;
 
+  // INLINED
+  unsigned long GetThreadID() const {
+    return m_ThreadID;
+  }
   bool Begin();
   void End();
   void Resume();

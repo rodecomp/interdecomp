@@ -1,5 +1,10 @@
 #include "RagnarokServer/InterServer/CFullDumpAnalysisHelper.h"
 
+#include <new>
+
+// GLOBAL: gl_00057
+CFullDumpAnalysisHelper* CFullDumpAnalysisHelper::m_cpSelf = NULL;
+
 // OFFSET: 0x0040619D
 // FUNCTION: fn_00300
 CFullDumpAnalysisHelper::CFullDumpAnalysisHelper() : unknown_000C(0) {
@@ -11,6 +16,24 @@ CFullDumpAnalysisHelper::CFullDumpAnalysisHelper() : unknown_000C(0) {
 // OFFSET: 0x004061C4
 // FUNCTION: fn_00301
 CFullDumpAnalysisHelper::~CFullDumpAnalysisHelper() {
+}
+
+// OFFSET: 0x004061ED
+// FUNCTION: fn_00303
+bool CFullDumpAnalysisHelper::CreateInstance() {
+  if (m_cpSelf != NULL)
+    return false;
+
+  m_cpSelf = new (std::nothrow) CFullDumpAnalysisHelper();
+  if (m_cpSelf == NULL)
+    return false;
+
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+  return true;
 }
 
 // OFFSET: 0x0040626F

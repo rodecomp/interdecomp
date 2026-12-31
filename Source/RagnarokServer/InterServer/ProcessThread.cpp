@@ -1,15 +1,16 @@
 #include <windows.h>
 #include <sql.h>
 #include <sqlext.h>
+#include <new>
 #include <string>
 #include <utility>
 
-#include "RagnarokServer/shared/N3Thread.h"
+#include "RagnarokServer/shared/N2Thread.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/NOutputTextMgr.h"
+#include "RagnarokServer/InterServer/CFullDumpAnalysisHelper.h"
 #include "RagnarokServer/InterServer/PartyDB.h"
 #include "RagnarokServer/InterServer/ProcessThread.h"
-
 
 class NODBCSessionHandler {
 public:
@@ -28,6 +29,7 @@ public:
 class NMessageMgr {
 public:
   static bool CreateInstance();
+  static void DestroyInstance();
 };
 
 class CAsyncWorkMgr {
@@ -36,11 +38,13 @@ private:
 
 public:
   static bool CreateInstance(int in_ThreadNum);
+  static void DestroyInstance();
   // INLINED
   static CAsyncWorkMgr* GetObj() {
     return m_cpSelf;
   }
   bool fn_02255();
+  void fn_02256();
   void fn_01406();
 };
 
@@ -62,27 +66,78 @@ struct CProcessResult {
 // GLOBAL: gl_00056
 const char* g_globalDSN = "global";
 
-// GLOBAL: gl_00057
-CThreadIDHolder* g_threadIDHolder;
-
-class CProcessThread : public N3Thread {
+class CProcessThread : public N2Thread {
 private:
   static CProcessThread* m_cpSelf;
-  /* 002C */ bool m_bUnknown002C;
-  /* 002D */ bool m_bUnknown002D;
+  /* 002C */ bool m_bOK;
+  /* 002D */ bool m_bQuit;
 
 public:
+  static bool CreateInstance();
   static void DestroyInstance();
   // INLINED
   static CProcessThread* GetObj() {
     return m_cpSelf;
   }
-  void fn_01310();
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+
+private:
+  CProcessThread();
+  virtual ~CProcessThread();
+  virtual unsigned int ThreadFunction();
+
+public:
+  virtual void PostThreadQuitMessage();
+
   bool Begin();
+  void End();
 };
+
+static_assert(sizeof(CProcessThread) == 0x30, "");
 
 // GLOBAL: gl_00225
 CProcessThread* CProcessThread::m_cpSelf = NULL;
+
+// OFFSET: 0x004279FC
+// FUNCTION: fn_01297
+CProcessThread::CProcessThread() : N2Thread("ProcessThread") {
+  m_bOK = true;
+  m_bQuit = false;
+}
+
+// OFFSET: 0x00427B25
+// FUNCTION: fn_01301
+CProcessThread::~CProcessThread() {
+}
+
+// OFFSET: 0x00427B9A
+// FUNCTION: fn_01304
+void DestroyProcess() {
+  InstanceCAsyncWorkMgr()->fn_02256();
+  CAsyncWorkMgr::DestroyInstance();
+  NMessageMgr::DestroyInstance();
+}
+
+// OFFSET: 0x00427BAF
+// FUNCTION: fn_01305
+bool CProcessThread::CreateInstance() {
+  if (m_cpSelf != NULL)
+    return false;
+
+  m_cpSelf = new (std::nothrow) CProcessThread();
+  if (m_cpSelf == NULL)
+    return false;
+
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+  return true;
+}
 
 // OFFSET: 0x00427C19
 // FUNCTION: fn_01306
@@ -101,18 +156,24 @@ CProcessThread* fn_01308() {
 
 // OFFSET: 0x00427E73
 // FUNCTION: fn_01310
-void CProcessThread::fn_01310() {
-  m_bUnknown002D = true;
+void CProcessThread::PostThreadQuitMessage() {
+  m_bQuit = true;
 }
 
 // OFFSET: 0x00427E78
 // FUNCTION: fn_01311
 bool CProcessThread::Begin() {
   NOutputTextMgr::GetObj()->InsertFmt("service start...");
-  if (N3Thread::Begin() == true) {
-    g_threadIDHolder->m_ProcessThreadID = GetThreadID();
+  if (N2Thread::Begin() == true) {
+    CFullDumpAnalysisHelper::GetObj()->SetProcessThreadID(GetThreadID());
     return true;
   }
   return false;
 }
 
+// OFFSET: 0x0042802F
+// FUNCTION: fn_01313
+void CProcessThread::End() {
+  NOutputTextMgr::GetObj()->InsertFmt("service stop...");
+  N2Thread::End();
+}
