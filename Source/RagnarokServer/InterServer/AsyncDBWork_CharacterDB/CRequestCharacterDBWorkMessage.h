@@ -10,6 +10,20 @@ typedef CRecycleObjectPtr<CCharacterDBWork> CCharacterDBWorkPtr;
 
 static_assert(sizeof(CCharacterDBWorkPtr) == 0x04, "");
 
+namespace std {
+template <>
+class _List_buy<CCharacterDBWorkPtr, allocator<CCharacterDBWorkPtr> >
+    : public _List_alloc<_List_base_types<CCharacterDBWorkPtr, allocator<CCharacterDBWorkPtr> > > {
+public:
+  using _Mybase = _List_alloc<_List_base_types<CCharacterDBWorkPtr, allocator<CCharacterDBWorkPtr> > >;
+  _List_buy();
+  ~_List_buy() noexcept;
+  template <class... Args>
+  _Nodeptr _Buynode(_Nodeptr _Next, _Nodeptr _Prev, Args&&... _Val);
+  void _Freenode(_Nodeptr _Pnode);
+};
+}
+
 class CRequestCharacterDBWorkMessage {
 private:
   /* 0004 */ std::list<int> m_ProcessingKeyList;

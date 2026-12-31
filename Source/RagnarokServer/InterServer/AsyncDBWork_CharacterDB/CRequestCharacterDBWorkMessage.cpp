@@ -37,7 +37,6 @@ inline _List_alloc<_List_base_types<int, allocator<int> > >::_Nodeptr _List_allo
 // OFFSET: 0x0040529A
 // FUNCTION: fn_00248
 template <>
-template <>
 inline _List_buy<CCharacterDBWorkPtr, allocator<CCharacterDBWorkPtr> >::_Nodeptr _List_buy<CCharacterDBWorkPtr, allocator<CCharacterDBWorkPtr> >::_Buynode<const CCharacterDBWorkPtr&>(
     _Nodeptr _Next, _Nodeptr _Prev, const CCharacterDBWorkPtr& _Val) {
   _Nodeptr _Pnode = this->_Buynode0(_Next, _Prev);
@@ -70,7 +69,6 @@ inline _List_buy<int, allocator<int> >::_Nodeptr _List_buy<int, allocator<int> >
 
 // OFFSET: 0x0040591C
 // FUNCTION: fn_00267
-template <>
 inline void _List_buy<CCharacterDBWorkPtr, allocator<CCharacterDBWorkPtr> >::_Freenode(_Nodeptr _Pnode) {
   _Alnode& _Al = this->_Getal();
   _Alnode_traits::destroy(_Al, _STD addressof(_Pnode->_Myval));
@@ -178,11 +176,13 @@ _List_alloc<_List_base_types<int, allocator<int> > >::~_List_alloc() noexcept {
   _Freeheadnode(_Get_data()._Myhead);
 }
 
+// FOLDED: fn_00253
+inline _List_buy<CCharacterDBWorkPtr, allocator<CCharacterDBWorkPtr> >::_List_buy() : _Mybase() {
+}
+
 // OFFSET: 0x00405494
 // FUNCTION: fn_00256
-template <>
-_List_alloc<_List_base_types<CCharacterDBWorkPtr, allocator<CCharacterDBWorkPtr> > >::~_List_alloc() noexcept {
-  _Freeheadnode(_Get_data()._Myhead);
+inline _List_buy<CCharacterDBWorkPtr, allocator<CCharacterDBWorkPtr> >::~_List_buy() noexcept {
 }
 
 // OFFSET: 0x004053C7
