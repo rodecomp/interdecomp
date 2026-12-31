@@ -551,8 +551,12 @@ bool CMemorialDungeonMgr::fn_01637(const unsigned long in_hPartyID) {
 // FUNCTION: fn_01609
 void CMemorialDungeonMgr::fn_01609(const unsigned long in_MemorialDungeonID) {
   N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.find(in_MemorialDungeonID);
-  if (itor != m_Dungeons.end() && (*itor)->m_State == 1) {
-    N3MessageMgr::GetObj()->Post((*itor)->GetMyID(), 0xB0003, 0, 0);
+  if (m_Dungeons.end() == itor) {
+    return;
+  }
+  CMemorialDungeon* dungeon = *itor;
+  if (dungeon->m_State == CMemorialDungeon::STATE_RUN) {
+    N3MessageMgr::GetObj()->Post(dungeon->GetMyID(), 0xB0003, 0, 0);
   }
 }
 
@@ -560,8 +564,12 @@ void CMemorialDungeonMgr::fn_01609(const unsigned long in_MemorialDungeonID) {
 // FUNCTION: fn_01610
 void CMemorialDungeonMgr::fn_01610(const unsigned long in_MemorialDungeonID, const unsigned long in_GID, const unsigned long in_AID) {
   N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.find(in_MemorialDungeonID);
-  if (itor != m_Dungeons.end() && (*itor)->m_State == 1) {
-    (*itor)->fn_01518(in_GID, in_AID);
+  if (m_Dungeons.end() == itor) {
+    return;
+  }
+  CMemorialDungeon* dungeon = *itor;
+  if (dungeon->m_State == CMemorialDungeon::STATE_RUN) {
+    dungeon->fn_01518(in_GID, in_AID);
   }
 }
 
