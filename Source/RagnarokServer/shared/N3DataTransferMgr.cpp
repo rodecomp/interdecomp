@@ -11,6 +11,16 @@ typedef _Tree_node<NDTDataPair, void*> NDTDataNode;
 typedef _Tmap_traits<unsigned int, N3DataTransferMgr::lcData, less<unsigned int>, allocator<NDTDataPair>, 0> NDTDataTraits;
 typedef _Tree_val<_Tree_simple_types<NDTDataPair> > NDTDataTreeVal;
 
+template <>
+template <>
+NDTDataNode* _Tree_comp_alloc<NDTDataTraits>::_Buynode<piecewise_construct_t, tuple<const unsigned int&>, tuple<> >(piecewise_construct_t&&, tuple<const unsigned int&>&&, tuple<>&&);
+template <>
+template <>
+_Tree_iterator<NDTDataTreeVal> _Tree<NDTDataTraits>::_Insert_at(bool, NDTDataNode*, NDTDataPair&&, _Not_a_node_tag);
+template <>
+template <>
+pair<_Tree_iterator<NDTDataTreeVal>, bool> _Tree<NDTDataTraits>::_Insert_nohint(bool, NDTDataPair&&, _Not_a_node_tag);
+
 // OFFSET: 0x0043C732
 // FUNCTION: fn_02131
 template <>
@@ -71,6 +81,29 @@ _Tree<NDTDataTraits>::iterator _Tree<NDTDataTraits>::erase(const_iterator _First
   }
   return iterator(_First._Ptr, addressof(this->_Get_data()));
 }
+
+
+// OFFSET: 0x0043C2CE
+// FUNCTION: fn_02125
+template <>
+template <>
+NDTDataNode* _Tree_comp_alloc<NDTDataTraits>::_Buynode<piecewise_construct_t, tuple<const unsigned int&>, tuple<> >(
+    piecewise_construct_t&& _Piecewise, tuple<const unsigned int&>&& _KeyTuple, tuple<>&& _ValueTuple) {
+  NDTDataNode* _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), _STD forward<piecewise_construct_t>(_Piecewise),
+                            _STD forward<tuple<const unsigned int&> >(_KeyTuple), _STD forward<tuple<> >(_ValueTuple));
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+
+
 
 }
 
