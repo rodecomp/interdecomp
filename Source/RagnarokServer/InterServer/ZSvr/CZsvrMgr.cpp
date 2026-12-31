@@ -129,13 +129,14 @@ void CZsvrMgr::ProcessMessage() {
   if (std::tr1::get<0>(message) != true)
     return;
 
+  const unsigned int wParam = std::tr1::get<2>(message);
   switch (std::tr1::get<1>(message)) {
   case N3MSGID(N3Object::CZsvrMgr, 0): {
     std::vector<unsigned char> data = N3DataTransferMgr::GetObj()->Get(std::tr1::get<3>(message));
     if (data.size() >= 8) {
       unsigned long ipAddr = *reinterpret_cast<unsigned long*>(data.data());
       int zsid = *reinterpret_cast<int*>(data.data() + 4);
-      SOCKET socket = std::tr1::get<2>(message);
+      SOCKET socket = wParam;
       if (CZsvrAcceptHandler::GetObj()->OnAccept(socket, zsid, ipAddr) == false) {
         ::closesocket(socket);
         NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) connect fail : OnZsvrConnect", fn_02420(NIPAddr(ipAddr)));
@@ -147,24 +148,25 @@ void CZsvrMgr::ProcessMessage() {
   }
   case N3MSGID(N3Object::CZsvrMgr, 1): {
     std::vector<unsigned char> data = N3DataTransferMgr::GetObj()->Get(std::tr1::get<3>(message));
-    if (data.size() >= 8) {
+    if (data.size() < 8)
+      break;
+
 #pragma pack(push, 1)
-      struct Packet {
-        short packetType;
-        int clientId;
-        int expRate;
-        int deathRate;
-        int dropRate;
-      };
+    struct Packet {
+      short packetType;
+      int clientId;
+      int expRate;
+      int deathRate;
+      int dropRate;
+    };
 #pragma pack(pop)
-      Packet packet = {};
-      packet.packetType = 0x2a3f;
-      packet.clientId = g_mClient.fn_00844();
-      packet.expRate = CServerExpInfoMgr::GetObj()->m_expFactor.m_rate * 1000 + std::tr1::get<2>(message);
-      packet.deathRate = CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate * 1000 + *reinterpret_cast<int*>(data.data());
-      packet.dropRate = CServerExpInfoMgr::GetObj()->m_dropFactor.m_rate * 1000 + *reinterpret_cast<int*>(data.data() + 4);
-      SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
-    }
+    Packet packet = {};
+    packet.packetType = 0x2a3f;
+    packet.clientId = g_mClient.fn_00844();
+    packet.expRate = CServerExpInfoMgr::GetObj()->m_expFactor.m_rate * 1000 + wParam;
+    packet.deathRate = CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate * 1000 + *reinterpret_cast<int*>(data.data());
+    packet.dropRate = CServerExpInfoMgr::GetObj()->m_dropFactor.m_rate * 1000 + *reinterpret_cast<int*>(data.data() + 4);
+    SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
     break;
   }
   default:
