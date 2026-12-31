@@ -1,0 +1,32 @@
+#include "RagnarokServer/InterServer/CFullDumpAnalysisHelper.h"
+
+// OFFSET: 0x0040619D
+// FUNCTION: fn_00300
+CFullDumpAnalysisHelper::CFullDumpAnalysisHelper() : unknown_000C(0) {
+  m_Time = time(NULL);
+  m_ProcessThreadID = 0;
+  m_bOK = true;
+}
+
+// OFFSET: 0x004061C4
+// FUNCTION: fn_00301
+CFullDumpAnalysisHelper::~CFullDumpAnalysisHelper() {
+}
+
+// OFFSET: 0x0040626F
+// FUNCTION: fn_00304
+void CFullDumpAnalysisHelper::fn_00304() {
+  // GLOBAL: gl_00212
+  static time_t lastCheckTime = time(NULL);
+
+  m_Time = time(NULL);
+
+  tm localTime;
+  localtime_s(&localTime, &m_Time);
+  localTime.tm_year += 1900;
+  localTime.tm_mon += 1;
+  m_LocalTime = localTime;
+
+  if (lastCheckTime + 600 >= m_Time)
+    lastCheckTime += 600;
+}
