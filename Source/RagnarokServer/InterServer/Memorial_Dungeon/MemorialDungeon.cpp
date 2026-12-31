@@ -503,6 +503,36 @@ void CMemorialDungeon::fn_01520(const unsigned int in_Msg, const unsigned int in
   }
 }
 
+// OFFSET: 0x0042D8E6
+// FUNCTION: fn_01521
+void CMemorialDungeon::fn_01521(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+  switch (in_Msg) {
+    case 0x90001:
+    case 0x90002:
+    case 0x90006:
+      break;
+    case 0xB0000:
+      Sleep(0);
+      break;
+    case 0xB0005:
+      for (MAPCONTAINER::iterator itor = m_Maps.begin(); itor != m_Maps.end(); ++itor) {
+        if (itor->second.m_bCreated) {
+          CInstantMapMgr::GetObj()->RequestDestroy(GetMyID(), itor->first);
+          itor->second.m_bCreated = false;
+        }
+      }
+      m_State = STATE_DESTROYED;
+      if (m_DestroyTime == 0)
+        return;
+      fn_01488(m_RequestZSID, -1, GetMyID(), m_MemorialDungeonName, m_hPartyID, m_PartyName, m_ZSID, m_MemorialDungeonID, 1);
+      break;
+    default:
+      NCriticalErrorLog::GetObj()->WriteFmt(
+          "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 302,
+          "unknown message receive(Msg:0x%08X)", in_Msg);
+      break;
+  }
+}
 
 // OFFSET: 0x0042DAA3
 // FUNCTION: fn_01523
