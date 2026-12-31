@@ -13,6 +13,18 @@
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 
 namespace std {
+// OFFSET: 0x0041E9AC
+// FUNCTION: fn_01040
+template <>
+template <>
+map<unsigned long, int>::_Pairib map<unsigned long, int>::_Try_emplace(const unsigned long& _Keyval) {
+  iterator _Where = _Mybase::lower_bound(_Keyval);
+  if (_Where == _Mybase::end() || _DEBUG_LT_PRED(_Mybase::_Getcomp(), _Keyval, _Mybase::_Key(_Where._Ptr))) {
+    return (_Pairib(_Mybase::emplace_hint(_Where, piecewise_construct, _STD forward_as_tuple(_Keyval), _STD forward_as_tuple()), true));
+  }
+  return (_Pairib(_Where, false));
+}
+
 // OFFSET: 0x00420066
 // FUNCTION: fn_01080
 template <>
