@@ -1,9 +1,29 @@
+#define _NO_CRT_STDIO_INLINE
 #include <cstdio>
 #include <cstring>
 #include <string>
 #include <windows.h>
 #include <sql.h>
 #include <sqlext.h>
+
+#include <cstdarg>
+
+// OFFSET: 0x0040646D
+// FUNCTION: fn_00310
+inline int _vsnprintf_s_l(char* buffer, size_t bufferCount, size_t maxCount, const char* format, _locale_t locale, va_list argList) {
+  int result = __stdio_common_vsnprintf_s(_CRT_INTERNAL_LOCAL_PRINTF_OPTIONS, buffer, bufferCount, maxCount, format, locale, argList);
+  return result < 0 ? -1 : result;
+}
+
+// OFFSET: 0x0040644E
+// FUNCTION: fn_00309
+inline int _snprintf_s(char* buffer, size_t bufferCount, size_t maxCount, const char* format, ...) {
+  va_list argList;
+  va_start(argList, format);
+  int result = _vsnprintf_s_l(buffer, bufferCount, maxCount, format, NULL, argList);
+  va_end(argList);
+  return result;
+}
 
 class NODBCSessionHandler {
 public:
