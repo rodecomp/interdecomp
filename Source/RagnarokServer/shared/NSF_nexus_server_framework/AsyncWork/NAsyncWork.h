@@ -8,6 +8,8 @@ public:
 
   virtual void Reset() = 0;
   virtual ~NRecycleObject();
+
+  std::string fn_00205() const;
 };
 
 class NAsyncWork : public NRecycleObject {
@@ -16,6 +18,7 @@ private:
 
 public:
   virtual bool Process();
+  virtual void fn_00038();
 
   // INLINED
   unsigned long long GetKey() const {
