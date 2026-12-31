@@ -179,3 +179,104 @@ std::pair<bool, std::string> CMapInfoMgr::LoadMapInfo(std::string in_ConnectStr)
 
   return std::make_pair(true, "good");
 }
+
+namespace std {
+typedef _Tree_node<pair<const unsigned int, CMapInfo>, void*> CMapInfoNode;
+typedef _Tmap_traits<unsigned int, CMapInfo, less<unsigned int>,
+                     allocator<pair<const unsigned int, CMapInfo> >, 0>
+    CMapInfoTraits;
+typedef _Tree_val<_Tree_simple_types<pair<const unsigned int, CMapInfo> > > CMapInfoTreeVal;
+
+// OFFSET: 0x00447261
+// FUNCTION: fn_02587
+template <>
+void allocator<CMapInfoNode>::deallocate(CMapInfoNode* _Ptr, size_t _Count) {
+  _Deallocate<8, 0>(_Ptr, _Count * sizeof(CMapInfoNode));
+}
+
+// OFFSET: 0x0044711B
+// FUNCTION: fn_02582
+template <>
+CMapInfoNode* _Tree_comp_alloc<CMapInfoTraits>::_Buyheadnode() {
+  _Alnode& _Al = _Getal();
+  CMapInfoNode* _Pnode = _Al.allocate(1);
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _Pnode);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _Pnode);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _Pnode);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  _Pnode->_Color = _Black;
+  _Pnode->_Isnil = true;
+  return _Pnode;
+}
+
+// OFFSET: 0x00447168
+// FUNCTION: fn_02583
+template <>
+CMapInfoNode* _Tree_comp_alloc<CMapInfoTraits>::_Buynode0() {
+  _Alnode& _Al = _Getal();
+  CMapInfoNode* _Pnode = _Al.allocate(1);
+  CMapInfoTreeVal& _My_data = _Get_data();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _My_data._Myhead);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return _Pnode;
+}
+
+// OFFSET: 0x004471BB
+// FUNCTION: fn_02584
+template <>
+void _Tree<CMapInfoTraits>::_Erase(CMapInfoNode* _Rootnode) {
+  for (CMapInfoNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, addressof(_Rootnode->_Myval));
+    CMapInfoNode::_Freenode0(_Al, _Rootnode);
+  }
+}
+
+// OFFSET: 0x004471FD
+// FUNCTION: fn_02585
+template <>
+void _Tree_comp_alloc<CMapInfoTraits>::_Freenode0(CMapInfoNode* _Pnode) {
+  CMapInfoNode::_Freenode0(_Getal(), _Pnode);
+}
+
+// OFFSET: 0x00447210
+// FUNCTION: fn_02586
+template <>
+void _Tree<CMapInfoTraits>::clear() noexcept {
+  CMapInfoTreeVal& _My_data = this->_Get_data();
+  CMapInfoNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
+
+// OFFSET: 0x00447279
+// FUNCTION: fn_02588
+template <>
+_Tree_iterator<CMapInfoTreeVal> _Tree<CMapInfoTraits>::erase(
+    _Tree_const_iterator<CMapInfoTreeVal> _First, _Tree_const_iterator<CMapInfoTreeVal> _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return _Tree_iterator<CMapInfoTreeVal>(_First._Ptr, addressof(this->_Get_data()));
+}
+
+}
