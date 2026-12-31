@@ -1,6 +1,38 @@
 #include <xstring>
+#include <list>
+#include <utility>
 
 namespace std {
+typedef pair<const basic_string<char>, basic_string<char> > AuthPair;
+
+template <>
+template <>
+AuthPair::pair(const basic_string<char>& _Val1, const basic_string<char>& _Val2);
+template <>
+template <>
+_List_buy<AuthPair, allocator<AuthPair> >::_List_buy(const allocator<AuthPair>& _Al);
+template <>
+_List_alloc<_List_base_types<AuthPair, allocator<AuthPair> > >::~_List_alloc() noexcept;
+template <>
+list<AuthPair>::~list() noexcept;
+
+// OFFSET: 0x0040649E
+// FUNCTION: fn_00311
+template <>
+template <>
+AuthPair::pair(const basic_string<char>& _Val1, const basic_string<char>& _Val2) : first(_Val1), second(_Val2) {
+}
+
+// OFFSET: 0x004064E1
+// FUNCTION: fn_00312
+template <>
+template <>
+_List_buy<AuthPair, allocator<AuthPair> >::_List_buy(const allocator<AuthPair>& _Al)
+    : _Mybase(_Al) {
+}
+
+template _List_buy<AuthPair, allocator<AuthPair> >::_List_buy(const allocator<AuthPair>& _Al);
+
 // OFFSET: 0x004072F8
 // FUNCTION: fn_00350
 template <>
