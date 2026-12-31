@@ -26,6 +26,8 @@
   ]
  ],
  "units": {
-  "Source/RagnarokServer/InterServer/CNpcProvideExpInfoMgr.cpp": 0
+  "Source/RagnarokServer/InterServer/CNpcProvideExpInfoMgr.cpp": 0,
+  "Source/RagnarokServer/NetLib/PacketQueue.cpp": 0,
+  "Source/RagnarokServer/shared/NSyncObject.cpp": 0
  }
 }
