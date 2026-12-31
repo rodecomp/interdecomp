@@ -1,9 +1,33 @@
+#include <winsock2.h>
 #include <windows.h>
 #include <sql.h>
 #include <sqlext.h>
 #include <new>
 #include <string>
+
+namespace std {
+
+// OFFSET: 0x0042798A
+// FUNCTION: fn_01296
+template <>
+size_t _Traits_find_last_of<char_traits<char> >(const char* in_Haystack, size_t in_HaySize, size_t in_StartAt, const char* in_Needle,
+                                               size_t in_NeedleSize, false_type) noexcept {
+  if (in_NeedleSize != 0 && in_HaySize != 0) {
+    for (const char* matchTry = in_Haystack + _Min_value(in_StartAt, in_HaySize - 1);; --matchTry) {
+      if (char_traits<char>::find(in_Needle, in_NeedleSize, *matchTry))
+        return static_cast<size_t>(matchTry - in_Haystack);
+      if (matchTry == in_Haystack)
+        break;
+    }
+  }
+  return static_cast<size_t>(-1);
+}
+
+
+}
 #include <utility>
+#include <map>
+#include <cstring>
 
 #include "RagnarokServer/shared/N2Thread.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
@@ -11,6 +35,32 @@
 #include "RagnarokServer/InterServer/CFullDumpAnalysisHelper.h"
 #include "RagnarokServer/InterServer/PartyDB.h"
 #include "RagnarokServer/InterServer/ProcessThread.h"
+#include "RagnarokServer/NetLib/MemoryMgr.h"
+
+class CIGuildInfo;
+
+#include "RagnarokServer/InterServer/CNpcProvideExpInfoMgr.h"
+#include "RagnarokServer/InterServer/GuildStorageMgr.h"
+#include "RagnarokServer/InterServer/IGuildMgr.h"
+#include "RagnarokServer/InterServer/Instant_Map/InstantMapMgr.h"
+#include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonMgr.h"
+#include "RagnarokServer/InterServer/PartyMgr.h"
+#include "RagnarokServer/InterServer/ServerManager/CMsvrMgr.h"
+#include "RagnarokServer/InterServer/Statistics/StatisticsMgr.h"
+#include "RagnarokServer/InterServer/UserMgr.h"
+
+class CZsvrMgr {
+public:
+  static CZsvrMgr* m_cpSelf;
+  void Process();
+  void SendAll(short length, const char* data);
+};
+
+class CCharacterDBManager {
+public:
+  static CCharacterDBManager* m_cpSelf;
+  void Process();
+};
 
 class NODBCSessionHandler {
 public:
@@ -43,6 +93,7 @@ public:
   static CAsyncWorkMgr* GetObj() {
     return m_cpSelf;
   }
+  virtual void Process(unsigned int in_MaxCnt);
   bool fn_02255();
   void fn_02256();
   void fn_01406();
@@ -53,15 +104,30 @@ inline CAsyncWorkMgr* InstanceCAsyncWorkMgr() {
   return CAsyncWorkMgr::GetObj();
 }
 
-struct CProcessResult {
+struct CProcessResultBase {
   /* 0000 */ int m_Line;
   /* 0004 */ std::string m_File;
+
+  CProcessResultBase(bool in_bOK, const char* in_pFile, const int& in_Line);
+  ~CProcessResultBase();
+};
+
+struct CProcessResult : public CProcessResultBase {
   /* 001C */ std::string m_Message;
   /* 0034 */ bool m_bOK;
 
   CProcessResult(bool in_bOK, const char* in_pMessage, const char* in_pFile, const int& in_Line);
   CProcessResult(bool in_bOK, const std::string& in_Message, const char* in_pFile, const int& in_Line);
+  ~CProcessResult();
 };
+
+struct CProcessResultPair {
+  /* 0000 */ CProcessResult m_Result;
+
+  ~CProcessResultPair();
+};
+
+CProcessResultPair fn_01312();
 
 // GLOBAL: gl_00056
 const char* g_globalDSN = "global";
@@ -177,3 +243,44 @@ void CProcessThread::End() {
   NOutputTextMgr::GetObj()->InsertFmt("service stop...");
   N2Thread::End();
 }
+
+
+
+
+
+
+// OFFSET: 0x00427AE9
+// FUNCTION: fn_01300
+CProcessResultPair::~CProcessResultPair() {
+}
+
+// GLOBAL: gl_00215
+unsigned long g_sleepTime;
+
+// GLOBAL: gl_00237
+int g_userCount;
+// GLOBAL: gl_00238
+int g_freeUserCount;
+// GLOBAL: gl_00239
+unsigned int g_partyExpOption;
+// GLOBAL: gl_00240
+int g_userPoolAllocSize;
+// GLOBAL: gl_00241
+int g_guildCount;
+// GLOBAL: gl_00242
+int g_guildPoolAllocSize;
+// GLOBAL: gl_00243
+DWORD g_maxProcessTime;
+
+void DestroyProcess();
+int fn_01307(void* pool);
+
+
+
+
+namespace std {
+
+}
+
+template class std::map<std::string, int>;
+template class std::map<unsigned int, int>;

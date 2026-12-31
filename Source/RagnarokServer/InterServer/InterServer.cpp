@@ -55,6 +55,21 @@ void fn_02644(void (*in_pOutput)(const char*));
 
 void WriteServerIdentity(const char* in_pText);
 
+// OFFSET: 0x0042841F
+// FUNCTION: fn_01320
+CButton::CButton(int id) : m_hWnd(NULL), m_id(id), m_x(0), m_y(0), m_width(0), m_height(0) {
+}
+
+// OFFSET: 0x0042843E
+// FUNCTION: fn_01321
+void CButton::fn_01321(HWND hParent, HINSTANCE hInstance, int x, int y, int width, int height, const char* text) {
+  m_x = x;
+  m_y = y;
+  m_width = width;
+  m_height = height;
+  m_hWnd = CreateWindowExA(0, "button", text, 0x50000001, x, y, width, height, hParent, (HMENU)m_id, hInstance, NULL);
+}
+
 // GLOBAL: gl_00191
 CButton g_criticalLogButton(20);
 
