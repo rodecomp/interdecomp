@@ -144,6 +144,7 @@
   "Source/RagnarokServer/shared/NFileLog.cpp": 0,
   "Source/RagnarokServer/shared/NIPAddr.cpp": 0,
   "Source/RagnarokServer/shared/NLuaState.cpp": 0,
+  "Source/RagnarokServer/shared/NMemoryHelper.cpp": 0,
   "Source/RagnarokServer/shared/NMessageMgr.cpp": 0,
   "Source/RagnarokServer/shared/NMessageQueue.cpp": 0,
   "Source/RagnarokServer/shared/NODBCSessionHandler.cpp": 0,
