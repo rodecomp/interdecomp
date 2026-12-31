@@ -15,7 +15,6 @@ namespace std {
 typedef pair<const string, NODBCSessionMgr::lcSession> _SessionPair;
 typedef _List_simple_types<_SessionPair> _SessionListTypes;
 typedef _List_val<_SessionListTypes> _SessionListVal;
-typedef _List_alloc<_List_base_types<_SessionPair, allocator<_SessionPair>>> _SessionListAlloc;
 typedef _List_buy<_SessionPair, allocator<_SessionPair>> _SessionListBuy;
 typedef list<_SessionPair, allocator<_SessionPair>> _SessionList;
 
@@ -25,10 +24,7 @@ typedef deque<NODBCSessionObject*, allocator<NODBCSessionObject*>> _SessionDeque
 
 // OFFSET: 0x00454345
 // FUNCTION: fn_02708
-template <>
-_SessionListAlloc::~_List_alloc() {
-  _Freeheadnode(_Myhead());
-}
+template _SessionListBuy::~_List_buy();
 
 // OFFSET: 0x00454EF0
 // FUNCTION: fn_02731
