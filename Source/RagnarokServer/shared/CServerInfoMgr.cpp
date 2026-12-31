@@ -7,22 +7,7 @@
 #include <new>
 
 #include "RagnarokServer/shared/NIPAddr.h"
-
-class NODBCSessionHandler {
-public:
-  /* 0004 */ bool m_isReady;
-  /* 0008 */ void* m_session;
-  /* 000C */ SQLHSTMT m_statement;
-
-  virtual ~NODBCSessionHandler();
-
-  NODBCSessionHandler(std::string dsn);
-  void fn_02260();
-  void fn_02263(const char* file, int line, const char* message);
-  SQLRETURN fn_01920(SQLUSMALLINT column, SQLSMALLINT targetType, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
-  SQLRETURN fn_01922(std::string query);
-  SQLRETURN fn_01923();
-};
+#include "RagnarokServer/shared/NODBCSessionHandler.h"
 
 const char* fn_02420(const NIPAddr& in_IPAddr);
 unsigned long fn_04719(int in_Type);
@@ -174,11 +159,11 @@ bool CServerInfoMgr::Init(const int in_Type, const int in_SID) {
   m_LocalServerInfo.m_IPStr = fn_02420(NIPAddr(m_LocalServerInfo.m_IP));
 
   NODBCSessionHandler handler(g_globalDSN);
-  SQLRETURN ret = handler.fn_01922("{call GetServerInfo2}");
+  SQLRETURN ret = handler.ExecDirect("{call GetServerInfo2}");
   if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
     if (SQL_NO_DATA != ret) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\cserverinfomgr.cpp", 367, NULL);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\cserverinfomgr.cpp", 367, NULL);
+      handler.Disconnect();
     }
     return false;
   }
@@ -198,25 +183,25 @@ bool CServerInfoMgr::Init(const int in_Type, const int in_SID) {
   SQLLEN lengthString = SQL_NTS;
   SQLLEN lengthDestinationOne = SQL_NULL_DATA;
   SQLLEN lengthDestinationTwo = SQL_NULL_DATA;
-  handler.fn_01920(1, SQL_C_SLONG, &row.SID, 0, &lengthInt);
-  handler.fn_01920(2, SQL_C_SLONG, &row.Type, 0, &lengthInt);
-  handler.fn_01920(3, SQL_C_CHAR, row.IP, sizeof(row.IP), &lengthString);
-  handler.fn_01920(4, SQL_C_SLONG, &row.Port, 0, &lengthInt);
-  handler.fn_01920(5, SQL_C_SLONG, &row.DestinationOneSID, 0, &lengthDestinationOne);
-  handler.fn_01920(6, SQL_C_SLONG, &row.DestinationTwoSID, 0, &lengthDestinationTwo);
-  handler.fn_01920(7, SQL_C_CHAR, row.Name, 20, &lengthString);
-  handler.fn_01920(8, SQL_C_CHAR, row.PrivateIP, sizeof(row.PrivateIP), &lengthString);
-  handler.fn_01920(9, SQL_C_SLONG, &row.PrivatePort, 0, &lengthInt);
+  handler.BindCol(1, SQL_C_SLONG, &row.SID, 0, &lengthInt);
+  handler.BindCol(2, SQL_C_SLONG, &row.Type, 0, &lengthInt);
+  handler.BindCol(3, SQL_C_CHAR, row.IP, sizeof(row.IP), &lengthString);
+  handler.BindCol(4, SQL_C_SLONG, &row.Port, 0, &lengthInt);
+  handler.BindCol(5, SQL_C_SLONG, &row.DestinationOneSID, 0, &lengthDestinationOne);
+  handler.BindCol(6, SQL_C_SLONG, &row.DestinationTwoSID, 0, &lengthDestinationTwo);
+  handler.BindCol(7, SQL_C_CHAR, row.Name, 20, &lengthString);
+  handler.BindCol(8, SQL_C_CHAR, row.PrivateIP, sizeof(row.PrivateIP), &lengthString);
+  handler.BindCol(9, SQL_C_SLONG, &row.PrivatePort, 0, &lengthInt);
 
   for (;;) {
     SecureZeroMemory(&row, sizeof(row));
-    ret = handler.fn_01923();
+    ret = handler.Fetch();
     if (SQL_NO_DATA == ret)
       break;
 
     if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
-      handler.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\cserverinfomgr.cpp", 411, NULL);
-      handler.fn_02260();
+      handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\cserverinfomgr.cpp", 411, NULL);
+      handler.Disconnect();
       return false;
     }
 
