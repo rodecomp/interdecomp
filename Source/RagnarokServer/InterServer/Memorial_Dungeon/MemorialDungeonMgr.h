@@ -19,6 +19,10 @@ private:
   CMemorialDungeonMgr();
   virtual ~CMemorialDungeonMgr();
 
+  void fn_01593(const unsigned long in_hPartyID);
+  void fn_01594(const unsigned long in_hPartyID);
+  bool Init();
+
 public:
   static bool CreateInstance();
   static void DestroyInstance();
@@ -31,6 +35,7 @@ public:
     return m_bOK;
   }
 
+  void fn_01592(const unsigned long in_hPartyID, const int in_Type);
   int Create(CMemorialDungeonReservedPlayer& in_ReservedPlayer);
   void fn_01598(const unsigned long in_hPartyID, const bool in_bSuccess);
   void Destroy();
@@ -47,4 +52,6 @@ public:
   void Update();
   void Subscription(const int in_ZSID, const unsigned long in_MasterGID, const std::string in_MemorialDungeonName, const std::string in_Name,
                     const unsigned long in_hPartyID, const std::string in_PartyName);
+  void fn_01613(const int in_unknown_0002, const unsigned long in_AID, const unsigned long in_hPartyID);
+  bool fn_01637(const unsigned long in_hPartyID);
 };

@@ -2,6 +2,9 @@
 #include <new>
 #include <string>
 
+#include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonConfig.h"
+#include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonDBLogMgr.h"
+#include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonFactorGenerator.h"
 #include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonMgr.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
@@ -20,7 +23,6 @@ typedef pair<const unsigned int, unsigned long> MemorialDungeonKeyPair;
 typedef _Tree_node<MemorialDungeonKeyPair, void*> MemorialDungeonKeyNode;
 typedef _Tmap_traits<unsigned int, unsigned long, less<unsigned int>, allocator<MemorialDungeonKeyPair>, 0> MemorialDungeonKeyTraits;
 typedef _Tree_val<_Tree_simple_types<MemorialDungeonKeyPair> > MemorialDungeonKeyTreeVal;
-
 
 // OFFSET: 0x0042E582
 // FUNCTION: fn_01554
@@ -66,9 +68,6 @@ MemorialReservedNode* _Tree_comp_alloc<MemorialReservedTraits>::_Buynode(pair<un
   return (_Pnode);
 }
 
-
-
-
 }
 
 class CMemorialDungeonFileLog {
@@ -102,6 +101,18 @@ public:
     return m_cpSelf;
   }
   MemorialDungeonConfig fn_01121(const std::string in_Name);
+};
+
+class N2IDAllocator {
+private:
+  static N2IDAllocator* m_cpSelf;
+
+public:
+  // INLINED
+  static N2IDAllocator* GetObj() {
+    return m_cpSelf;
+  }
+  bool Insert(const unsigned short in_Type, const unsigned short in_MinID, const unsigned short in_MaxID);
 };
 
 class CPlaceMgr {
@@ -156,18 +167,6 @@ void fn_01485(const int in_ZSID, const unsigned long in_hPartyID, const int in_C
 void fn_01486(const int in_ZSID, const unsigned long in_hPartyID, const short in_Queue, const std::string in_Name);
 void fn_01487(const int in_ZSID, const unsigned long in_hPartyID, const short in_Queue);
 void fn_01488(const int in_ZSID, const int in_TargetZSID, const unsigned long in_MemorialDungeonID, const void* in_pInfo);
-class CMemorialDungeonDBLogMgr {
-private:
-  static CMemorialDungeonDBLogMgr* m_cpSelf;
-
-public:
-  // INLINED
-  static CMemorialDungeonDBLogMgr* GetObj() {
-    return m_cpSelf;
-  }
-  void fn_01543(const int in_Type, const std::string in_Name, const std::string in_MemorialDungeonName, const unsigned long in_hPartyID,
-                const int in_Value);
-};
 void fn_01545();
 void fn_01550();
 void fn_01120();
@@ -178,8 +177,70 @@ CMemorialDungeonMgr* CMemorialDungeonMgr::m_cpSelf = NULL;
 // GLOBAL: gl_00061
 unsigned long g_memorialDungeonSeq = 0;
 
+// OFFSET: 0x0042EFA6
+// FUNCTION: fn_01581
+CMemorialDungeonMgr::~CMemorialDungeonMgr() {
+  Destroy();
+}
 
+// OFFSET: 0x0042F1FF
+// FUNCTION: fn_01592
+void CMemorialDungeonMgr::fn_01592(const unsigned long in_hPartyID, const int in_Type) {
+  switch (in_Type) {
+  case 0:
+    fn_01594(in_hPartyID);
+    break;
+  case 1:
+  case 2:
+    fn_01593(in_hPartyID);
+    break;
+  }
+}
 
+// OFFSET: 0x0042F434
+// FUNCTION: fn_01595
+bool CMemorialDungeonMgr::Init() {
+  if (!N2IDAllocator::GetObj()->Insert(3, 1, 999)) {
+    return false;
+  }
+  if (!CMemorialDungeonFactorGenerator::CreateInstance()) {
+    return false;
+  }
+  if (!CMemorialDungeonDBLogMgr::CreateInstance()) {
+    return false;
+  }
+  if (!CMemorialDungeonConfig::CreateInstance()) {
+    return false;
+  }
+  if (!CMemorialDungeonConfig::GetObj()->Init()) {
+    return false;
+  }
+
+  m_bConfig = CMemorialDungeonConfig::GetObj()->unknown_0038;
+  return true;
+}
+
+// OFFSET: 0x0042F48D
+// FUNCTION: fn_01596
+bool CMemorialDungeonMgr::CreateInstance() {
+  if (m_cpSelf != NULL) {
+    return false;
+  }
+  if (!N2IDAllocator::GetObj()->Insert(2, 1, 1)) {
+    return false;
+  }
+
+  m_cpSelf = new (std::nothrow) CMemorialDungeonMgr();
+  if (m_cpSelf == NULL) {
+    return false;
+  }
+  if (!m_cpSelf->isOK()) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+    return false;
+  }
+  return true;
+}
 
 // OFFSET: 0x0042FA5B
 // FUNCTION: fn_01600
@@ -190,19 +251,8 @@ void CMemorialDungeonMgr::DestroyInstance() {
   }
 }
 
-
-
 // OFFSET: 0x0042FB8A
 // FUNCTION: fn_01603
 std::string CMemorialDungeon::GetName() {
   return m_MapName;
 }
-
-
-
-
-
-
-
-
-
