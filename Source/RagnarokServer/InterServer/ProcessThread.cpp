@@ -546,7 +546,7 @@ unsigned int CProcessThread::ThreadFunction() {
       g_freeUserCount = g_userMgr.GetFreeUserCount();
       g_partyExpOption = g_partyMgr.GetPartyCount();
       g_userPoolAllocSize = g_partyMgr.m_partyPool.GetFreeSize();
-      g_guildCount = static_cast<int>(CIGuildMgr::GetObj()->m_guilds.size());
+      g_guildCount = CIGuildMgr::GetObj()->GetGuildCount();
       g_guildPoolAllocSize = CIGuildMgr::GetObj()->m_guildMPool.GetFreeSize();
     }
 

@@ -153,6 +153,22 @@ CMemoryMgr<CIGuildInfo>::~CMemoryMgr() {
   DeleteCriticalSection(&m_cs);
 }
 
+// OFFSET: 0x0041EA30
+// FUNCTION: fn_01042
+CIGuildMgr::CIGuildMgr() : m_bOK(false) {
+  m_lastUpdateTime = timeGetTime();
+  if (fn_01052()) {
+    m_bOK = true;
+  }
+}
+
+// OFFSET: 0x0041EB59
+// FUNCTION: fn_01045
+CIGuildMgr::~CIGuildMgr() {
+  m_inactiveGuilds.clear();
+  m_guildInfo.clear();
+}
+
 // OFFSET: 0x0041EEAE
 // FUNCTION: fn_01051
 BOOL CIGuildMgr::fn_01051(unsigned long GDID) {
@@ -292,8 +308,8 @@ void CIGuildMgr::fn_01059() {
     DeleteGuild(GDID);
   }
 
-  for (std::map<unsigned long, CIGuildInfo*>::iterator it = m_guilds.begin(); it != m_guilds.end(); ++it) {
-    g_guildInfoDB.UpdateGuildInfo(it->second);
+  for (std::map<DWORD, CGuild*>::iterator it = m_guildInfo.begin(); it != m_guildInfo.end(); ++it) {
+    g_guildInfoDB.UpdateGuildInfo(static_cast<CIGuildInfo*>(it->second));
   }
 }
 
@@ -326,8 +342,8 @@ bool CIGuildMgr::Init(int count) {
 // OFFSET: 0x0041F429
 // FUNCTION: fn_01065
 void CIGuildMgr::fn_01065(int zsid, std::list<unsigned long>* guilds) {
-  for (std::map<unsigned long, CIGuildInfo*>::iterator it = m_guilds.begin(); it != m_guilds.end(); ++it) {
-    CIGuildInfo* guild = it->second;
+  for (std::map<DWORD, CGuild*>::iterator it = m_guildInfo.begin(); it != m_guildInfo.end(); ++it) {
+    CIGuildInfo* guild = static_cast<CIGuildInfo*>(it->second);
     if (m_agitGuilds.find(guild->m_GDID) != m_agitGuilds.end()) {
       guild->fn_00972(zsid);
       Sleep(5);
@@ -356,7 +372,7 @@ CIGuildInfo* CIGuildMgr::AddGuild(unsigned long GDID) {
       return NULL;
     }
 
-    if (!fn_02235(guild)) {
+    if (!CGuildMgr::AddGuild(guild)) {
       char message[256];
       memset(message, 0, sizeof(message));
       wsprintfA(message, "Add Guild %d Failed\n", GDID);
@@ -427,7 +443,7 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
   guild->fn_02225(GID);
   guild->SetGuildName(guildName);
   g_guildInfoDB.UpdateGuildInfo(guild);
-  if (!fn_02235(guild)) {
+  if (!CGuildMgr::AddGuild(guild)) {
     fn_01056(guild, FALSE);
     SendMakeGuildResult(zsid, AID, GID, 2);
     return;
@@ -633,8 +649,8 @@ void CIGuildMgr::fn_01073(unsigned long GDID) {
 void CIGuildMgr::Update() {
   unsigned long now = timeGetTime();
   if (now > m_lastUpdateTime + 10000) {
-    for (std::map<unsigned long, CIGuildInfo*>::iterator it = m_guilds.begin(); it != m_guilds.end(); ++it) {
-      it->second->fn_00977(now);
+    for (std::map<DWORD, CGuild*>::iterator it = m_guildInfo.begin(); it != m_guildInfo.end(); ++it) {
+      static_cast<CIGuildInfo*>(it->second)->fn_00977(now);
     }
 
     m_lastUpdateTime = now;
@@ -652,9 +668,9 @@ void CIGuildMgr::DeleteGuild(unsigned long GDID) {
   guild->ClearAll();
   m_guildMPool.Free(guild);
 
-  std::map<unsigned long, CIGuildInfo*>::iterator it = m_guilds.find(GDID);
-  if (it != m_guilds.end()) {
-    m_guilds.erase(it);
+  std::map<DWORD, CGuild*>::iterator it = m_guildInfo.find(GDID);
+  if (it != m_guildInfo.end()) {
+    m_guildInfo.erase(it);
   }
 
   if (fn_01283(0)) {

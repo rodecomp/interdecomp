@@ -6,10 +6,11 @@
 #include <set>
 
 #include "RagnarokServer/NetLib/MemoryMgr.h"
+#include "RagnarokServer/shared/Guild/GuildMgr.h"
 
 class CIGuildInfo;
 
-class CIGuildMgr {
+class CIGuildMgr : public CGuildMgr {
 public:
   static CIGuildMgr* m_cpSelf;
 
@@ -20,7 +21,6 @@ public:
     return m_cpSelf;
   }
 
-  /* 0004 */ std::map<unsigned long, CIGuildInfo*> m_guilds;
   /* 000C */ unsigned long m_lastUpdateTime;
   /* 0010 */ CMemoryMgr<CIGuildInfo> m_guildMPool;
   /* 0034 */ std::map<unsigned long, int> m_joinRequests;
@@ -31,8 +31,11 @@ public:
   CIGuildMgr();
   virtual ~CIGuildMgr();
   virtual bool Init(int count);
-  virtual void Init();
   bool fn_01052();
+  // INLINED
+  int GetGuildCount() const {
+    return m_guildInfo.size();
+  }
 
   CIGuildInfo* AddGuild(unsigned long GDID);
   void EnterMember(int zsid, int GID, int AID);
@@ -61,7 +64,6 @@ public:
   BOOL fn_01058(unsigned long GDID, void* packet);
   void fn_01059();
   BOOL fn_01060(unsigned long GDID);
-  BOOL fn_02235(CIGuildInfo* guild);
 };
 
 static_assert(sizeof(CIGuildMgr) == 0x50, "");
