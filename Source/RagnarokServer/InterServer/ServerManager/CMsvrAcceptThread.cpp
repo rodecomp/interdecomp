@@ -6,54 +6,13 @@
 #include <string>
 #include <tuple>
 
+#include "RagnarokServer/InterServer/ServerManager/CMsvrAcceptThread.h"
 #include "RagnarokServer/InterServer/ServerManager/CMsvrMgr.h"
-#include "RagnarokServer/shared/N3Inter.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
-#include "RagnarokServer/shared/N3MessageQueue.h"
-#include "RagnarokServer/shared/N3Object.h"
-#include "RagnarokServer/shared/N3Thread.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
-#include "RagnarokServer/shared/NIPAddr.h"
 #include "RagnarokServer/shared/NOutputTextMgr.h"
 
 const char* fn_02420(const NIPAddr& in_IPAddr);
-
-class CMsvrAcceptThread : public N3Thread, public N3Inter, public N3Object {
-private:
-  enum {
-    MSG_QUIT = N3MSGID(N3Object::CMsvrAcceptThread, 0),
-  };
-
-  static CMsvrAcceptThread* m_cpSelf;
-
-  /* 0038 */ bool m_bOK;
-  /* 003C */ N3MessageQueue m_MessageQueue;
-  /* 0074 */ SOCKET m_ListenSocket;
-  /* 0078 */ unsigned long m_IPAddr;
-  /* 007C */ short m_Port;
-
-public:
-  static bool CreateInstance(NIPAddr in_IPAddr, const short in_Port);
-  static void DestroyInstance();
-
-  // INLINED
-  bool isOK() const {
-    return m_bOK;
-  }
-  void Begin();
-  virtual void PostThreadQuitMessage();
-  virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
-
-private:
-  CMsvrAcceptThread(const unsigned long in_IPAddr, const short in_Port);
-  virtual ~CMsvrAcceptThread();
-
-  bool Listen();
-  void CloseListenSocket();
-  virtual unsigned int ThreadFunction();
-};
-
-static_assert(sizeof(CMsvrAcceptThread) == 0x80, "");
 
 // GLOBAL: gl_00051
 CMsvrAcceptThread* CMsvrAcceptThread::m_cpSelf = NULL;
@@ -149,9 +108,9 @@ void CMsvrAcceptThread::PostThreadQuitMessage() {
 
 // OFFSET: 0x00431C48
 // FUNCTION: fn_01663
-void CMsvrAcceptThread::Begin() {
+bool CMsvrAcceptThread::Begin() {
   NOutputTextMgr::GetObj()->InsertFmt("MGR wait %s(%d)", fn_02420(NIPAddr(m_IPAddr)), m_Port);
-  N3Thread::Begin();
+  return N3Thread::Begin();
 }
 
 // OFFSET: 0x00431C9F
