@@ -22,6 +22,7 @@ public:
   SQLRETURN ExecDirect(std::string in_Query);
   SQLRETURN Fetch();
   void fn_01925(const char* file, int line, const char* message);
+  void OutputErrorString(const char* in_pSourceFileName, const int in_SourceLineNum, const char* in_pMessage);
 
 private:
   bool Init();

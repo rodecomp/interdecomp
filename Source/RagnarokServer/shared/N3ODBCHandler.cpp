@@ -56,3 +56,9 @@ bool N3ODBCHandler::Init() {
   }
   return true;
 }
+
+// OFFSET: 0x0043802F
+// FUNCTION: fn_01925
+void N3ODBCHandler::OutputErrorString(const char* in_pSourceFileName, const int in_SourceLineNum, const char* in_pMessage) {
+  m_vcODBCCtrl->OutputErrorString(SQL_HANDLE_STMT, m_hStmt, in_pSourceFileName, in_SourceLineNum, in_pMessage);
+}
