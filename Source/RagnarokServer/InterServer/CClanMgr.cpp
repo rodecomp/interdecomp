@@ -743,13 +743,13 @@ void CClanMgr::fn_01230(int zoneServerID) {
 // OFFSET: 0x00424128
 // FUNCTION: fn_01226
 void CClanMgr::fn_01226(int GID) {
-  for (std::map<unsigned long, std::list<std::pair<int, int>>>::iterator clan = m_OnlineClanMembers.begin(); clan != m_OnlineClanMembers.end(); ++clan) {
-    std::list<std::pair<int, int>>& members = clan->second;
-    for (std::list<std::pair<int, int>>::iterator member = members.begin(); member != members.end(); ++member) {
-      if (GID == member->second) {
+  for (std::map<unsigned long, std::list<std::pair<int, int>>>::iterator itor = m_OnlineClanMembers.begin(); itor != m_OnlineClanMembers.end(); ++itor) {
+    std::pair<const unsigned long, std::list<std::pair<int, int>>>& clan = *itor;
+    for (const std::pair<int, int>& member : clan.second) {
+      if (GID == member.second) {
         CCharacterDBWorkPtr work = CCharacterDBManager::GetObj()->AllocWork("CUpdateClanMemberADBWork");
         if (work.Get() != NULL) {
-          static_cast<CUpdateClanMemberADBWork*>(work.Get())->Set(member->first, GID, clan->first, 1);
+          static_cast<CUpdateClanMemberADBWork*>(work.Get())->Set(member.first, GID, clan.first, 1);
           CCharacterDBManager::GetObj()->fn_00818(work);
         }
         return;
