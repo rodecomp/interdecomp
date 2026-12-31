@@ -322,6 +322,72 @@ typename _Tree<_Tmap_traits<SOCKET, CZsvrAcceptThread::lCSession, less<SOCKET>, 
   _CATCH_END
   return (_Pnode);
 }
+// OFFSET: 0x0040BC70
+// FUNCTION: fn_00519
+template <>
+template <>
+typename _Tree<_Tmap_traits<SOCKET, CZsvrAcceptThread::lCSession, less<SOCKET>, allocator<pair<const SOCKET, CZsvrAcceptThread::lCSession>>, false>>::iterator _Tree<_Tmap_traits<SOCKET, CZsvrAcceptThread::lCSession, less<SOCKET>, allocator<pair<const SOCKET, CZsvrAcceptThread::lCSession>>, false>>::_Insert_at<const pair<const SOCKET, CZsvrAcceptThread::lCSession>&, _Not_a_node_tag>(bool _Addleft, _Nodeptr _Wherenode, const pair<const SOCKET, CZsvrAcceptThread::lCSession>& _Val, _Not_a_node_tag _Node) {
+  auto& _My_data = this->_Get_data();
+  if (max_size() - 1 <= _My_data._Mysize) {
+    _Destroy_if_node(_Node);
+    _Xlength_error("map/set<T> too long");
+  }
+  _Nodeptr _Newnode = _Buynode(_Val);
+  ++_My_data._Mysize;
+  _Newnode->_Parent = _Wherenode;
+  if (_Wherenode == _My_data._Myhead) {
+    _My_data._Root() = _Newnode;
+    _My_data._Lmost() = _Newnode;
+    _My_data._Rmost() = _Newnode;
+  } else if (_Addleft) {
+    _Wherenode->_Left = _Newnode;
+    if (_Wherenode == _My_data._Lmost()) {
+      _My_data._Lmost() = _Newnode;
+    }
+  } else {
+    _Wherenode->_Right = _Newnode;
+    if (_Wherenode == _My_data._Rmost()) {
+      _My_data._Rmost() = _Newnode;
+    }
+  }
+  for (_Nodeptr _Pnode = _Newnode; _Pnode->_Parent->_Color == this->_Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      _Wherenode = _Pnode->_Parent->_Parent->_Right;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Lrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      _Wherenode = _Pnode->_Parent->_Parent->_Left;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Rrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+  _My_data._Root()->_Color = this->_Black;
+  return (iterator(_Newnode, _STD addressof(_My_data)));
+}
 // OFFSET: 0x0040BD92
 // FUNCTION: fn_00521
 template <>
