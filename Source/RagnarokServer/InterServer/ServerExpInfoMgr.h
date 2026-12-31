@@ -1,7 +1,22 @@
 #pragma once
 
+#include <string>
+
+struct ErrorLogger;
+
+void fn_00856(ErrorLogger* logger, const char* format, ...);
+
+extern ErrorLogger* g_errorLogger;
+
 class CServerExpInfoMgr {
+  static CServerExpInfoMgr* m_cpSelf;
+
 public:
+  // INLINED
+  static CServerExpInfoMgr* GetObj() {
+    return m_cpSelf;
+  }
+
   virtual ~CServerExpInfoMgr();
 
   /* 0004 */ int m_maxExpRate;
@@ -17,4 +32,6 @@ public:
   /* 002C */ int m_dropRate;
 
   bool SetExpInfo(int expRate, int deathRate, int dropRate);
+  void fn_00897(int expRate, int deathRate, int dropRate);
+  bool fn_00900(std::string id, std::string password);
 };

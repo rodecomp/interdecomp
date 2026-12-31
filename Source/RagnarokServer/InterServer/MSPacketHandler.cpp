@@ -6,6 +6,10 @@
 
 #include "RagnarokServer/NetLib/PacketQueue.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
+#include "RagnarokServer/shared/NIPAddr.h"
+#include "RagnarokServer/InterServer/ServerExpInfoMgr.h"
+
+const char* fn_02420(const NIPAddr& addr);
 
 enum ManagerPacketHeader {
   HEADER_CONNECTION_CLOSED = 0x2911,
@@ -66,6 +70,39 @@ struct PACKET_MI_REQ_EDIT_EXP2 {
   /* 000A */ int drop;
 };
 
+struct PACKET_MI_ENTER {
+  /* 0000 */ short header;
+  /* 0002 */ char id[24];
+  /* 001A */ char password[24];
+};
+
+struct PACKET_IM_EXP_INFO {
+  /* 0000 */ short header;
+  /* 0002 */ int result;
+  /* 0006 */ int exp;
+  /* 000A */ int death;
+  /* 000E */ int drop;
+};
+
+struct PACKET_IZ_EXP_INFO {
+  /* 0000 */ short header;
+  /* 0002 */ int managerId;
+  /* 0006 */ int exp;
+  /* 000A */ int death;
+  /* 000E */ int drop;
+};
+
+struct PACKET_MI_GUILD_REQUEST {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long GDID;
+};
+
+struct PACKET_IM_GUILD_RESULT {
+  /* 0000 */ short header;
+  /* 0002 */ bool result;
+  /* 0003 */ char unknown_0003[3];
+};
+
 struct PACKET_MI_2B0D {
   /* 0000 */ short header;
 };
@@ -77,6 +114,8 @@ static_assert(sizeof(PACKET_IM_SERVERSTATE) == 0x12, "");
 static_assert(sizeof(PACKET_IM_CONTROLFAIL) == 0x06, "");
 static_assert(sizeof(PACKET_MI_REQ_EDIT_EXP) == 0x3E, "");
 static_assert(sizeof(PACKET_MI_REQ_EDIT_EXP2) == 0x0E, "");
+static_assert(sizeof(PACKET_MI_ENTER) == 0x32, "");
+static_assert(sizeof(PACKET_IM_EXP_INFO) == 0x12, "");
 
 class CClient {
 public:
@@ -88,11 +127,26 @@ public:
   virtual void Send(int length, const char* data);
 };
 
+class CAsyncStream {
+public:
+  unsigned long GetPeerAddress();
+};
+
 class CMClient : public CClient {
 public:
+  /* 0004 */ CAsyncStream* m_stream;
+  /* 0008 */ char unknown_0008[0x38];
+  /* 0040 */ char m_id[24];
+  /* 0058 */ char m_password[24];
+  /* 0070 */ int unknown_0070;
+  /* 0074 */ unsigned long m_ipAddr;
+
+  bool fn_00842(char* id, char* password);
+  const char* fn_00843();
   int fn_00844();
   int fn_00846();
   void fn_00848(unsigned long time);
+  void fn_00850(int state);
 };
 
 class CZsvrMgr {
@@ -106,9 +160,83 @@ public:
 
   virtual ~CZsvrMgr();
 
+  void fn_00622(short length, const void* buffer);
   int fn_00629(int zoneServerId);
   void fn_00634(int zoneServerId, short length, const char* data);
 };
+
+class CServerInfo {
+public:
+  /* 0000 */ char unknown_0000[0x18];
+  /* 0018 */ int m_serverId;
+
+  std::vector<int> fn_02546(int serverId);
+};
+
+// GLOBAL: gl_00055
+CServerInfo* g_serverInfo = NULL;
+
+class CIGuildMgr {
+public:
+  static CIGuildMgr* m_cpSelf;
+
+public:
+  // INLINED
+  static CIGuildMgr* GetObj() {
+    return m_cpSelf;
+  }
+
+  bool fn_01051(unsigned long GDID);
+  void fn_01058(unsigned long GDID, void* packet);
+  void fn_01059();
+  bool fn_01060(unsigned long GDID);
+};
+
+// GLOBAL: gl_00081
+CIGuildMgr* CIGuildMgr::m_cpSelf = NULL;
+
+// GLOBAL: gl_00082
+CServerExpInfoMgr* CServerExpInfoMgr::m_cpSelf = NULL;
+
+class CManagerAuth {
+  static CManagerAuth* m_cpSelf;
+
+public:
+  // INLINED
+  static CManagerAuth* GetObj() {
+    return m_cpSelf;
+  }
+
+  int fn_00338(std::string id);
+};
+
+// GLOBAL: gl_00083
+CManagerAuth* CManagerAuth::m_cpSelf = NULL;
+
+class CKillAllLog {
+public:
+  /* 0000 */ char unknown_0000[0x20];
+
+  void fn_02619(const char* ip);
+};
+
+// GLOBAL: gl_00084
+CKillAllLog g_killAllLog;
+
+class CPacketSizeMgr {
+public:
+  struct Info {
+    /* 0000 */ int type;
+    /* 0004 */ int size;
+  };
+
+  /* 0000 */ char unknown_0000[0x10];
+
+  void fn_02605(Info* info, int header);
+};
+
+// GLOBAL: gl_00085
+CPacketSizeMgr g_packetSizeMgr;
 
 class CPacketHandler {
 public:
@@ -143,6 +271,7 @@ public:
   void fn_00886(const char* data);
   void fn_00887(const PACKET_MI_REQ_EDIT_EXP2* packet);
   void fn_00888(const PACKET_MI_REQ_EDIT_EXP* packet);
+  virtual int OnProcess();
   void SendControlFail(int errorCode, bool addError);
 };
 
@@ -218,6 +347,19 @@ void CMCPacketHandler::OnClose() {
   this->m_client->fn_02553("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 43, 4, timeGetTime());
 }
 
+
+
+// OFFSET: 0x00417569
+// FUNCTION: fn_00882
+void CMCPacketHandler::fn_00882(int length) {
+  PACKET_MI_GUILD_REQUEST request;
+  this->m_recvQueue->GetData(sizeof(request), reinterpret_cast<char*>(&request));
+  char packet[0x23];
+  CIGuildMgr::GetObj()->fn_01058(request.GDID, packet);
+  this->m_client->Send(sizeof(packet), packet);
+}
+
+
 // OFFSET: 0x004175FD
 // FUNCTION: fn_00884
 void CMCPacketHandler::OnReqServerState(int length) {
@@ -248,6 +390,11 @@ void CMCPacketHandler::OnReqServerState(int length) {
     this->m_client->Send(sizeof(state), reinterpret_cast<const char*>(&state));
   }
 }
+
+
+
+
+
 
 // OFFSET: 0x00417EA6
 // FUNCTION: fn_00890
