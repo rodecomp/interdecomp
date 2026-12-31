@@ -1,13 +1,13 @@
 #pragma once
 
-#include <queue>
+#include <deque>
 
 class CN3RecycleIDGenerator {
 protected:
   /* 0004 */ bool m_bOK;
 
 private:
-  /* 0008 */ std::queue<unsigned int> m_RecycleIDs;
+  /* 0008 */ std::deque<unsigned int> m_RecycleIDs;
   /* 001C */ unsigned int m_StartID;
   /* 0020 */ unsigned int m_EndID;
   /* 0024 */ unsigned int m_RecycleCount;
