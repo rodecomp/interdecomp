@@ -85,6 +85,32 @@ MDPlayerNode* _Tree_comp_alloc<MDPlayerTraits>::_Buynode0() {
   return (_Pnode);
 }
 
+// OFFSET: 0x0042DCAB
+// FUNCTION: fn_01527
+template <>
+void _Tree<MDPlayerTraits>::_Erase(MDPlayerNode* _Rootnode) {
+  for (MDPlayerNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, addressof(_Rootnode->_Myval));
+    MDPlayerNode::_Freenode0(_Al, _Rootnode);
+  }
+}
+
+// OFFSET: 0x0042DCED
+// FUNCTION: fn_01528
+template <>
+void _Tree<MDMapTraits>::_Erase(MDMapNode* _Rootnode) {
+  for (MDMapNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, addressof(_Rootnode->_Myval));
+    MDMapNode::_Freenode0(_Al, _Rootnode);
+  }
+}
+
 // OFFSET: 0x0042DD38
 // FUNCTION: fn_01529
 template <>
