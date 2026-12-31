@@ -74,6 +74,8 @@
   "Source/RagnarokServer/InterServer/ServerManager/CMsvrAcceptThread.cpp": 0,
   "Source/RagnarokServer/InterServer/ServerManager/CMsvrMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/Statistics/ZSvrStatisticLog.cpp": 0,
+  "Source/RagnarokServer/InterServer/UserLogDB.cpp": 0,
+  "Source/RagnarokServer/InterServer/UserLogMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/UserMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/ZSPacketHandler.cpp": 0,
   "Source/RagnarokServer/InterServer/ZServer.cpp": 0,
