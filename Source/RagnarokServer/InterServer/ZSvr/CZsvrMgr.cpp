@@ -1,13 +1,5 @@
+#include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 #include <cstddef>
-
-class CZsvrMgr {
-  static CZsvrMgr* m_cpSelf;
-
-public:
-  static void DestroyInstance();
-
-  virtual ~CZsvrMgr();
-};
 
 // GLOBAL: gl_00003
 CZsvrMgr* CZsvrMgr::m_cpSelf = NULL;
