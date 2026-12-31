@@ -3,9 +3,16 @@
 #include <memory>
 #include <new>
 #include <set>
+#include <string>
+#include <vector>
+#include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBThread.h"
+#include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CRecycleGlobalDBMgr.h"
+#include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CRequestDBWorkMessage.h"
+#include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CResponseDBWorkMessage.h"
 #include "RagnarokServer/InterServer/CIsvrSchedulerIdentity.h"
 #include "RagnarokServer/shared/N3Inter.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
+#include "RagnarokServer/shared/N3MessageQueue.h"
 #include "RagnarokServer/shared/N3Object.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/NOutputTextMgr.h"
@@ -47,7 +54,15 @@ public:
 
   /* 0004 */ std::multiset<TaskPtr, TaskPriority> m_Tasks;
 
-  virtual ~N3Scheduler();
+  // OFFSET: 0x00435888
+  // FUNCTION: fn_01806
+  N3Scheduler() {
+  }
+
+  // INLINED
+  virtual ~N3Scheduler() {
+    m_Tasks.clear();
+  }
 
   // FOLDED: fn_00094
   void Insert(const TaskPtr& task) {
@@ -73,17 +88,45 @@ public:
 };
 
 class CGlobalDBManager : public N3Inter, public N3Object {
-public:
-  /* 000C */ char unknown_000C[0x3C];
+private:
+  /* 000C */ bool m_bOK;
+  /* 0010 */ N3MessageQueue m_MessageQueue;
   /* 0048 */ N3Scheduler<CGlobalDBManager> m_scheduler;
+  /* 0054 */ const int m_ThreadCnt;
+  /* 0058 */ const std::string m_ConnectStr;
+  /* 0070 */ CRequestDBWorkMessage m_Request;
+  /* 00A8 */ CResponseDBWorkMessage m_Response;
+  /* 00D8 */ std::vector<CGlobalDBThread*> m_Threads;
+  /* 00E4 */ CRecycleGlobalDBMgr m_RecycleMgr;
 
+public:
+  CGlobalDBManager(const int in_ThreadCnt, const std::string& in_ConnectStr);
+  virtual ~CGlobalDBManager();
+
+  virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
   void fn_01822();
   void Process();
   void ProcessResponse();
   void OnConnectFail(unsigned int id);
   void OnConnectSuccess(unsigned int id);
   void OnDisconnect(unsigned int id);
+
+private:
+  bool Init();
 };
+
+static_assert(sizeof(CGlobalDBManager) == 0x124, "");
+
+// OFFSET: 0x004358B3
+// FUNCTION: fn_01807
+CGlobalDBManager::CGlobalDBManager(const int in_ThreadCnt, const std::string& in_ConnectStr)
+    : m_bOK(false), m_ThreadCnt(in_ThreadCnt), m_ConnectStr(in_ConnectStr) {
+  if (m_Request.isOK()) {
+    N3MessageMgr::GetObj()->Insert(this->GetMyID(), this);
+    if (this->Init())
+      m_bOK = true;
+  }
+}
 
 namespace {
 class lcGlobalinfoDBConnect : public N3SchedulerTask<CGlobalDBManager> {
