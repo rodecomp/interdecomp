@@ -56,6 +56,15 @@ void _Tree<MemorialReservedTraits>::_Erase(MemorialReservedNode* _Rootnode);
 template <>
 void _Tree<MemorialReservedTraits>::clear() noexcept;
 
+template <>
+map<unsigned long, MemorialDungeonObject>::map();
+template <>
+map<unsigned long, MemorialReservedObject>::map();
+template <>
+_Tree<MemorialDungeonTraits>::~_Tree() noexcept;
+template <>
+_Tree<MemorialReservedTraits>::~_Tree() noexcept;
+
 // OFFSET: 0x0042E582
 // FUNCTION: fn_01554
 template <>
@@ -484,6 +493,97 @@ pair<_Tree_iterator<MemorialDungeonTreeVal>, bool> _Tree<MemorialDungeonTraits>:
   _CATCH_END
 }
 
+// OFFSET: 0x0042E96D
+// FUNCTION: fn_01560
+template <>
+template <>
+pair<_Tree_iterator<MemorialReservedTreeVal>, bool> _Tree<MemorialReservedTraits>::_Insert_nohint(
+    bool _Leftish, MemorialReservedPair& _Val, MemorialReservedNode* _Newnode) {
+  MemorialReservedTreeVal& _My_data = this->_Get_data();
+  _TRY_BEGIN
+  MemorialReservedNode* _Wherenode = _My_data._Myhead;
+  MemorialReservedNode* _Trynode = _Wherenode->_Parent;
+  bool _Addleft = true;
+  while (!_Trynode->_Isnil) {
+    _Wherenode = _Trynode;
+    if (_Leftish) {
+      _Addleft = !_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Trynode), this->_Kfn(_Val));
+    } else {
+      _Addleft = _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Trynode));
+    }
+    _Trynode = _Addleft ? _Trynode->_Left : _Trynode->_Right;
+  }
+  if (this->_Multi) {
+    return (pair<_Tree_iterator<MemorialReservedTreeVal>, bool>(
+        _Insert_at(_Addleft, _Wherenode, _STD forward<MemorialReservedPair&>(_Val), _Newnode), true));
+  } else {
+    _Tree_iterator<MemorialReservedTreeVal> _Where =
+        _Tree_iterator<MemorialReservedTreeVal>(_Wherenode, _STD addressof(_My_data));
+    if (!_Addleft) {
+    } else if (_Where == begin()) {
+      return (pair<_Tree_iterator<MemorialReservedTreeVal>, bool>(
+          _Insert_at(true, _Wherenode, _STD forward<MemorialReservedPair&>(_Val), _Newnode), true));
+    } else {
+      --_Where;
+    }
+    if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Ptr), this->_Kfn(_Val))) {
+      return (pair<_Tree_iterator<MemorialReservedTreeVal>, bool>(
+          _Insert_at(_Addleft, _Wherenode, _STD forward<MemorialReservedPair&>(_Val), _Newnode), true));
+    } else {
+      _Destroy_if_node(_Newnode);
+      return (pair<_Tree_iterator<MemorialReservedTreeVal>, bool>(_Where, false));
+    }
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Newnode);
+  _RERAISE;
+  _CATCH_END
+}
+
+// OFFSET: 0x0042EA3C
+// FUNCTION: fn_01561
+template <>
+template <>
+pair<_Tree_iterator<MemorialDungeonTreeVal>, bool> _Tree<MemorialDungeonTraits>::emplace(pair<unsigned long, MemorialDungeonObject>&& _Val) {
+  MemorialDungeonNode* _Newnode = this->_Buynode(_STD forward<pair<unsigned long, MemorialDungeonObject> >(_Val));
+  return (_Insert_nohint(false, _Newnode->_Myval, _Newnode));
+}
+
+// OFFSET: 0x0042EA63
+// FUNCTION: fn_01562
+template <>
+template <>
+pair<_Tree_iterator<MemorialReservedTreeVal>, bool> _Tree<MemorialReservedTraits>::emplace(pair<unsigned long, MemorialReservedObject>&& _Val) {
+  MemorialReservedNode* _Newnode = this->_Buynode(_STD forward<pair<unsigned long, MemorialReservedObject> >(_Val));
+  return (_Insert_nohint(false, _Newnode->_Myval, _Newnode));
+}
+
+// OFFSET: 0x0042EB5C
+// FUNCTION: fn_01567
+template <>
+map<unsigned long, MemorialDungeonObject>::map() : _Mybase(key_compare()) {
+}
+
+// OFFSET: 0x0042EB87
+// FUNCTION: fn_01568
+template <>
+map<unsigned long, MemorialReservedObject>::map() : _Mybase(key_compare()) {
+}
+
+// OFFSET: 0x0042EDEC
+// FUNCTION: fn_01575
+template <>
+_Tree<MemorialDungeonTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x0042EE45
+// FUNCTION: fn_01576
+template <>
+_Tree<MemorialReservedTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+
 }
 
 #pragma pack(push, 1)
@@ -520,6 +620,19 @@ CMemorialDungeonMgr* CMemorialDungeonMgr::m_cpSelf = NULL;
 
 // GLOBAL: gl_00061
 unsigned long g_memorialDungeonSeq = 0;
+
+// OFFSET: 0x0042EBB2
+// FUNCTION: fn_01569
+CMemorialDungeonMgr::CMemorialDungeonMgr() : m_bConfig(true), m_LastTime(timeGetTime()) {
+  m_bOK = false;
+  if (this->Init()) {
+    m_bOK = true;
+  }
+}
+
+// OFFSET: 0x0042EC0D
+// FUNCTION: fn_01570
+CMemorialDungeonReservedPlayer::CMemorialDungeonReservedPlayer(const CMemorialDungeonReservedPlayer& in_Other) = default;
 
 // OFFSET: 0x0042EFA6
 // FUNCTION: fn_01581

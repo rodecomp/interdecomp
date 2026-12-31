@@ -58,6 +58,10 @@ public:
   /* 0004 */ MAP1 m_Map1;
   /* 000C */ MAP2 m_Map2;
 
+  // OFFSET: 0x0042EB25
+  // FUNCTION: fn_01566
+  // OFFSET: 0x0042EAEE
+  // FUNCTION: fn_01565
   N2DualKeyMap() {
   }
   // INLINED

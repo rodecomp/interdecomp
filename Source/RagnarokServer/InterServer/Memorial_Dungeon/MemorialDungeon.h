@@ -22,6 +22,7 @@ public:
 
   CMemorialDungeonReservedPlayer(const int in_ZSID, const int in_Queue, const std::string in_MemorialDungeonName, const std::string in_Name,
                                 const unsigned long in_hPartyID, const std::string in_PartyName);
+  CMemorialDungeonReservedPlayer(const CMemorialDungeonReservedPlayer& in_Other);
   virtual ~CMemorialDungeonReservedPlayer();
 };
 
