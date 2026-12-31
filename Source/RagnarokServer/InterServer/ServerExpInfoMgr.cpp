@@ -7,6 +7,7 @@
 #include <new>
 
 #include "RagnarokServer/InterServer/MServerLog.h"
+#include "RagnarokServer/shared/NLuaState.h"
 
 extern "C" {
 typedef int (*lua_CFunction)(lua_State* L);
@@ -26,15 +27,6 @@ double lua_tonumber(lua_State* L, int index);
 }
 
 enum { LUA_GLOBALSINDEX = -10002 };
-
-class NLuaState {
-public:
-  /* 0004 */ lua_State* m_pLuaState;
-  /* 0008 */ bool m_bOK;
-
-  NLuaState();
-  virtual ~NLuaState();
-};
 
 void fn_02077(lua_State* L);
 
