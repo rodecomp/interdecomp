@@ -98,6 +98,22 @@ MemorialReservedNode* _Tree_comp_alloc<MemorialReservedTraits>::_Buynode(pair<un
   return (_Pnode);
 }
 
+// OFFSET: 0x0042E4A4
+// FUNCTION: fn_01551
+template <>
+template <>
+pair<unsigned long, MemorialDungeonObject>::pair(const unsigned long& _Val1, MemorialDungeonObject&& _Val2) noexcept
+    : first(_STD forward<const unsigned long&>(_Val1)), second(_STD forward<MemorialDungeonObject>(_Val2)) {
+}
+
+// OFFSET: 0x0042E4FC
+// FUNCTION: fn_01552
+template <>
+template <>
+pair<unsigned long, MemorialReservedObject>::pair(const unsigned long& _Val1, MemorialReservedObject&& _Val2)
+    : first(_STD forward<const unsigned long&>(_Val1)), second(_STD forward<MemorialReservedObject>(_Val2)) {
+}
+
 // OFFSET: 0x0042EA8A
 // FUNCTION: fn_01563
 template <>

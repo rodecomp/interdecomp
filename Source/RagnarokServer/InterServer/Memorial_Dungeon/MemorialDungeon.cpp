@@ -46,6 +46,39 @@ template <>
 _Tree_iterator<MDMapTreeVal> _Tree<MDMapTraits>::_Insert_at(bool _Addleft, MDMapNode* _Wherenode, const MDMapPair& _Val, _Not_a_node_tag _Node);
 
 
+// OFFSET: 0x0042C4B6
+// FUNCTION: fn_01489
+template <>
+template <>
+MDMapPair::pair(string&& _Val1, CMemorialDungeon::CMapInfo&& _Val2) noexcept
+    : first(forward<string>(_Val1)), second(forward<CMemorialDungeon::CMapInfo>(_Val2)) {
+}
+
+// OFFSET: 0x0042DC58
+// FUNCTION: fn_01526
+template <>
+MDPlayerNode* _Tree_comp_alloc<MDPlayerTraits>::_Buynode0() {
+  _Alnode& _Al = _Getal();
+  MDPlayerNode* _Pnode = _Al.allocate(1);
+  MDPlayerTreeVal& _My_data = _Get_data();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Left), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Parent), _My_data._Myhead);
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Right), _My_data._Myhead);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+// OFFSET: 0x0042DD38
+// FUNCTION: fn_01529
+template <>
+void _Tree_comp_alloc<MDPlayerTraits>::_Freenode0(MDPlayerNode* _Pnode) {
+  MDPlayerNode::_Freenode0(_Getal(), _Pnode);
+}
+
 // OFFSET: 0x0042C724
 // FUNCTION: fn_01494
 template <>
