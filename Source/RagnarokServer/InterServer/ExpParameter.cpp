@@ -208,28 +208,32 @@ void CExpParameter::LoadGuildExp() {
   NODBCSessionHandler session(g_scriptDSN);
 
   SQLRETURN result = session.fn_01922("{call GetGuildexp}");
-  if (SQL_SUCCESS == result || SQL_SUCCESS_WITH_INFO == result) {
-    SQLLEN indicator = 0;
-    short level;
-    int exp;
-    session.fn_01920(1, SQL_C_SSHORT, &level, 0, &indicator);
-    session.fn_01920(2, SQL_C_SLONG, &exp, 0, &indicator);
+  if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
+    if (SQL_NO_DATA != result) {
+      session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\expparameter.cpp", 51, NULL);
+      session.fn_02260();
+    }
+    return;
+  }
 
-    int count = 0;
-    do {
-      if (SQL_NO_DATA == session.fn_01923()) {
-        break;
-      }
-      if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-        session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\expparameter.cpp", 70, NULL);
-        session.fn_02260();
-        return;
-      }
-      m_guildExpTable[level] = exp;
-    } while (count++ < 100);
-  } else if (SQL_NO_DATA != result) {
-    session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\expparameter.cpp", 51, NULL);
-    session.fn_02260();
+  short level;
+  int exp;
+  SQLLEN indicator = 0;
+  session.fn_01920(1, SQL_C_SSHORT, &level, 0, &indicator);
+  session.fn_01920(2, SQL_C_SLONG, &exp, 0, &indicator);
+
+  int count = 0;
+  SQLRETURN ret;
+  while (SQL_NO_DATA != (ret = session.fn_01923())) {
+    if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
+      session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\expparameter.cpp", 70, NULL);
+      session.fn_02260();
+      return;
+    }
+    m_guildExpTable[level] = exp;
+    if (++count > 100) {
+      break;
+    }
   }
 }
 
