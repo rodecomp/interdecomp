@@ -41,6 +41,8 @@
   "Source/RagnarokServer/shared/N3Object.cpp": 0,
   "Source/RagnarokServer/shared/N3SyncObject.cpp": 0,
   "Source/RagnarokServer/shared/N3Thread.cpp": 0,
+  "Source/RagnarokServer/shared/NIPAddr.cpp": 0,
+  "Source/RagnarokServer/shared/NODBCSessionHandler.cpp": 0,
   "Source/RagnarokServer/shared/NSyncObject.cpp": 0
  }
 }
