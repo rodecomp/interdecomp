@@ -4,6 +4,34 @@
 #include "RagnarokServer/InterServer/PartyMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 
+namespace std {
+typedef pair<const string, CUserData*> UserNamePair;
+typedef _Tree_node<UserNamePair, void*> UserNameNode;
+typedef _Tmap_traits<string, CUserData*, less<string>, allocator<UserNamePair>, 0> UserNameTraits;
+
+template <>
+template <>
+UserNameNode* _Tree<UserNameTraits>::_Lbound(const string& _Keyval) const;
+
+// OFFSET: 0x00408BF5
+// FUNCTION: fn_00409
+template <>
+template <>
+UserNameNode* _Tree<UserNameTraits>::_Lbound(const string& _Keyval) const {
+  UserNameNode* _Wherenode = this->_Get_data()._Myhead;
+  UserNameNode* _Pnode = _Wherenode->_Parent;
+  while (!_Pnode->_Isnil) {
+    if (_Compare(this->_Key(_Pnode), _Keyval)) {
+      _Pnode = _Pnode->_Right;
+    } else {
+      _Wherenode = _Pnode;
+      _Pnode = _Pnode->_Left;
+    }
+  }
+  return (_Wherenode);
+}
+}
+
 #pragma pack(push, 1)
 struct PACKET_IZ_ACK_ADD_FRIENDS {
   /* 0000 */ short header;
