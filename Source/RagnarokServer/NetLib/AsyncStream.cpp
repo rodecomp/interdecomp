@@ -21,7 +21,7 @@ enum AsyncStreamError {
 ULONG_PTR g_nextStreamId;
 
 // GLOBAL: gl_00002
-HANDLE g_completionPort;
+static HANDLE g_completionPort;
 
 // OFFSET: 0x0043763C
 // FUNCTION: fn_01887
