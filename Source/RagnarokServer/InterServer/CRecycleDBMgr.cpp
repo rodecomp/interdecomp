@@ -4,6 +4,126 @@
 #include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CDeleteClanMemberADBWork.h"
 #include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CUpdateClanMemberADBWork.h"
 
+#include <map>
+#include <vector>
+
+namespace std {
+typedef pair<const string, CRecycleObjectMemoryPoolInter*> _PoolPair;
+struct _Mutex_count_pair {
+  /* 0000 */ int _Count;
+  _Mutex_count_pair() : _Count(0) {
+  }
+};
+typedef pair<void* const, _Mutex_count_pair> _MutexPair;
+typedef _Tree_node<_MutexPair, void*> _MutexNode;
+typedef _Tmap_traits<void*, _Mutex_count_pair, less<void*>, allocator<_MutexPair>, 0> _MutexTraits;
+typedef _Tree_val<_Tree_simple_types<_MutexPair> > _MutexTreeVal;
+typedef _List_unchecked_iterator<_List_val<_List_simple_types<_PoolPair> > > _PoolUncheckedIter;
+template <>
+inline void vector<_PoolUncheckedIter>::_Umove_if_noexcept(pointer _First, pointer _Last, pointer _Dest);
+template <>
+inline void _Fill_unchecked<_PoolUncheckedIter*, _PoolUncheckedIter>(_PoolUncheckedIter* _First, _PoolUncheckedIter* _Last,
+                                                                     const _PoolUncheckedIter& _Val);
+
+
+
+// OFFSET: 0x00404981
+// FUNCTION: fn_00212
+template <>
+bool vector<_PoolUncheckedIter>::_Buy(const size_type _Newcapacity) {
+  this->_Myfirst() = pointer();
+  this->_Mylast() = pointer();
+  this->_Myend() = pointer();
+  if (_Newcapacity == 0) {
+    return (false);
+  }
+  if (_Newcapacity > max_size()) {
+    _Xlength();
+  }
+  this->_Myfirst() = this->_Getal().allocate(_Newcapacity);
+  this->_Mylast() = this->_Myfirst();
+  this->_Myend() = this->_Myfirst() + _Newcapacity;
+  return (true);
+}
+
+// OFFSET: 0x00404DB0
+// FUNCTION: fn_00229
+template <>
+void vector<_PoolUncheckedIter>::_Reallocate_exactly(const size_type _Newcapacity) {
+  const size_type _Size = size();
+  const pointer _Newvec = this->_Getal().allocate(_Newcapacity);
+  _TRY_BEGIN
+  _Umove_if_noexcept(this->_Myfirst(), this->_Mylast(), _Newvec);
+  _CATCH_ALL
+  this->_Getal().deallocate(_Newvec, _Newcapacity);
+  _RERAISE;
+  _CATCH_END
+  _Change_array(_Newvec, _Size, _Newcapacity);
+}
+
+// OFFSET: 0x00404F1B
+// FUNCTION: fn_00235
+template <>
+void vector<_PoolUncheckedIter>::assign(const size_type _Newsize, const _PoolUncheckedIter& _Val) {
+  this->_Orphan_all();
+  const size_type _Oldsize = size();
+  const size_type _Oldcapacity = capacity();
+  if (_Newsize > _Oldcapacity) {
+    if (_Newsize > max_size()) {
+      _Xlength();
+    }
+    const size_type _Newcapacity = _Calculate_growth(_Newsize);
+    if (this->_Myfirst() != pointer()) {
+      _Destroy(this->_Myfirst(), this->_Mylast());
+      this->_Getal().deallocate(this->_Myfirst(), _Oldcapacity);
+    }
+    _Buy(_Newcapacity);
+    this->_Mylast() = _Ufill(this->_Myfirst(), _Newsize, _Val);
+  } else if (_Newsize > _Oldsize) {
+    _Fill_unchecked(this->_Myfirst(), this->_Mylast(), _Val);
+    this->_Mylast() = _Ufill(this->_Mylast(), _Newsize - _Oldsize, _Val);
+  } else {
+    _Fill_unchecked(this->_Myfirst(), this->_Myfirst() + _Newsize, _Val);
+    _Destroy(this->_Myfirst() + _Newsize, this->_Mylast());
+    this->_Mylast() = this->_Myfirst() + _Newsize;
+  }
+}
+
+// OFFSET: 0x00404BF6
+// FUNCTION: fn_00224
+template <>
+void deque<CCharacterDBWork*>::_Growmap(size_type _Count) {
+  _Alpty _Almap(this->_Getal());
+  size_type _Newsize = 0 < this->_Mapsize() ? this->_Mapsize() : 1;
+  while (_Newsize - this->_Mapsize() < _Count || _Newsize < _DEQUEMAPSIZ) {
+    if (max_size() / _DEQUESIZ - _Newsize < _Newsize) {
+      _Xlen();
+    }
+    _Newsize *= 2;
+  }
+  _Count = _Newsize - this->_Mapsize();
+  size_type _Myboff = this->_Myoff() / _DEQUESIZ;
+  _Mapptr _Newmap = _Almap.allocate(this->_Mapsize() + _Count);
+  _Mapptr _Myptr = _Newmap + _Myboff;
+  _Myptr = _Uninitialized_copy(this->_Map() + _Myboff, this->_Map() + this->_Mapsize(), _Myptr, _Almap);
+  if (_Myboff <= _Count) {
+    _Myptr = _Uninitialized_copy(this->_Map(), this->_Map() + _Myboff, _Myptr, _Almap);
+    _Uninitialized_value_construct_n(_Myptr, _Count - _Myboff, _Almap);
+    _Uninitialized_value_construct_n(_Newmap, _Myboff, _Almap);
+  } else {
+    _Uninitialized_copy(this->_Map(), this->_Map() + _Count, _Myptr, _Almap);
+    _Myptr = _Uninitialized_copy(this->_Map() + _Count, this->_Map() + _Myboff, _Newmap, _Almap);
+    _Uninitialized_value_construct_n(_Myptr, _Count, _Almap);
+  }
+  _Destroy_range(this->_Map() + _Myboff, this->_Map() + this->_Mapsize(), _Almap);
+  if (this->_Map() != _Mapptr()) {
+    _Almap.deallocate(this->_Map(), this->_Mapsize());
+  }
+  this->_Map() = _Newmap;
+  this->_Mapsize() += _Count;
+}
+}
+
 // OFFSET: 0x0040131B
 // FUNCTION: fn_00028
 CCharacterDBWork::CCharacterDBWork() {
@@ -350,3 +470,4 @@ void CRecycleDBMgr::Init() {
   this->Insert("CAddClanMemberADBWork", new CRecycleObjectMemoryPool<CAddClanMemberADBWork>(0));
   this->Insert("CUpdateClanMemberADBWork", new CRecycleObjectMemoryPool<CUpdateClanMemberADBWork>(0));
 }
+template class std::deque<CCharacterDBWork*>;
