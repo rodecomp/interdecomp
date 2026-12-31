@@ -2538,6 +2538,13 @@ void CZPacketHandler::fn_00757(const PACKET_ZS_00757* packet) {
   m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
 }
 
+// OFFSET: 0x00412BAC
+// FUNCTION: fn_00732
+void CZPacketHandler::fn_00732(std::vector<char>& packet) {
+  short* header = reinterpret_cast<short*>(&packet[0]);
+  *header = 0x2A17;
+  CZsvrMgr::GetObj()->fn_00622(header[1], &packet[0]);
+}
 
 
 // OFFSET: 0x00413322
