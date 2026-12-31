@@ -811,6 +811,13 @@ struct PACKET_ZS_SEND_00711 {
   /* 000A */ char partyName[24];
 };
 
+struct PACKET_ZS_00702 {
+  /* 0000 */ short header;
+  /* 0002 */ short unknown_0002;
+  /* 0004 */ unsigned long GID;
+  /* 0008 */ unsigned long AID;
+};
+
 struct PACKET_ZS_00703 {
   /* 0000 */ short header;
   /* 0002 */ unsigned long AID;
@@ -1609,6 +1616,25 @@ void CZPacketHandler::fn_00687(int length) {
   CParty* party = g_partyMgr.SearchParty(packet.GDID);
   if (party != NULL) {
     party->fn_00456(packet.unknown_000A, 1);
+  }
+}
+
+// OFFSET: 0x004110ED
+// FUNCTION: fn_00688
+void CZPacketHandler::fn_00688(int length) {
+  PACKET_ZS_00688 packet;
+  m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+  CParty* party = g_partyMgr.SearchParty(packet.GDID);
+  if (party != NULL) {
+    if (packet.unknown_000A == 1) {
+      if (party->fn_00444() == FALSE) {
+        party->SendExpOption(packet.unknown_0006, 2);
+      } else {
+        party->fn_00456(packet.unknown_000A, 1);
+      }
+    } else {
+      party->fn_00456(packet.unknown_000A, 1);
+    }
   }
 }
 
@@ -2861,6 +2887,67 @@ void CZPacketHandler::fn_00683(int length) {
 }
 
 
+
+// OFFSET: 0x004115F6
+// FUNCTION: fn_00701
+void CZPacketHandler::fn_00701(int length) {
+  PACKET_ZS_00701 packet;
+  m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
+  CUserData* user = g_userMgr.SearchUser(packet.AID, 0);
+  if (user != NULL) {
+    unsigned long masterAID = g_partyMgr.fn_00497(packet.partyID);
+    if (masterAID != 0) {
+      PACKET_ZS_SEND_00701 sendPacket;
+      sendPacket.header = 0x2924;
+      sendPacket.unknown_0002 = masterAID;
+      memcpy(sendPacket.characterName, user->m_characterName, sizeof(sendPacket.characterName));
+      if (packet.result == 1 && user->m_groupID == 0) {
+        int result = g_partyMgr.fn_00500(packet.AID, packet.partyID);
+        if (result != 0) {
+          sendPacket.result = result;
+          if (result == 1) {
+            sendPacket.result = 2;
+          }
+        }
+      } else {
+        sendPacket.result = 1;
+      }
+      g_userMgr.SendToZoneServer(masterAID, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+      if (sendPacket.result == 2) {
+        CParty* party = g_partyMgr.SearchParty(packet.partyID);
+        if (party != NULL) {
+          party->SendExpOption(user->m_AID, party->GetExpOption());
+        }
+        g_partyMgr.fn_00507(packet.AID, packet.partyID);
+      }
+    }
+  }
+}
+
+// OFFSET: 0x004116EC
+// FUNCTION: fn_00702
+void CZPacketHandler::fn_00702(int length) {
+  char buffer[1024];
+  m_recvQueue->GetData(length, buffer);
+  PACKET_ZS_00702* packet = reinterpret_cast<PACKET_ZS_00702*>(buffer);
+  CUserData* user = g_userMgr.SearchUser(packet->AID, packet->GID);
+  if (user != NULL) {
+    user->m_level++;
+    CParty* party = g_partyMgr.SearchParty(user->m_groupID);
+    if (party != NULL) {
+      CHARINFO_IN_GROUP* member = party->SearchMember(user->m_AID);
+      if (member != NULL) {
+        member->m_level = user->m_level;
+        NAsyncWorkPtr workPtr(CAsyncWorkMgr::GetObj()->GetRecycleObjectPoolMgr(), CAsyncWorkUpdatePartyMemberInfo::m_cpWorkName);
+        CAsyncWorkUpdatePartyMemberInfo* work = static_cast<CAsyncWorkUpdatePartyMemberInfo*>(workPtr.Get());
+        if (work != NULL) {
+          work->Set(user->m_groupID, user->m_GID, user->m_level, user->m_job);
+          CAsyncWorkMgr::GetObj()->Request(workPtr);
+        }
+      }
+    }
+  }
+}
 
 // OFFSET: 0x004117E0
 // FUNCTION: fn_00703
