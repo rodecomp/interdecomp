@@ -18,6 +18,122 @@ typedef _List_val<_SessionListTypes> _SessionListVal;
 typedef _List_alloc<_List_base_types<_SessionPair, allocator<_SessionPair>>> _SessionListAlloc;
 typedef _List_buy<_SessionPair, allocator<_SessionPair>> _SessionListBuy;
 typedef list<_SessionPair, allocator<_SessionPair>> _SessionList;
+
+using _SessionHash = _Hash<stdext::_Hmap_traits<string, NODBCSessionMgr::lcSession, stdext::hash_compare<string, less<string>>, allocator<_SessionPair>, false>>;
+
+// OFFSET: 0x00454FC6
+// FUNCTION: fn_02735
+template <>
+void allocator<_List_node<_SessionPair, void*>>::deallocate(_List_node<_SessionPair, void*>* _Ptr, size_t _Count) {
+  _Deallocate<8, 0>(_Ptr, _Count * sizeof(_List_node<_SessionPair, void*>));
+}
+
+// OFFSET: 0x00454E3C
+// FUNCTION: fn_02728
+template <>
+typename _List_alloc<_List_base_types<_SessionPair, allocator<_SessionPair>>>::_Nodeptr _List_alloc<_List_base_types<_SessionPair, allocator<_SessionPair>>>::_Buynode0(_Nodeptr _Next, _Nodeptr _Prev) {
+  _Nodeptr _Pnode = _Getal().allocate(1);
+  if (_Next == _Nodeptr()) {
+    _Next = _Pnode;
+    _Prev = _Pnode;
+  }
+  _Alnode& _Al = _Getal();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Next), _Next);
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Prev), _Prev);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+// OFFSET: 0x00454EF0
+// FUNCTION: fn_02731
+template <>
+void _List_buy<_SessionPair, allocator<_SessionPair>>::_Freenode(_Nodeptr _Pnode) {
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, _STD addressof(_Pnode->_Myval));
+  _Node::_Freenode0(_Al, _Pnode);
+}
+
+// OFFSET: 0x00454F11
+// FUNCTION: fn_02732
+template <>
+void _SessionList::_Incsize(size_type _Count) {
+  if (max_size() - this->_Mysize() - 1 < _Count)
+    _Xlength_error("list<T> too long");
+  this->_Mysize() += _Count;
+}
+
+// OFFSET: 0x00454F6E
+// FUNCTION: fn_02734
+template <>
+void _SessionList::clear() noexcept {
+  _Nodeptr _Pnode = this->_Myhead()->_Next;
+  this->_Myhead()->_Next = this->_Myhead();
+  this->_Myhead()->_Prev = this->_Myhead();
+  this->_Mysize() = 0;
+  for (_Nodeptr _Pnext; _Pnode != this->_Myhead(); _Pnode = _Pnext) {
+    _Pnext = _Pnode->_Next;
+    this->_Freenode(_Pnode);
+  }
+}
+
+// OFFSET: 0x00455015
+// FUNCTION: fn_02737
+template <>
+_SessionList::iterator _SessionList::erase(const_iterator _Where) {
+  _Nodeptr _Pnode = _Unlinknode(_Where++);
+  this->_Freenode(_Pnode);
+  return (_Make_iter(_Where));
+}
+
+// OFFSET: 0x00454ED9
+// FUNCTION: fn_02730
+template <>
+void _SessionHash::_Destroy_if_node(_Unchecked_iterator _Plist) {
+  _List.erase(_Make_iter(_Plist));
+}
+
+// OFFSET: 0x00454FDF
+// FUNCTION: fn_02736
+template <>
+_SessionHash::iterator _SessionHash::erase(const_iterator _Plist) {
+  size_type _Bucket = _Hashval(_Plist->first);
+  _Erase_bucket(_Make_iter(_Plist), _Bucket);
+  return (_List.erase(_Plist));
+}
+
+// OFFSET: 0x00454F3C
+// FUNCTION: fn_02733
+template <>
+void _SessionHash::_Reinsert() {
+  _Unchecked_iterator _Last = _Unchecked_end();
+  if (_Unchecked_begin() != _Last)
+    for (--_Last;;) {
+      _Unchecked_iterator _First = _Unchecked_begin();
+      bool _Done = _First == _Last;
+      _Insert(*_First, _First);
+      if (_Done)
+        break;
+    }
+}
+
+// OFFSET: 0x00454E95
+// FUNCTION: fn_02729
+template <>
+void _SessionHash::_Check_size() {
+  if (max_load_factor() < load_factor()) {
+    size_type _Newsize = bucket_count();
+    if (_Newsize < 512)
+      _Newsize *= 8;
+    else if (_Newsize < _Vec.max_size() / 2)
+      _Newsize *= 2;
+    _Init(_Newsize);
+    _Reinsert();
+  }
+}
 // OFFSET: 0x00453DC3
 // FUNCTION: fn_02693
 template <>
