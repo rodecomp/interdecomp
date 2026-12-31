@@ -187,7 +187,7 @@ void fn_01484(const int in_ZSID, const unsigned long in_hPartyID, const std::str
 // OFFSET: 0x0042C1C1
 // FUNCTION: fn_01486
 void fn_01486(const int in_ZSID, const unsigned long in_hPartyID, const short in_Queue, const std::string in_Name) {
-  int length = static_cast<int>(in_Name.size()) + 0x0E;
+  const int length = sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7C) + in_Name.size();
   char* buffer = static_cast<char*>(_malloca(length));
   if (buffer == NULL) {
     NCriticalErrorLog::GetObj()->WriteFmt(
@@ -196,15 +196,17 @@ void fn_01486(const int in_ZSID, const unsigned long in_hPartyID, const short in
     return;
   }
   NMemoryHelper helper(buffer, length);
-  char* packet = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(0x0E));
-  *reinterpret_cast<short*>(packet) = 0x2A7C;
-  *reinterpret_cast<short*>(packet + 0x0C) = in_Queue;
-  if (!in_Name.empty()) {
-    char* name = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(in_Name.size()));
-    memcpy_s(name, in_Name.size(), in_Name.c_str(), in_Name.size());
+  PACKET_IZ_MEMORIALDUNGEON_2A7C* packet =
+      reinterpret_cast<PACKET_IZ_MEMORIALDUNGEON_2A7C*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7C)));
+  packet->PacketType = 0x2A7C;
+  packet->Queue = in_Queue;
+  const int nameLength = in_Name.size();
+  if (nameLength != 0) {
+    char* name = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(nameLength));
+    memcpy_s(name, nameLength, in_Name.c_str(), nameLength);
   }
-  *reinterpret_cast<short*>(packet + 2) = static_cast<short>(helper.m_AllocatedSize);
-  g_partyMgr.fn_00512(in_ZSID, in_hPartyID, static_cast<short>(helper.m_AllocatedSize), packet);
+  packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
+  g_partyMgr.fn_00512(in_ZSID, in_hPartyID, packet->PacketLength, packet);
   _freea(buffer);
 }
 
@@ -213,7 +215,7 @@ void fn_01486(const int in_ZSID, const unsigned long in_hPartyID, const short in
 void fn_01488(const int in_RequestZSID, const int in_TargetZSID, const unsigned long in_ObjectID, const std::string in_MemorialDungeonName,
               const unsigned long in_hPartyID, const std::string in_PartyName, const int in_ZSID, const int in_MemorialDungeonID,
               const int in_Value) {
-  int length = static_cast<int>(in_MemorialDungeonName.size()) + 0x30;
+  const int length = sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7A) + in_MemorialDungeonName.size();
   char* buffer = static_cast<char*>(_malloca(length));
   if (buffer == NULL) {
     NCriticalErrorLog::GetObj()->WriteFmt(
@@ -222,25 +224,27 @@ void fn_01488(const int in_RequestZSID, const int in_TargetZSID, const unsigned 
     return;
   }
   NMemoryHelper helper(buffer, length);
-  char* packet = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(0x30));
-  *reinterpret_cast<short*>(packet) = 0x2A7A;
-  *reinterpret_cast<unsigned long*>(packet + 0x04) = in_hPartyID;
+  PACKET_IZ_MEMORIALDUNGEON_2A7A* packet =
+      reinterpret_cast<PACKET_IZ_MEMORIALDUNGEON_2A7A*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7A)));
+  packet->PacketType = 0x2A7A;
+  packet->PartyID = in_hPartyID;
   if (!in_PartyName.empty()) {
-    memcpy_s(packet + 0x08, 0x18, in_PartyName.c_str(), 0x18);
+    memcpy_s(packet->PartyName, sizeof(packet->PartyName), in_PartyName.c_str(), sizeof(packet->PartyName));
   }
-  *reinterpret_cast<int*>(packet + 0x20) = in_ZSID;
-  *reinterpret_cast<unsigned long*>(packet + 0x24) = in_ObjectID;
-  *reinterpret_cast<int*>(packet + 0x28) = in_MemorialDungeonID;
-  *reinterpret_cast<int*>(packet + 0x2C) = in_Value;
-  if (!in_MemorialDungeonName.empty()) {
-    char* name = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(in_MemorialDungeonName.size()));
-    memcpy_s(name, in_MemorialDungeonName.size(), in_MemorialDungeonName.c_str(), in_MemorialDungeonName.size());
+  packet->ZSID = in_ZSID;
+  packet->ObjectID = in_ObjectID;
+  packet->MemorialDungeonID = in_MemorialDungeonID;
+  packet->unknown_002C = in_Value;
+  const int nameLength = in_MemorialDungeonName.size();
+  if (nameLength != 0) {
+    char* name = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(nameLength));
+    memcpy_s(name, nameLength, in_MemorialDungeonName.c_str(), nameLength);
   }
-  *reinterpret_cast<short*>(packet + 2) = static_cast<short>(helper.m_AllocatedSize);
+  packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
   if (in_TargetZSID == -1) {
-    CZsvrMgr::GetObj()->SendAll(in_RequestZSID, static_cast<short>(helper.m_AllocatedSize), packet);
+    CZsvrMgr::GetObj()->SendAll(in_RequestZSID, packet->PacketLength, reinterpret_cast<const char*>(packet));
   } else {
-    CZsvrMgr::GetObj()->Send(in_RequestZSID, in_TargetZSID, static_cast<short>(helper.m_AllocatedSize), packet);
+    CZsvrMgr::GetObj()->Send(in_RequestZSID, in_TargetZSID, packet->PacketLength, reinterpret_cast<const char*>(packet));
   }
   _freea(buffer);
 }
