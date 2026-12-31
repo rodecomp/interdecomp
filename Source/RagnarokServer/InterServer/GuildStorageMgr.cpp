@@ -111,6 +111,8 @@ void GuildStorageQueue::push_back(CGuildStorageMgr::lcMessage&& _Val) {
 
 enum {
   HEADER_IZ_ACK_GUILDSTORAGE_PERMISSION = 0x2AC7,
+  HEADER_IZ_ACK_GUILDSTORAGE_CLOSE = 0x2AC9,
+  HEADER_IZ_ACK_GUILDSTORAGE_CHECK = 0x2EEC,
 };
 
 #pragma pack(push, 1)
@@ -120,9 +122,25 @@ struct PACKET_IZ_ACK_GUILDSTORAGE_PERMISSION {
   /* 0004 */ short right;
   /* 0006 */ unsigned long GID;
 };
+
+struct PACKET_IZ_ACK_GUILDSTORAGE_CLOSE {
+  /* 0000 */ short header;
+  /* 0002 */ short result;
+  /* 0004 */ unsigned long GID;
+  /* 0008 */ bool flag;
+};
+
+struct PACKET_IZ_ACK_GUILDSTORAGE_CHECK {
+  /* 0000 */ short header;
+  /* 0002 */ char result;
+  /* 0003 */ unsigned long GID;
+  /* 0007 */ unsigned long AID;
+};
 #pragma pack(pop)
 
 static_assert(sizeof(PACKET_IZ_ACK_GUILDSTORAGE_PERMISSION) == 0xA, "");
+static_assert(sizeof(PACKET_IZ_ACK_GUILDSTORAGE_CLOSE) == 0x9, "");
+static_assert(sizeof(PACKET_IZ_ACK_GUILDSTORAGE_CHECK) == 0xB, "");
 
 // GLOBAL: gl_00129
 CGuildStorageMgr* CGuildStorageMgr::m_cpSelf = NULL;
@@ -186,6 +204,47 @@ void CGuildStorageMgr::fn_00383(unsigned long GID, short right, int zsid) {
   CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
 
+// OFFSET: 0x00407EA2
+// FUNCTION: fn_00384
+void CGuildStorageMgr::fn_00384(unsigned long GDID, unsigned long AID, unsigned long GID) {
+  if (g_userMgr.SearchUser(AID, GID) == NULL)
+    return;
+
+  int zsid = g_userMgr.SearchZoneServerID(GID, AID);
+  PACKET_IZ_ACK_GUILDSTORAGE_CHECK packet;
+  packet.header = HEADER_IZ_ACK_GUILDSTORAGE_CHECK;
+  packet.result = 0;
+  packet.GID = 0;
+  packet.AID = AID;
+
+  CIGuildInfo* guild = CIGuildMgr::GetObj()->fn_00508(GDID);
+  if (guild == NULL) {
+    packet.result = 1;
+  } else {
+    std::pair<bool, unsigned long> permission = g_guildInfoDB.GetGuildStorePermission(GDID);
+    if (!permission.first) {
+      packet.result = 1;
+    } else if (permission.second != 0 && GID != permission.second) {
+      GUILD_MEMBER_INFO member;
+      memset(&member, 0, sizeof(member));
+      guild->GetMemberInfo(permission.second, &member);
+      if (member.AID != 0) {
+        if (g_userMgr.SearchUser(member.AID, member.GID) == NULL) {
+          g_guildInfoDB.UpdateGuildStorePermission(GDID, 0, 0);
+          packet.GID = 0;
+        } else {
+          packet.GID = permission.second;
+        }
+      }
+    } else {
+      if (GID == permission.second)
+        g_guildInfoDB.UpdateGuildStorePermission(GDID, 0, 0);
+      packet.GID = 0;
+    }
+  }
+  CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
+}
+
 // OFFSET: 0x00407FB3
 // FUNCTION: fn_00385
 void CGuildStorageMgr::fn_00385(unsigned long GID, int zsid, short result) {
@@ -194,6 +253,27 @@ void CGuildStorageMgr::fn_00385(unsigned long GID, int zsid, short result) {
   packet.header = HEADER_IZ_ACK_GUILDSTORAGE_PERMISSION;
   packet.result = result;
   packet.GID = GID;
+  CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
+}
+
+// OFFSET: 0x00408002
+// FUNCTION: fn_00386
+void CGuildStorageMgr::fn_00386(unsigned long GDID, unsigned long GID, int zsid, int flag) {
+  if (GDID == 0 || GID == 0 || zsid == 0)
+    return;
+
+  PACKET_IZ_ACK_GUILDSTORAGE_CLOSE packet;
+  packet.header = HEADER_IZ_ACK_GUILDSTORAGE_CLOSE;
+  packet.result = 1;
+  packet.GID = GID;
+  packet.flag = flag == 1;
+
+  std::pair<bool, unsigned long> permission = g_guildInfoDB.GetGuildStorePermission(GDID);
+  if (!permission.first) {
+    packet.result = 0;
+  } else if (GID == permission.second) {
+    g_guildInfoDB.UpdateGuildStorePermission(GDID, 0, 0);
+  }
   CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
 
