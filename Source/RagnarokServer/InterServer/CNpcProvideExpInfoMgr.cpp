@@ -26,6 +26,28 @@ typedef _Tree_node<CNpcProvideExpInfoMgr::lcInfo, void*> _InfoNode;
 typedef _Tset_traits<CNpcProvideExpInfoMgr::lcInfo, less<CNpcProvideExpInfoMgr::lcInfo>, allocator<CNpcProvideExpInfoMgr::lcInfo>, true> _InfoTraits;
 typedef _Tree_val<_Tree_simple_types<CNpcProvideExpInfoMgr::lcInfo> > _InfoTreeVal;
 
+template <>
+_InfoNode* _Tree_comp_alloc<_InfoTraits>::_Buynode0();
+template <>
+void _Tree_comp_alloc<_InfoTraits>::_Freenode0(_InfoNode*);
+
+// OFFSET: 0x00415A07
+// FUNCTION: fn_00807
+template <>
+template <>
+_InfoNode* _Tree_comp_alloc<_InfoTraits>::_Buynode<CNpcProvideExpInfoMgr::lcInfo&>(CNpcProvideExpInfoMgr::lcInfo& _Val) {
+  _InfoNode* _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), _STD addressof(_Pnode->_Myval), _STD forward<CNpcProvideExpInfoMgr::lcInfo&>(_Val));
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
 // OFFSET: 0x00416703
 // FUNCTION: fn_00832
 template <>
@@ -44,6 +66,7 @@ _InfoNode* _Tree_comp_alloc<_InfoTraits>::_Buyheadnode() {
   _Pnode->_Isnil = true;
   return (_Pnode);
 }
+
 
 // OFFSET: 0x00416750
 // FUNCTION: fn_00833

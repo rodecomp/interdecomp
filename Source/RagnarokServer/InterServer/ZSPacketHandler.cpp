@@ -10,6 +10,16 @@
 #include <cstdio>
 #include <memory>
 
+namespace std {
+template <>
+basic_string<char>& basic_string<char>::replace(const basic_string<char>::size_type, basic_string<char>::size_type, const char* const, const basic_string<char>::size_type);
+template <>
+void basic_string<char>::reserve(const basic_string<char>::size_type);
+template <>
+void list<pair<int, int> >::splice(list<pair<int, int> >::const_iterator, list<pair<int, int> >&, list<pair<int, int> >::const_iterator);
+}
+
+
 #include "RagnarokServer/InterServer/CCommandBroadcaster.h"
 #include "RagnarokServer/InterServer/CEntryQueueMgr.h"
 #include "RagnarokServer/InterServer/CNpcProvideExpInfoMgr.h"
@@ -26,6 +36,102 @@
 #include "RagnarokServer/shared/CPacketSizeMgr.h"
 #include "RagnarokServer/shared/CServerInfoMgr.h"
 #include "RagnarokServer/shared/NOutputTextMgr.h"
+
+namespace std {
+
+// OFFSET: 0x004157F4
+// FUNCTION: fn_00801
+template <>
+basic_string<char>& basic_string<char>::replace(const size_type _Off, size_type _N0, const char* const _Ptr, const size_type _Count) {
+  auto& _My_data = this->_Get_data();
+  _My_data._Check_offset(_Off);
+  _N0 = _My_data._Clamp_suffix_size(_Off, _N0);
+  if (_N0 == _Count) {
+    char_traits<char>::move(_My_data._Myptr() + _Off, _Ptr, _Count);
+    return (*this);
+  }
+  const size_type _Old_size = _My_data._Mysize;
+  const size_type _Suffix_size = _Old_size - _N0 - _Off + 1;
+  if (_Count < _N0) {
+    _My_data._Mysize = _Old_size - (_N0 - _Count);
+    char* const _Old_ptr = _My_data._Myptr();
+    char* const _Insert_at = _Old_ptr + _Off;
+    char_traits<char>::move(_Insert_at, _Ptr, _Count);
+    char_traits<char>::move(_Insert_at + _Count, _Insert_at + _N0, _Suffix_size);
+    return (*this);
+  }
+  const size_type _Growth = static_cast<size_type>(_Count - _N0);
+  if (_Growth <= _My_data._Myres - _Old_size) {
+    _My_data._Mysize = _Old_size + _Growth;
+    char* const _Old_ptr = _My_data._Myptr();
+    char* const _Insert_at = _Old_ptr + _Off;
+    char* const _Suffix_at = _Insert_at + _N0;
+    size_type _Ptr_shifted_after;
+    if (_Ptr + _Count <= _Insert_at || _Ptr > _Old_ptr + _Old_size) {
+      _Ptr_shifted_after = _Count;
+    } else if (_Suffix_at <= _Ptr) {
+      _Ptr_shifted_after = 0;
+    } else {
+      _Ptr_shifted_after = static_cast<size_type>(_Suffix_at - _Ptr);
+    }
+    char_traits<char>::move(_Suffix_at + _Growth, _Suffix_at, _Suffix_size);
+    char_traits<char>::move(_Insert_at, _Ptr, _Ptr_shifted_after);
+    char_traits<char>::copy(_Insert_at + _Ptr_shifted_after, _Ptr + _Growth + _Ptr_shifted_after, _Count - _Ptr_shifted_after);
+    return (*this);
+  }
+  return (_Reallocate_grow_by(_Growth,
+                              [](char* const _New_ptr, const char* const _Old_ptr, const size_type _Old_size, const size_type _Off,
+                                 const size_type _N0, const char* const _Ptr, const size_type _Count) {
+                                char_traits<char>::copy(_New_ptr, _Old_ptr, _Off);
+                                char_traits<char>::copy(_New_ptr + _Off, _Ptr, _Count);
+                                char_traits<char>::copy(_New_ptr + _Off + _Count, _Old_ptr + _Off + _N0, _Old_size - _N0 - _Off + 1);
+                              },
+                              _Off, _N0, _Ptr, _Count));
+}
+
+// OFFSET: 0x0041593B
+// FUNCTION: fn_00802
+template <>
+void basic_string<char>::reserve(const size_type _Newcap) {
+  auto& _My_data = this->_Get_data();
+  if (_My_data._Mysize > _Newcap) {
+    return;
+  }
+  if (_My_data._Myres == _Newcap) {
+    return;
+  }
+  if (_My_data._Myres < _Newcap) {
+    const size_type _Old_size = _My_data._Mysize;
+    _Reallocate_grow_by(_Newcap - _Old_size,
+                        [](char* const _New_ptr, const char* const _Old_ptr, const size_type _Old_size) {
+                          char_traits<char>::copy(_New_ptr, _Old_ptr, _Old_size + 1);
+                        });
+    _My_data._Mysize = _Old_size;
+    return;
+  }
+  if (this->_BUF_SIZE > _Newcap && _My_data._Large_string_engaged()) {
+    _Become_small();
+    return;
+  }
+}
+
+// OFFSET: 0x0041597D
+// FUNCTION: fn_00803
+template <>
+void list<pair<int, int> >::splice(const_iterator _Where, list<pair<int, int> >& _Right, const_iterator _First) {
+  if (_First != _Right.end()) {
+    const_iterator _Last = _First;
+    ++_Last;
+    if (this != addressof(_Right) || (_Where != _First && _Where != _Last))
+      _Splice(_Where, _Right, _First, _Last, 1);
+  }
+}
+
+template void list<pair<int, int> >::splice(list<pair<int, int> >::const_iterator, list<pair<int, int> >&, list<pair<int, int> >::const_iterator);
+
+
+}
+
 
 #pragma pack(push, 1)
 struct PACKET_ZS_00684 {
