@@ -6,6 +6,33 @@
 #include "RagnarokServer/shared/CServerInfoMgr.h"
 #include "RagnarokServer/shared/N3ODBCHandler.h"
 
+// OFFSET: 0x00437456
+// FUNCTION: fn_01881
+CUpdateNpcProvideExpInfo::CUpdateNpcProvideExpInfo() {
+  this->SetName("CUpdateNpcProvideExpInfo");
+  this->Reset();
+}
+
+// OFFSET: 0x004374B5
+// FUNCTION: fn_01882
+CUpdateNpcProvideExpInfo::~CUpdateNpcProvideExpInfo() {
+}
+
+// OFFSET: 0x00437519
+// FUNCTION: fn_01884
+void CUpdateNpcProvideExpInfo::Set(int index, int expireTime) {
+  m_index = index;
+  m_expireTime = expireTime;
+  m_nUnknown001C = 1;
+}
+
+// OFFSET: 0x00437533
+// FUNCTION: fn_01885
+void CUpdateNpcProvideExpInfo::Reset() {
+  m_index = 0;
+  m_expireTime = 0;
+}
+
 // OFFSET: 0x0043753C
 // FUNCTION: fn_01886
 int CUpdateNpcProvideExpInfo::ExecQuery(N3ODBCCtrl& ctrl) {

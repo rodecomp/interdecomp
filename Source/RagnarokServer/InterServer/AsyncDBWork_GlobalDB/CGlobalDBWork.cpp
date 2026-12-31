@@ -1,5 +1,22 @@
 #include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBWork.h"
 
+// OFFSET: 0x00436F88
+// FUNCTION: fn_01865
+CDeleteNpcProvideExpInfo::CDeleteNpcProvideExpInfo() {
+  this->SetName("CDeleteNpcProvideExpInfo");
+  this->Reset();
+}
+
+// OFFSET: 0x00436FE7
+// FUNCTION: fn_01866
+CGlobalDBWork::CGlobalDBWork() : m_nUnknown001C(0) {
+}
+
+// OFFSET: 0x00437017
+// FUNCTION: fn_01867
+CDeleteNpcProvideExpInfo::~CDeleteNpcProvideExpInfo() {
+}
+
 // OFFSET: 0x00437059
 // FUNCTION: fn_01868
 CGlobalDBWork::~CGlobalDBWork() {

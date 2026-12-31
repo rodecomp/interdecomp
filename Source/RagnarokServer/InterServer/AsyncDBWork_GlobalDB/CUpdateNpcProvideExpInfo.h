@@ -1,14 +1,18 @@
 #pragma once
 
-class N3ODBCCtrl;
+#include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBWork.h"
 
-class CUpdateNpcProvideExpInfo {
+class CUpdateNpcProvideExpInfo : public CGlobalDBWork {
 public:
-  virtual ~CUpdateNpcProvideExpInfo();
-
-  int ExecQuery(N3ODBCCtrl& ctrl);
-
-  /* 0004 */ char unknown_0004[28];
   /* 0020 */ int m_index;
   /* 0024 */ int m_expireTime;
+
+  CUpdateNpcProvideExpInfo();
+  virtual void Reset();
+  virtual ~CUpdateNpcProvideExpInfo();
+  virtual int ExecQuery(N3ODBCCtrl& ctrl);
+
+  void Set(int index, int expireTime);
 };
+
+static_assert(sizeof(CUpdateNpcProvideExpInfo) == 0x28, "");
