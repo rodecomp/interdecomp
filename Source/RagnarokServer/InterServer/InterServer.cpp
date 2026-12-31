@@ -5,6 +5,13 @@
 #include <string>
 
 #include "RagnarokServer/InterServer/InterServer.h"
+#include "RagnarokServer/InterServer/CInterServerConfigMgr.h"
+#include "RagnarokServer/InterServer/CIsvrSchedulerIdentity.h"
+#include "RagnarokServer/InterServer/GVar.h"
+#include "RagnarokServer/InterServer/ProcessThread.h"
+#include "RagnarokServer/shared/N3DataTransferMgr.h"
+#include "RagnarokServer/shared/N3MessageMgr.h"
+#include "RagnarokServer/shared/NIPAddr.h"
 #include "RagnarokServer/InterServer/IGuildInfoDB.h"
 #include "RagnarokServer/InterServer/IGuildMgr.h"
 #include "RagnarokServer/InterServer/PartyMgr.h"
@@ -209,3 +216,132 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
   }
   return DefWindowProcA(hWnd, message, wParam, lParam);
 }
+
+
+struct PairBoolString {
+  /* 0000 */ bool first;
+  /* 0004 */ std::string second;
+
+  PairBoolString(const bool& in_First, const std::string& in_Second);
+};
+
+// OFFSET: 0x004254F5
+// FUNCTION: fn_01267
+PairBoolString::PairBoolString(const bool& in_First, const std::string& in_Second) : first(in_First), second(in_Second) {
+}
+
+
+// OFFSET: 0x00425570
+// FUNCTION: fn_01269
+PairBoolString fn_01269(const bool& in_First, const std::string& in_Second) {
+  return PairBoolString(in_First, in_Second);
+}
+
+
+void fn_00855();
+void fn_01713();
+void fn_00381();
+void fn_00337();
+void fn_01054();
+void fn_02744();
+void fn_01221();
+void fn_02575();
+void fn_01176();
+void fn_02539();
+void fn_02720();
+void fn_00365();
+void fn_02685();
+void fn_02614();
+void fn_02683();
+void fn_00405();
+
+class NODBCSessionMgr {
+public:
+  void End();
+  static NODBCSessionMgr* m_cpSelf;
+};
+
+
+bool fn_01218();
+bool fn_02742();
+bool fn_01053();
+bool fn_01712();
+void fn_01057(CIGuildMgr* in_pGuildMgr);
+
+struct CUnknown4e3088 {
+  void fn_00919();
+};
+
+// GLOBAL: gl_00217
+int g_unknown4e2ee0;
+
+// GLOBAL: gl_00218
+int g_unknown4e2ee4;
+
+// GLOBAL: gl_00228
+CUnknown4e3088 g_unknown4e3088;
+
+struct CIGuildMgrInit {
+  virtual ~CIGuildMgrInit();
+  // INLINED
+  virtual void fn_Unknown() {
+  }
+  virtual void Init(int in_Value);
+};
+
+
+// OFFSET: 0x00425744
+// FUNCTION: fn_01274
+std::string CInterServerConfigMgr::GetCharacterPwd() {
+  return m_CharacterPwd;
+}
+
+// OFFSET: 0x0042577D
+// FUNCTION: fn_01275
+std::string CInterServerConfigMgr::GetGlobalInfoPwd() {
+  return m_GlobalInfoPwd;
+}
+
+class CServerAddress {
+public:
+  /* 0000 */ char unknown_0000[0x178];
+  /* 0178 */ NIPAddr m_IPAddr;
+  /* 0180 */ short m_Port;
+
+  NIPAddr fn_01276();
+  int fn_01279();
+};
+
+// OFFSET: 0x004257B6
+// FUNCTION: fn_01276
+NIPAddr CServerAddress::fn_01276() {
+  return NIPAddr(m_IPAddr.m_IPAddr);
+}
+
+// OFFSET: 0x004257EA
+// FUNCTION: fn_01277
+std::string CInterServerConfigMgr::GetIPInfoPwd() {
+  return m_IPInfoPwd;
+}
+
+// OFFSET: 0x00425823
+// FUNCTION: fn_01278
+std::string CInterServerConfigMgr::GetLogPwd() {
+  return m_LogPwd;
+}
+
+// OFFSET: 0x0042585C
+// FUNCTION: fn_01279
+int CServerAddress::fn_01279() {
+  return m_Port;
+}
+
+// OFFSET: 0x00425864
+// FUNCTION: fn_01280
+std::string CInterServerConfigMgr::GetScriptPwd() {
+  return m_ScriptPwd;
+}
+
+// GLOBAL: gl_00224
+HWND g_mainWindow;
+

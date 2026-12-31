@@ -28,6 +28,11 @@ private:
   virtual ~CInterServerConfigMgr();
 
 public:
+  std::string GetCharacterPwd();
+  std::string GetGlobalInfoPwd();
+  std::string GetIPInfoPwd();
+  std::string GetLogPwd();
+  std::string GetScriptPwd();
   // INLINED
   bool isOK() const {
     return m_bOK;
