@@ -98,9 +98,9 @@ void CMsvrMgr::Process() {
       continue;
     }
 
-    NOutputTextMgr::GetObj()->InsertFmt("SVRMGR(%s) disconnected", fn_02420(NIPAddr(client->m_ipAddr)));
+    NOutputTextMgr::GetObj()->InsertFmt("SVRMGR(%s) disconnected", fn_02420(NIPAddr(client->GetIPAddr())));
     NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvrmgr.cpp", 106, "SVRMGR(%s) disconnected",
-                                          fn_02420(NIPAddr(client->m_ipAddr)));
+                                          fn_02420(NIPAddr(client->GetIPAddr())));
     client->m_stream->Close("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvrmgr.cpp", 109, false);
     CMsvrAcceptHandler::GetObj()->Free(client->m_stream);
     Free(client);

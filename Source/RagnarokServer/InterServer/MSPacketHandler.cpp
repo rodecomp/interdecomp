@@ -451,11 +451,11 @@ void CMCPacketHandler::fn_00887(const PACKET_MI_REQ_EDIT_EXP2* packet) {
     return;
   }
 
-  CMServerLog::GetObj()->fn_00856("[EDD] %s request exp:%d death:%d drop:%d", fn_02420(NIPAddr(this->m_client->m_ipAddr)), packet->exp,
+  CMServerLog::GetObj()->fn_00856("[EDD] %s request exp:%d death:%d drop:%d", fn_02420(NIPAddr(this->m_client->GetIPAddr())), packet->exp,
                                   packet->death, packet->drop);
 
   if (!CServerExpInfoMgr::GetObj()->SetExpInfo(packet->exp, packet->death, packet->drop)) {
-    CMServerLog::GetObj()->fn_00856("[EDD] %s restrict", fn_02420(NIPAddr(this->m_client->m_ipAddr)));
+    CMServerLog::GetObj()->fn_00856("[EDD] %s restrict", fn_02420(NIPAddr(this->m_client->GetIPAddr())));
     PACKET_IM_EXP_INFO reply = {0};
     reply.header = HEADER_IM_EXP_INFO;
     reply.result = 3;
@@ -463,7 +463,7 @@ void CMCPacketHandler::fn_00887(const PACKET_MI_REQ_EDIT_EXP2* packet) {
     return;
   }
 
-  CMServerLog::GetObj()->fn_00856("[EDD] %s complete exp:%d death:%d drop:%d", fn_02420(NIPAddr(this->m_client->m_ipAddr)),
+  CMServerLog::GetObj()->fn_00856("[EDD] %s complete exp:%d death:%d drop:%d", fn_02420(NIPAddr(this->m_client->GetIPAddr())),
                                   CServerExpInfoMgr::GetObj()->m_expFactor.m_rate,
                                   CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate, CServerExpInfoMgr::GetObj()->m_dropFactor.m_rate);
   CServerExpInfoMgr::GetObj()->fn_00897(CServerExpInfoMgr::GetObj()->m_expFactor.m_rate, CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate,
@@ -493,12 +493,12 @@ void CMCPacketHandler::fn_00887(const PACKET_MI_REQ_EDIT_EXP2* packet) {
 // OFFSET: 0x00417AE7
 // FUNCTION: fn_00888
 void CMCPacketHandler::fn_00888(const PACKET_MI_REQ_EDIT_EXP* packet) {
-  CMServerLog::GetObj()->fn_00856("[EDD] %s request exp:%d death:%d drop:%d", fn_02420(NIPAddr(this->m_client->m_ipAddr)), packet->exp,
+  CMServerLog::GetObj()->fn_00856("[EDD] %s request exp:%d death:%d drop:%d", fn_02420(NIPAddr(this->m_client->GetIPAddr())), packet->exp,
                                   packet->death, packet->drop);
 
   if (!CServerExpInfoMgr::GetObj()->fn_00900(std::string(packet->id, packet->id + sizeof(packet->id)),
                                               std::string(packet->password, packet->password + sizeof(packet->password)))) {
-    CMServerLog::GetObj()->fn_00856("[EDD] %s auth fail", fn_02420(NIPAddr(this->m_client->m_ipAddr)));
+    CMServerLog::GetObj()->fn_00856("[EDD] %s auth fail", fn_02420(NIPAddr(this->m_client->GetIPAddr())));
     PACKET_IM_EXP_INFO reply = {0};
     reply.header = HEADER_IM_EXP_INFO;
     reply.result = 2;
@@ -507,7 +507,7 @@ void CMCPacketHandler::fn_00888(const PACKET_MI_REQ_EDIT_EXP* packet) {
   }
 
   if (!CServerExpInfoMgr::GetObj()->SetExpInfo(packet->exp, packet->death, packet->drop)) {
-    CMServerLog::GetObj()->fn_00856("[EDD] %s restrict", fn_02420(NIPAddr(this->m_client->m_ipAddr)));
+    CMServerLog::GetObj()->fn_00856("[EDD] %s restrict", fn_02420(NIPAddr(this->m_client->GetIPAddr())));
     PACKET_IM_EXP_INFO reply = {0};
     reply.header = HEADER_IM_EXP_INFO;
     reply.result = 3;
@@ -515,7 +515,7 @@ void CMCPacketHandler::fn_00888(const PACKET_MI_REQ_EDIT_EXP* packet) {
     return;
   }
 
-  CMServerLog::GetObj()->fn_00856("[EDD] %s complete exp:%d death:%d drop:%d", fn_02420(NIPAddr(this->m_client->m_ipAddr)),
+  CMServerLog::GetObj()->fn_00856("[EDD] %s complete exp:%d death:%d drop:%d", fn_02420(NIPAddr(this->m_client->GetIPAddr())),
                                   CServerExpInfoMgr::GetObj()->m_expFactor.m_rate,
                                   CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate, CServerExpInfoMgr::GetObj()->m_dropFactor.m_rate);
   CServerExpInfoMgr::GetObj()->fn_00897(CServerExpInfoMgr::GetObj()->m_expFactor.m_rate, CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate,

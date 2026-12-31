@@ -16,6 +16,11 @@ public:
   CMClient();
   virtual ~CMClient();
 
+  // INLINED
+  unsigned long GetIPAddr() const {
+    return m_ipAddr;
+  }
+
   void Init(CAsyncStream* stream, unsigned long ipAddr);
   int Process();
   int fn_00842(char* id, char* password);
