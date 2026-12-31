@@ -87,7 +87,7 @@ int CUpdateClanMemberADBWork::ExecQuery(N3ODBCCtrl& ctrl) {
   if (SQL_SUCCESS == sqlResult || SQL_SUCCESS_WITH_INFO == sqlResult) {
     result = 0;
   } else {
-    handler.fn_01925("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\asyncdbwork(characterdb)\\cupdateclanmemberadbwork.cpp", 43, nullptr);
+    handler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\asyncdbwork(characterdb)\\cupdateclanmemberadbwork.cpp", 43, nullptr);
   }
   return result;
 }

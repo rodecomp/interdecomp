@@ -144,7 +144,7 @@ std::pair<bool, std::string> CMapInfoMgr::LoadMapInfo(std::string in_ConnectStr)
   std::string query("select ZSID, MapName, MapID, type from MapInfo");
   SQLRETURN ret = odbcHandler.ExecDirect(query);
   if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
-    odbcHandler.fn_01925("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\cmapinfomgr.cpp", 217, NULL);
+    odbcHandler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\cmapinfomgr.cpp", 217, NULL);
     return std::make_pair(false, std::string("ExecDirect:") + query);
   }
 
@@ -161,7 +161,7 @@ std::pair<bool, std::string> CMapInfoMgr::LoadMapInfo(std::string in_ConnectStr)
 
   while (SQL_NO_DATA != (ret = odbcHandler.Fetch())) {
     if (SQL_SUCCESS != ret && SQL_SUCCESS_WITH_INFO != ret) {
-      odbcHandler.fn_01925("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\cmapinfomgr.cpp", 241, NULL);
+      odbcHandler.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\cmapinfomgr.cpp", 241, NULL);
       return std::make_pair(false, std::string("Fetch"));
     }
 
