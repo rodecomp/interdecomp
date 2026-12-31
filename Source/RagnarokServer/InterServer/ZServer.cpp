@@ -6,9 +6,15 @@
 #include <utility>
 #include <vector>
 
+#include "RagnarokServer/InterServer/IGuildMgr.h"
+#include "RagnarokServer/InterServer/Ranking/CRankingMgr.h"
+#include "RagnarokServer/InterServer/Statistics/MapStatisticLogMgr.h"
+#include "RagnarokServer/InterServer/Statistics/ZSvrStatisticLogMgr.h"
 #include "RagnarokServer/shared/CMapInfoMgr.h"
 #include "RagnarokServer/shared/CServerInfoMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
+
+int GetGuildWarEnabled(int in_Type);
 
 namespace std {
 typedef pair<const string, int> ZServerMapPair;
@@ -478,6 +484,49 @@ void CZServer::Init(const int in_SID, CAsyncStream* in_pStream) {
 // FUNCTION: fn_00587
 void CZServer::SetConnectSeq() {
   m_ConnectSeq = ++g_memorialDungeonSeq;
+}
+
+// OFFSET: 0x0040DB68
+// FUNCTION: fn_00588
+int CZServer::fn_00588() {
+  if (GetGuildWarEnabled(0) != 0) {
+    if (m_bNeedGuildInit != 0) {
+      if (m_GuildInitTime < timeGetTime()) {
+        CIGuildMgr::GetObj()->fn_01065(m_ZSID, &m_GuildList);
+        m_bNeedGuildInit = 0;
+        if (m_GuildList.size() != 0) {
+          m_bGuildInfoSent = 0;
+        }
+        CRankingMgr::GetObj()->SendAllRankLists();
+      }
+    }
+    if (m_bGuildInfoSent == 0) {
+      unsigned long GDID = m_GuildList.front();
+      m_GuildList.pop_front();
+      CIGuildMgr::GetObj()->SendGuildInfo(m_ZSID, GDID);
+      if (m_GuildList.size() == 0) {
+        m_bGuildInfoSent = 1;
+      }
+    }
+  }
+  m_Scheduler.fn_00099(this);
+  return m_PacketHandler.OnProcess() == -1 ? -1 : 0;
+}
+
+// OFFSET: 0x0040DC0A
+// FUNCTION: fn_00589
+void CZServer::fn_00589(const long in_Time) {
+  std::map<std::string, int> maps;
+  for (std::map<std::string, int>::iterator iter = m_Maps.begin(); iter != m_Maps.end(); ++iter) {
+    maps.insert(std::make_pair(iter->first, iter->second));
+  }
+  CMAPStatisticLogMgr::GetObj()->fn_01785(in_Time, m_ZSID, maps);
+}
+
+// OFFSET: 0x0040DCB7
+// FUNCTION: fn_00590
+void CZServer::fn_00590(const long in_Time) {
+  CZSVRStatisticLogMgr::GetObj()->fn_01802(in_Time, m_ZSID, unknown_0070, unknown_0078, m_UsedMemoryKBytes, m_Maps.size(), m_InstantMapCnt);
 }
 
 // OFFSET: 0x0040DCDE
