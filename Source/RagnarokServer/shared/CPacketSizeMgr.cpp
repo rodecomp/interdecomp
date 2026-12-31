@@ -1,5 +1,67 @@
 #include "RagnarokServer/shared/CPacketSizeMgr.h"
 
+namespace std {
+typedef pair<const int, CPacketSizeMgr::PacketSize> PacketSizePair;
+typedef _Tree_node<PacketSizePair, void*> PacketSizeNode;
+typedef _Tmap_traits<int, CPacketSizeMgr::PacketSize, less<int>, allocator<PacketSizePair>, 0> PacketSizeTraits;
+typedef _Tree_val<_Tree_simple_types<PacketSizePair> > PacketSizeTreeVal;
+
+// OFFSET: 0x004509A7
+// FUNCTION: fn_02606
+template <>
+void _Tree<PacketSizeTraits>::_Erase(PacketSizeNode* _Rootnode) {
+  for (PacketSizeNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, addressof(_Rootnode->_Myval));
+    PacketSizeNode::_Freenode0(_Al, _Rootnode);
+  }
+}
+
+// OFFSET: 0x004509DF
+// FUNCTION: fn_02607
+template <>
+void _Tree<PacketSizeTraits>::clear() noexcept {
+  PacketSizeTreeVal& _My_data = this->_Get_data();
+  PacketSizeNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
+
+// OFFSET: 0x00450A7D
+// FUNCTION: fn_02609
+template <>
+_Tree<PacketSizeTraits>::iterator _Tree<PacketSizeTraits>::erase(const_iterator _Where) {
+  auto& _My_data = this->_Get_data();
+  const_iterator _Next = _Where;
+  ++_Next;
+  PacketSizeNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Erasednode->_Myval));
+  PacketSizeNode::_Freenode0(_Al, _Erasednode);
+  return iterator(_Next._Ptr, addressof(_My_data));
+}
+
+// OFFSET: 0x00450A30
+// FUNCTION: fn_02608
+template <>
+_Tree<PacketSizeTraits>::iterator _Tree<PacketSizeTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return iterator(_First._Ptr, addressof(this->_Get_data()));
+}
+
+}
+
 // OFFSET: 0x00450953
 // FUNCTION: fn_02605
 CPacketSizeMgr::Info CPacketSizeMgr::fn_02605(int header) {
