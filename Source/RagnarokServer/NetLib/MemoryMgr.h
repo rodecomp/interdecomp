@@ -162,7 +162,8 @@ template <class T> void CMemoryMgr<T>::Free(T* in_pObject) {
   }
 }
 
-// FOLDED: fn_00985
+// OFFSET: 0x0041B828
+// FUNCTION: fn_00985
 template <class T> void CMemoryMgr<T>::Reset() {
   N3SyncObject sync(m_cs);
 
