@@ -160,6 +160,14 @@ list<CMAAccountPair>::~list() noexcept {
 
 typedef _Hash<CMAAccountTraits> CMAAccountHash;
 
+// OFFSET: 0x00406A0A
+// FUNCTION: fn_00322
+template <>
+template <>
+CMAAccountHash::iterator CMAAccountHash::erase(CMAAccountHash::iterator _Plist) {
+  return erase(const_iterator{_Plist});
+}
+
 // OFFSET: 0x00406851
 // FUNCTION: fn_00319
 template <>
@@ -189,6 +197,7 @@ namespace stdext {
 template <>
 hash_map<std::string, std::string>::hash_map() : _Mybase(key_compare(), allocator_type()) {
 }
+
 }
 
 // OFFSET: 0x00406B21
