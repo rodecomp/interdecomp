@@ -1,0 +1,117 @@
+#pragma once
+
+#include <map>
+#include <utility>
+
+template <class K1, class K2, class T> class N2DualKeyMap {
+public:
+  class CObject {
+  public:
+    /* 0004 */ T m_Value;
+    K2 m_Key2;
+
+    CObject() {
+    }
+    CObject(const T& in_Value, const K2& in_Key2) : m_Value(in_Value), m_Key2(in_Key2) {
+    }
+    // INLINED
+    virtual ~CObject() {
+    }
+  };
+
+  typedef std::map<K1, CObject> MAP1;
+  typedef std::map<K2, K1> MAP2;
+
+  class Iterator {
+  public:
+    /* 0004 */ typename MAP1::iterator m_Itor;
+
+    Iterator() {
+    }
+    Iterator(const typename MAP1::iterator& in_Itor) : m_Itor(in_Itor) {
+    }
+    // INLINED
+    virtual ~Iterator() {
+    }
+
+    T& operator*() {
+      return m_Itor->second.m_Value;
+    }
+    T* operator->() {
+      return &m_Itor->second.m_Value;
+    }
+    Iterator& operator++() {
+      ++m_Itor;
+      return *this;
+    }
+    bool operator==(const Iterator& in_Other) const {
+      return m_Itor == in_Other.m_Itor;
+    }
+    bool operator!=(const Iterator& in_Other) const {
+      return m_Itor != in_Other.m_Itor;
+    }
+  };
+
+  /* 0004 */ MAP1 m_Map1;
+  /* 000C */ MAP2 m_Map2;
+
+  N2DualKeyMap() {
+  }
+  // INLINED
+  virtual ~N2DualKeyMap() {
+  }
+
+  // INLINED
+  Iterator begin() {
+    return Iterator(m_Map1.begin());
+  }
+  // INLINED
+  Iterator end() {
+    return Iterator(m_Map1.end());
+  }
+  // INLINED
+  Iterator find(const K1& in_Key1) {
+    return Iterator(m_Map1.find(in_Key1));
+  }
+  // INLINED
+  Iterator find2(const K2& in_Key2) {
+    typename MAP2::iterator itor = m_Map2.find(in_Key2);
+    if (itor == m_Map2.end()) {
+      return end();
+    }
+    return find(itor->second);
+  }
+  // INLINED
+  bool insert(const K1& in_Key1, const K2& in_Key2, const T& in_Value) {
+    std::pair<typename MAP1::iterator, bool> result = m_Map1.insert(std::make_pair(in_Key1, CObject(in_Value, in_Key2)));
+    if (!result.second) {
+      return false;
+    }
+    std::pair<typename MAP2::iterator, bool> result2 = m_Map2.insert(std::make_pair(in_Key2, in_Key1));
+    if (!result2.second) {
+      m_Map1.erase(result.first);
+      return false;
+    }
+    return true;
+  }
+  // INLINED
+  Iterator erase(const Iterator& in_Itor) {
+    typename MAP2::iterator itor2 = m_Map2.find(in_Itor.m_Itor->second.m_Key2);
+    if (itor2 != m_Map2.end()) {
+      m_Map2.erase(itor2);
+    }
+    typename MAP1::iterator itor = in_Itor.m_Itor;
+    ++itor;
+    m_Map1.erase(in_Itor.m_Itor);
+    return Iterator(itor);
+  }
+  // INLINED
+  void clear() {
+    m_Map1.clear();
+    m_Map2.clear();
+  }
+  // INLINED
+  unsigned int size() const {
+    return (unsigned int)m_Map1.size();
+  }
+};

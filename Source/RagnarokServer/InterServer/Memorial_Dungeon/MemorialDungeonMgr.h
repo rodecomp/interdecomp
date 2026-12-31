@@ -1,0 +1,50 @@
+#pragma once
+
+#include <windows.h>
+#include <string>
+
+#include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeon.h"
+#include "RagnarokServer/InterServer/Memorial_Dungeon/N2DualKeyMap.h"
+
+class CMemorialDungeonMgr {
+private:
+  static CMemorialDungeonMgr* m_cpSelf;
+
+  /* 0004 */ bool m_bOK;
+  /* 0005 */ bool m_bConfig;
+  /* 0008 */ unsigned long m_LastTime;
+  /* 000C */ N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*> m_Dungeons;
+  /* 0020 */ N2DualKeyMap<unsigned long, unsigned long, CMemorialDungeonReservedPlayer> m_ReservedPlayers;
+
+  CMemorialDungeonMgr();
+  virtual ~CMemorialDungeonMgr();
+
+public:
+  static bool CreateInstance();
+  static void DestroyInstance();
+  // INLINED
+  static CMemorialDungeonMgr* GetObj() {
+    return m_cpSelf;
+  }
+  // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+
+  int Create(CMemorialDungeonReservedPlayer& in_ReservedPlayer);
+  void fn_01598(const unsigned long in_hPartyID, const bool in_bSuccess);
+  void Destroy();
+  void DisconnectZSvr(const int in_ZSID);
+  bool Exist(const unsigned long in_MemorialDungeonID);
+  void fn_01604(const int in_ZSID, unsigned long* in_pTime);
+  void NotifyQueue();
+  void fn_01606(const unsigned long in_hPartyID, unsigned long* in_pAID, unsigned long* in_pGID, const std::string in_Name);
+  void fn_01607(const unsigned long in_AID, const unsigned long in_GID, const std::string in_Name);
+  void fn_01608(const unsigned long in_AID, unsigned long* in_pAID, unsigned long* in_pGID, const unsigned long in_hPartyID,
+                const std::string in_Name);
+  void fn_01609(const unsigned long in_MemorialDungeonID);
+  void fn_01610(const unsigned long in_MemorialDungeonID, const unsigned long in_GID, const unsigned long in_AID);
+  void Update();
+  void Subscription(const int in_ZSID, const unsigned long in_MasterGID, const std::string in_MemorialDungeonName, const std::string in_Name,
+                    const unsigned long in_hPartyID, const std::string in_PartyName);
+};
