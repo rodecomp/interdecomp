@@ -73,6 +73,7 @@
   "Source/RagnarokServer/shared/NSyncObject.cpp": 0,
   "ThirdParty/lua/src/lapi.c": 0,
   "ThirdParty/lua/src/lauxlib.c": 0,
-  "ThirdParty/lua/src/lbaselib.c": 0
+  "ThirdParty/lua/src/lbaselib.c": 0,
+  "ThirdParty/lua/src/lcode.c": 0
  }
 }
