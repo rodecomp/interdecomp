@@ -67,6 +67,12 @@ _Tree<PacketSizeTraits>::iterator _Tree<PacketSizeTraits>::erase(const_iterator 
   return iterator(_First._Ptr, addressof(this->_Get_data()));
 }
 
+// OFFSET: 0x004475D6
+// FUNCTION: fn_02596
+template <>
+map<int, CPacketSizeMgr::PacketSize>::map() : _Mybase(key_compare()) {
+}
+
 }
 
 // OFFSET: 0x00450953
