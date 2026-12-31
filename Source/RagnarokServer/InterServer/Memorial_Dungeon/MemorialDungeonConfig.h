@@ -70,6 +70,10 @@ public:
     return m_bOK;
   }
   // INLINED
+  int GetNoPlayerMinute() const {
+    return unknown_002C;
+  }
+  // INLINED
   int GetTimeout() const {
     return m_Timeout;
   }
