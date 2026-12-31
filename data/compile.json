@@ -90,6 +90,8 @@
   "ThirdParty/lua/src/lgc.c": 0,
   "ThirdParty/lua/src/linit.c": 0,
   "ThirdParty/lua/src/lmathlib.c": 0,
-  "ThirdParty/lua/src/lmem.c": 0
+  "ThirdParty/lua/src/lmem.c": 0,
+  "ThirdParty/lua/src/lobject.c": 0,
+  "ThirdParty/lua/src/loslib.c": 0
  }
 }
