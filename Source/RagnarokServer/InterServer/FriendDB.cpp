@@ -43,6 +43,7 @@ enum { MAX_FRIENDS_LIST = 40 };
 
 class CFriendDB {
 public:
+  CFriendDB();
   virtual ~CFriendDB();
 
   bool InsertFriend(unsigned long GID, unsigned long friendGID, unsigned long friendAID);
@@ -53,6 +54,16 @@ public:
   int MigrateFriends(unsigned long GID, FriendInfo* friends);
   void SaveFriend(unsigned long GID, const FriendInfo* friends, int count);
 };
+
+// OFFSET: 0x00424AAB
+// FUNCTION: fn_01256
+CFriendDB::CFriendDB() {
+}
+
+// OFFSET: 0x00424AB4
+// FUNCTION: fn_01257
+CFriendDB::~CFriendDB() {
+}
 
 // OFFSET: 0x00424ADD
 // FUNCTION: fn_01259
