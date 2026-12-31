@@ -28,6 +28,13 @@ GuildStorageResultTail::tuple(_Exact_args_t, const unsigned int& _Arg0, const un
     : _Mybase(_Exact_args_t{}, _Arg1, _Arg2, _Arg3, _Arg4), _Myfirst(_Arg0) {
 }
 
+// OFFSET: 0x00407B92
+// FUNCTION: fn_00373
+template <>
+template <>
+GuildStorageResult::tuple(_Unpack_tuple_t, tuple<bool, int, int, int, int, int>&& _Right, index_sequence<0, 1, 2, 3, 4, 5>)
+    : tuple(_Exact_args_t{}, _STD get<0>(_STD move(_Right)), _STD get<1>(_STD move(_Right)), _STD get<2>(_STD move(_Right)), _STD get<3>(_STD move(_Right)), _STD get<4>(_STD move(_Right)), _STD get<5>(_STD move(_Right))) {
+}
 
 // OFFSET: 0x0040828F
 // FUNCTION: fn_00391

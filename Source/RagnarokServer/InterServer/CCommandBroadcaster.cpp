@@ -43,6 +43,13 @@ inline unsigned char* _Copy_backward_memmove<unsigned char*, unsigned char*>(uns
   return (static_cast<unsigned char*>(_CSTD memmove(_Dest_ch - _Count, _First_ch, _Count)));
 }
 
+// OFFSET: 0x00407925
+// FUNCTION: fn_00360
+template <>
+inline unsigned char* _Move_unchecked<unsigned char*, unsigned char*>(unsigned char* _First, unsigned char* _Last, unsigned char* _Dest) {
+  return (_Move_unchecked1(_First, _Last, _Dest, _Ptr_move_cat(_First, _Dest)));
+}
+
 // OFFSET: 0x00407AB5
 // FUNCTION: fn_00366
 template <>
