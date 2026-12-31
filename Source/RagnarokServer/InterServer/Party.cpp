@@ -3,7 +3,9 @@
 #include <string.h>
 #include <algorithm>
 
+#include "RagnarokServer/InterServer/AsyncWork/CAsyncWorkMgr.h"
 #include "RagnarokServer/InterServer/CEntryQueueMgr.h"
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkUpdateMemberRole.h"
 #include "RagnarokServer/InterServer/PartyMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 
@@ -58,6 +60,13 @@ struct PACKET_ZS_PARTY_CHAT {
   /* 0008 */ unsigned long AID;
 };
 
+struct PACKET_ZS_PARTY_MASTER {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long receiverAID;
+  /* 0006 */ unsigned long masterAID;
+  /* 000A */ unsigned long newMasterAID;
+};
+
 struct PACKET_ZS_PARTY_RELAY {
   /* 0000 */ short header;
   /* 0002 */ unsigned long GID;
@@ -77,6 +86,7 @@ static_assert(sizeof(PARTY_LIST_MEMBER) == 0x32, "");
 static_assert(sizeof(PACKET_ZS_PARTY_LIST) == 0x600, "");
 static_assert(sizeof(PACKET_ZS_PARTY_EXP_OPTION) == 0xE, "");
 static_assert(sizeof(PACKET_ZS_PARTY_CHAT) == 0xC, "");
+static_assert(sizeof(PACKET_ZS_PARTY_MASTER) == 0xE, "");
 
 // OFFSET: 0x00408CE4
 // FUNCTION: fn_00413
@@ -293,6 +303,44 @@ void CParty::SendExpOption(unsigned long AID, unsigned int expOption) {
   packet.partyID = fn_00433();
   packet.expOption = expOption;
   g_userMgr.SendToZoneServer(AID, sizeof(packet), reinterpret_cast<char*>(&packet));
+}
+
+// OFFSET: 0x00409813
+// FUNCTION: fn_00447
+void CParty::fn_00447(int masterAID, int newMasterAID) {
+  CHARINFO_IN_GROUP* master = NULL;
+  CHARINFO_IN_GROUP* newMaster = NULL;
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if ((*it)->m_role == 0) {
+      if ((*it)->m_AID != masterAID)
+        return;
+      master = *it;
+      break;
+    }
+  }
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if ((*it)->m_AID == newMasterAID) {
+      newMaster = *it;
+      break;
+    }
+  }
+  if (master != NULL && newMaster != NULL) {
+    master->m_role = 1;
+    newMaster->m_role = 0;
+
+    NAsyncWorkPtr workPtr(CAsyncWorkMgr::GetObj()->GetRecycleObjectPoolMgr(), CAsyncWorkUpdateMemberRole::m_cpWorkName);
+    CAsyncWorkUpdateMemberRole* work = static_cast<CAsyncWorkUpdateMemberRole*>(workPtr.Get());
+    if (work != NULL) {
+      work->Set(fn_00433(), master->m_GID, master->m_role, newMaster->m_GID, newMaster->m_role);
+      CAsyncWorkMgr::GetObj()->Request(workPtr);
+    }
+
+    PACKET_ZS_PARTY_MASTER packet;
+    packet.header = 0x2A15;
+    packet.masterAID = masterAID;
+    packet.newMasterAID = newMasterAID;
+    fn_00425(sizeof(packet), reinterpret_cast<char*>(&packet));
+  }
 }
 
 // OFFSET: 0x00409923
