@@ -62,3 +62,5 @@ public:
 static_assert(sizeof(AsyncIoData) == 0x2828, "");
 static_assert(offsetof(CAsyncStream, m_receiveData) == 0x7C, "");
 static_assert(offsetof(CAsyncStream, m_error) == 0x50D0, "");
+
+int StartCompletionThreads();

@@ -58,6 +58,7 @@ public:
   int fn_00867(CMClient* client);
   CMClient* fn_00868();
   void fn_00869(CMClient* client);
+  void Init(int count);
 };
 
 static_assert(sizeof(CMClientMgr) == 0x4C, "");

@@ -119,6 +119,7 @@ public:
   void FreeUser(CUserData* user);
   int GetFreeUserCount();
   int GetUserCount();
+  void Init(int maxUserCount);
   bool fn_01345(unsigned long AID, unsigned long GID, unsigned long friendGID);
   void fn_01346(int zoneServerID, unsigned long AID, unsigned long GID, const char* characterName);
   CUserData* SearchUser(unsigned long AID, unsigned long GID);

@@ -353,6 +353,10 @@ int CUserMgr::GetUserCount() {
   return m_usersByName.size();
 }
 
+// FOLDED: fn_00679
+void CUserMgr::Init(int maxUserCount) {
+}
+
 // OFFSET: 0x004290D7
 // FUNCTION: fn_01344
 void CUserData::Init() {

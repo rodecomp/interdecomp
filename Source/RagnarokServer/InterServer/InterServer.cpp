@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <string>
+#include <utility>
 
 namespace std {
 // OFFSET: 0x004255A2
@@ -16,16 +17,35 @@ inline basic_string<char>& basic_string<char>::operator=(basic_string<char>&& _R
   }
   return (*this);
 }
+// OFFSET: 0x0042552E
+// FUNCTION: fn_01268
+template <>
+inline basic_string<char> operator+(basic_string<char>&& _Left, const char* const _Right) {
+  return (_STD move(_Left.append(_Right)));
+}
 }
 
 #include "RagnarokServer/InterServer/InterServer.h"
+#include "RagnarokServer/InterServer/CClanMgr.h"
+#include "RagnarokServer/InterServer/CCommandBroadcaster.h"
+#include "RagnarokServer/InterServer/CEntryQueueMgr.h"
 #include "RagnarokServer/InterServer/CFullDumpAnalysisHelper.h"
 #include "RagnarokServer/InterServer/CInterServerConfigMgr.h"
 #include "RagnarokServer/InterServer/CIsvrSchedulerIdentity.h"
+#include "RagnarokServer/InterServer/CManagerAuth.h"
 #include "RagnarokServer/InterServer/ExpParameter.h"
 #include "RagnarokServer/InterServer/FriendDB.h"
 #include "RagnarokServer/InterServer/GVar.h"
+#include "RagnarokServer/InterServer/GuildStorageMgr.h"
+#include "RagnarokServer/InterServer/MServerLog.h"
+#include "RagnarokServer/InterServer/PartyDB.h"
 #include "RagnarokServer/InterServer/ProcessThread.h"
+#include "RagnarokServer/InterServer/Ranking/CRankingMgr.h"
+#include "RagnarokServer/shared/CMapInfoMgr.h"
+#include "RagnarokServer/shared/CMemorialDungeonFileLog.h"
+#include "RagnarokServer/shared/CProgrammerSupportLog.h"
+#include "RagnarokServer/shared/N2IDGenerator36.h"
+#include "RagnarokServer/shared/N2System/N2SystemMgr.h"
 #include "RagnarokServer/shared/N3DataTransferMgr.h"
 #include "RagnarokServer/shared/N3Inter.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
@@ -41,6 +61,7 @@ inline basic_string<char>& basic_string<char>::operator=(basic_string<char>&& _R
 #include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/NOutputTextMgr.h"
+#include "RagnarokServer/shared/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionMgr.h"
 #include "RagnarokServer/shared/shared.h"
 
 class CButton {
@@ -265,6 +286,7 @@ struct PairBoolString {
   /* 0004 */ std::string second;
 
   PairBoolString(const bool& in_First, const std::string& in_Second);
+  PairBoolString(std::pair<bool, const char*>&& in_Right);
 };
 
 // OFFSET: 0x004254F5
@@ -272,6 +294,9 @@ struct PairBoolString {
 PairBoolString::PairBoolString(const bool& in_First, const std::string& in_Second) : first(in_First), second(in_Second) {
 }
 
+// FOLDED: fn_00395
+PairBoolString::PairBoolString(std::pair<bool, const char*>&& in_Right) : first(in_Right.first), second(in_Right.second) {
+}
 
 // OFFSET: 0x00425570
 // FUNCTION: fn_01269
@@ -297,13 +322,6 @@ void fn_02614();
 void fn_02683();
 void fn_00405();
 
-class NODBCSessionMgr {
-public:
-  void End();
-  static NODBCSessionMgr* m_cpSelf;
-};
-
-
 // OFFSET: 0x00425617
 // FUNCTION: fn_01272
 void DestroyManagers() {
@@ -318,7 +336,7 @@ void DestroyManagers() {
   fn_02575();
   fn_01176();
   fn_02539();
-  NODBCSessionMgr::m_cpSelf->End();
+  NODBCSessionMgr::GetObj()->End();
   fn_02720();
   NOutputTextMgr::DestroyInstance();
   CMsvrMgr::DestroyInstance();
@@ -335,12 +353,6 @@ void DestroyManagers() {
   CFullDumpAnalysisHelper::DestroyInstance();
 }
 
-bool fn_01218();
-bool fn_02742();
-bool fn_01053();
-bool fn_01712();
-void fn_01057(CIGuildMgr* in_pGuildMgr);
-
 // GLOBAL: gl_00217
 int g_unknown4e2ee0;
 
@@ -350,14 +362,32 @@ int g_unknown4e2ee4;
 // GLOBAL: gl_00228
 CExpParameter g_unknown4e3088;
 
-struct CIGuildMgrInit {
-  virtual ~CIGuildMgrInit();
-  // INLINED
-  virtual void fn_Unknown() {
+// OFFSET: 0x004256A0
+// FUNCTION: fn_01273
+BOOL DB_Init_FileDsn() {
+  if (!CClanMgr::CreateInstance()) {
+    MessageBoxA(NULL, "CClanMgr error", "CClanMgr::CreateInstance()", MB_OK);
+    return FALSE;
   }
-  virtual void Init(int in_Value);
-};
-
+  g_unknown4e3088.Init();
+  if (!N2SystemMgr::CreateInstance()) {
+    MessageBoxA(NULL, "Create Instance Error", "Nsystem", MB_OK);
+    return FALSE;
+  }
+  if (!CIGuildMgr::CreateInstance()) {
+    MessageBoxA(NULL, "Create Instance Error", "CIGuildMgr", MB_OK);
+    return FALSE;
+  }
+  CIGuildMgr::GetObj()->Init(g_unknown4e2ee4);
+  if (!CRankingMgr::CreateInstance()) {
+    MessageBoxA(NULL, "CreateInstance()", "CRankingMgr", MB_OK);
+    return FALSE;
+  }
+  if (GetGuildWarEnabled(0))
+    CIGuildMgr::GetObj()->fn_01057();
+  g_partyMgr.Init(g_unknown4e2ee0);
+  return TRUE;
+}
 
 // OFFSET: 0x00425744
 // FUNCTION: fn_01274
@@ -468,8 +498,6 @@ BOOL InitWindow(HINSTANCE in_hInstance, int in_nCmdShow) {
 #include "RagnarokServer/shared/N2System/DBLog/N2DBLogMgr.h"
 #include "RagnarokServer/shared/ThreadSafeBuffer.h"
 
-PairBoolString fn_01286();
-
 class CCharacterDBManager {
 private:
   static CCharacterDBManager* m_cpSelf;
@@ -502,6 +530,141 @@ bool g_unknown4e2f4c;
 
 // GLOBAL: gl_00246
 int g_unknown4e2f18;
+
+// GLOBAL: gl_00267
+int g_maxUserLimit;
+
+// GLOBAL: gl_00219
+int g_unknown4e2ef0;
+
+// GLOBAL: gl_00220
+int g_packetLog;
+
+// OFFSET: 0x00425D18
+// FUNCTION: fn_01286
+PairBoolString fn_01286() {
+  if (!CFullDumpAnalysisHelper::CreateInstance())
+    return std::make_pair(false, "CFullDumpAnalysisHelper::CreateInstance()");
+  if (!CInterServerConfigMgr::CreateInstance())
+    return std::make_pair(false, "CInterServerConfigMgr::CreateInstance()");
+  if (!CGVar::CreateInstance())
+    return std::make_pair(false, "CGVar::CreateInstance()");
+
+  CheckServerIdentity();
+
+  if (!CMemorialDungeonFileLog::CreateInstance())
+    return std::make_pair(false, "CMemorialDungeonFileLog::CreateInstance()");
+  if (!CProgrammerSupportLog::CreateInstance())
+    return std::make_pair(false, "CProgrammerSupportLog::CreateInstance()");
+  if (!CIsvrSchedulerIdentity::CreateInstance())
+    return std::make_pair(false, "CIsvrSchedulerIdentity::CreateInstance()");
+  if (!N3MessageMgr::CreateInstance())
+    return std::make_pair(false, "N3MessageMgr::CreateInstance()");
+  if (!N3DataTransferMgr::CreateInstance())
+    return std::make_pair(false, "N3DataTransferMgr::CreateInstance()");
+  if (!CServerExpInfoMgr::CreateInstance())
+    return std::make_pair(false, "Create Instance Error");
+  if (!CServerExpInfoMgr::GetObj()->Init())
+    return std::make_pair(false, "Init InstanceCServerExpInfoMgr");
+  if (!NOutputTextMgr::CreateInstance())
+    return std::make_pair(false, "NOutputTextMgr::CreateInstance()");
+  if (!NODBCSessionMgr::CreateInstance())
+    return std::make_pair(false, "NODBCSessionMgr::CreateInstance()");
+  if (!NODBCSessionMgr::GetObj()->Begin())
+    return std::make_pair(false, "InstanceNODBCSessionMgr()->Start()");
+
+  {
+    std::string globalDSN = std::string("FILEDSN=.\\") + std::string("globalinfo.dsn") + std::string(";PWD=") +
+        CInterServerConfigMgr::GetObj()->GetGlobalInfoPwd() + std::string(";");
+    std::pair<bool, std::string> globalResult = NODBCSessionMgr::GetObj()->InsertSession(g_globalDSN, globalDSN, 10);
+    if (!globalResult.first)
+      return fn_01269(false, globalResult.second);
+
+    std::string characterDSN = std::string("FILEDSN=.\\") + std::string("character.dsn") + std::string(";PWD=") +
+        CInterServerConfigMgr::GetObj()->GetCharacterPwd() + std::string(";");
+    std::pair<bool, std::string> characterResult = NODBCSessionMgr::GetObj()->InsertSession(g_characterDSN, characterDSN, 10);
+    if (!characterResult.first)
+      return fn_01269(false, characterResult.second);
+
+    std::string scriptDSN = std::string("FILEDSN=.\\") + std::string("script.dsn") + std::string(";PWD=") +
+        CInterServerConfigMgr::GetObj()->GetScriptPwd() + std::string(";");
+    std::pair<bool, std::string> scriptResult = NODBCSessionMgr::GetObj()->InsertSession(g_scriptDSN, scriptDSN, 2);
+    if (!scriptResult.first)
+      return fn_01269(false, scriptResult.second);
+
+    if (!CServerInfoMgr::CreateInstance())
+      return std::make_pair(false, "CServerInfoMgr::CreateInstance()");
+    g_usePrivateIP = CServerInfoMgr::GetObj()->Init(4, -1);
+  }
+
+  if (!CManagerAuth::CreateInstance())
+    return std::make_pair(false, "CAdministratorRightMgr::CreateInstance()");
+  if (!CEntryQueueMgr::CreateInstance())
+    return std::make_pair(false, "CEntryQueueMgr::CreateInstance()");
+  if (!N2IDGenerator36::CreateInstance())
+    return std::make_pair(false, "N2IDGenerator36::CreateInstance()");
+
+  WSADATA wsaData;
+  if (WSAStartup(MAKEWORD(2, 2), &wsaData) == SOCKET_ERROR)
+    return std::make_pair(false, "WSAStartup()");
+  InitializeSharedLib(1, GetPrivateProfileIntA("ETC", "LOG", 0, g_interServerConfigFile));
+  StartCompletionThreads();
+
+  if (GetPrivateProfileIntA("SETTING", "GUILDWAR", 1, g_interServerConfigFile) == 0)
+    g_guildWarEnabled = 0;
+
+  g_sleepTime = GetPrivateProfileIntA("SETTING", "SLEEP", 0, g_interServerConfigFile) + 1;
+  if (g_sleepTime > 1)
+    g_sleepTime = 1;
+
+  g_maxUserLimit = GetPrivateProfileIntA("MAXVALUE", "MAXUSER", 20000, g_interServerConfigFile);
+  if (g_maxUserLimit == 0 || g_maxUserLimit < 20000)
+    g_maxUserLimit = 20000;
+
+  g_unknown4e2ee0 = GetPrivateProfileIntA("MAXVALUE", "MAXPARTY", 10000, g_interServerConfigFile);
+  if (g_unknown4e2ee0 == 0)
+    g_unknown4e2ee0 = 10000;
+
+  g_unknown4e2ee4 = GetPrivateProfileIntA("MAXVALUE", "MAXGUILD", 0, g_interServerConfigFile);
+  if (g_unknown4e2ee4 == 0)
+    g_unknown4e2ee4 = 25000;
+  else if (g_unknown4e2ee4 < 25000)
+    g_unknown4e2ee4 = 25000;
+  g_unknown4e2ee4 += 5000;
+
+  GetPrivateProfileIntA("ETC", "ALLGUILDSEND", 0, g_interServerConfigFile);
+  g_unknown4e2ef0 = 0;
+  g_unknown4e2ef4 = GetPrivateProfileIntA("ETC", "USERCOUNTER", 0, g_interServerConfigFile);
+  int criticalLog = GetPrivateProfileIntA("ETC", "CRITICAL_LOG", 0, g_interServerConfigFile);
+  NCriticalErrorLog::GetObj()->SetOutput(criticalLog != 0);
+  g_packetLog = GetPrivateProfileIntA("ETC", "PACKET_LOG", 0, g_interServerConfigFile);
+  g_broadcastLog = GetPrivateProfileIntA("ETC", "BROADCAST_LOG", 0, g_interServerConfigFile);
+
+  if (!CMapInfoMgr::CreateInstance(std::string("FILEDSN=.\\ipinfo.dsn;PWD=") + CInterServerConfigMgr::GetObj()->GetIPInfoPwd()))
+    return std::make_pair(false, "CMapInfoMgr::CreateInstance()");
+  if (!DB_Init_FileDsn())
+    return std::make_pair(false, "DB_Init_FileDsn()");
+  g_userMgr.Init(g_maxUserLimit);
+
+  if (!CMsvrMgr::CreateInstance())
+    return std::make_pair(false, "CMsvrMgr::CreateInstance()");
+  CMsvrMgr::GetObj()->Init(40);
+  if (!CZsvrMgr::CreateInstance())
+    return std::make_pair(false, "CZsvrMgr::CreateInstance()");
+  if (!CCommandBroadcaster::CreateInstance())
+    return std::make_pair(false, "CCommonRelayMgr::CreateInstance()");
+  CZsvrMgr::GetObj()->InitPool(40);
+
+  if (!CNpcProvideExpInfoMgr::CreateInstance())
+    return std::make_pair(false, "CNpcProvideExpInfoMgr::CreateInstance()");
+  if (!CNpcProvideExpInfoMgr::GetObj()->LoadFromDB())
+    return std::make_pair(false, "InstanceCNpcProvideExpInfoMgr()->Init()");
+  if (!CGuildStorageMgr::CreateInstance())
+    return std::make_pair(false, "CGuildStorageMgr::CreateInstance()");
+  if (!CMServerLog::CreateInstance())
+    return std::make_pair(false, "CMServerLog::CreateInstance()");
+  return std::make_pair(true, "good");
+}
 
 // OFFSET: 0x00426AE2
 // FUNCTION: fn_01288

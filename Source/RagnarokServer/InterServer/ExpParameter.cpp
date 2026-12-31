@@ -250,3 +250,9 @@ int CExpParameter::GetGuildNextExp(short level) {
   }
   return 0;
 }
+
+// OFFSET: 0x00418F91
+// FUNCTION: fn_04779
+void CExpParameter::Init() {
+  LoadGuildExp();
+}

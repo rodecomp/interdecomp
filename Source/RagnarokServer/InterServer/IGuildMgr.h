@@ -30,8 +30,9 @@ public:
 
   CIGuildMgr();
   virtual ~CIGuildMgr();
+  virtual bool Init(int count);
+  virtual void Init();
   bool fn_01052();
-  bool Init(int count);
 
   CIGuildInfo* AddGuild(unsigned long GDID);
   void EnterMember(int zsid, int GID, int AID);
