@@ -2,6 +2,11 @@
 
 #include <time.h>
 
+// OFFSET: 0x00404BF3
+// FUNCTION: fn_00223
+TimeValue::TimeValue() {
+}
+
 // OFFSET: 0x00450EEE
 // FUNCTION: fn_02625
 SQL_TIMESTAMP_STRUCT TimeValue::fn_02625() {
