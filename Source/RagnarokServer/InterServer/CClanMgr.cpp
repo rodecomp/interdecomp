@@ -100,13 +100,14 @@ map<unsigned long, list<pair<int, int> > >::map();
 template <>
 _Tree<ClanMembersTraits>::~_Tree() noexcept;
 template <>
-void vector<pair<int, int> >::push_back(const pair<int, int>& _Val);
 template <>
-vector<pair<int, int> >::~vector() noexcept;
+decltype(auto) vector<ClanInfo>::emplace_back(const ClanInfo& _Val);
+template <>
+vector<ClanInfo>::~vector() noexcept;
 template <>
 template <>
 void allocator_traits<allocator<ClanMembersPair> >::construct(allocator<ClanMembersPair>&, ClanMembersPair* _Ptr,
-                                                               piecewise_construct_t&& _Piecewise,
+                                                               const piecewise_construct_t& _Piecewise,
                                                                tuple<const unsigned long&>&& _KeyTuple,
                                                                tuple<>&& _ValueTuple);
 template <>
@@ -146,14 +147,14 @@ list<pair<int, int> >::~list() noexcept {
 // FUNCTION: fn_01196
 template <>
 template <>
-ClanMembersNode* _Tree_comp_alloc<ClanMembersTraits>::_Buynode(piecewise_construct_t&& _Piecewise,
+ClanMembersNode* _Tree_comp_alloc<ClanMembersTraits>::_Buynode(const piecewise_construct_t& _Piecewise,
                                                                tuple<const unsigned long&>&& _KeyTuple,
                                                                tuple<>&& _ValueTuple) {
   ClanMembersNode* _Pnode = _Buynode0();
   _Pnode->_Color = _Red;
   _Pnode->_Isnil = false;
   _TRY_BEGIN
-  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), _STD forward<piecewise_construct_t>(_Piecewise),
+  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), _STD forward<const piecewise_construct_t&>(_Piecewise),
                             _STD forward<tuple<const unsigned long&> >(_KeyTuple),
                             _STD forward<tuple<> >(_ValueTuple));
   _CATCH_ALL
@@ -185,8 +186,7 @@ ClanMemberNode* _List_buy<pair<int, int>, allocator<pair<int, int> > >::_Buynode
 // FUNCTION: fn_01198
 template <>
 template <>
-pair<int, int>* vector<pair<int, int> >::_Emplace_reallocate<const pair<int, int>&>(pair<int, int>* const _Whereptr,
-                                                                                    const pair<int, int>& _Val) {
+ClanInfo* vector<ClanInfo>::_Emplace_reallocate(ClanInfo* const _Whereptr, const ClanInfo& _Val) {
   const size_type _Whereoff = static_cast<size_type>(_Whereptr - this->_Myfirst());
   _Alty& _Al = this->_Getal();
   const size_type _Oldsize = size();
@@ -392,23 +392,22 @@ pair<_Tree_iterator<ClanMembersTreeVal>, bool> map<unsigned long, list<pair<int,
 template <>
 template <>
 void allocator_traits<allocator<ClanMembersPair> >::construct(allocator<ClanMembersPair>&, ClanMembersPair* _Ptr,
-                                                               piecewise_construct_t&& _Piecewise,
+                                                               const piecewise_construct_t& _Piecewise,
                                                                tuple<const unsigned long&>&& _KeyTuple,
                                                                tuple<>&& _ValueTuple) {
-  _Construct_in_place(_Ptr->first, get<0>(_KeyTuple));
-  _Construct_in_place(_Ptr->second);
+  ::new (static_cast<void*>(_Ptr)) ClanMembersPair(_Piecewise, _STD forward<tuple<const unsigned long&> >(_KeyTuple),
+                                                   _STD forward<tuple<> >(_ValueTuple));
 }
 
 // OFFSET: 0x00423797
 // FUNCTION: fn_01205
 template <>
-void vector<pair<int, int> >::push_back(const pair<int, int>& _Val) {
-  if (this->_Mylast() != this->_Myend()) {
-    _Alty_traits::construct(this->_Getal(), _Unfancy(this->_Mylast()), _Val);
-    ++this->_Mylast();
-  } else {
-    this->_Emplace_reallocate(this->_Mylast(), _Val);
+template <>
+decltype(auto) vector<ClanInfo>::emplace_back(const ClanInfo& _Val) {
+  if (_Has_unused_capacity()) {
+    return (_Emplace_back_with_unused_capacity(_Val));
   }
+  _Emplace_reallocate(this->_Mylast(), _Val);
 }
 
 // OFFSET: 0x004237C4
@@ -427,7 +426,7 @@ _Tree<ClanMembersTraits>::~_Tree() noexcept {
 // OFFSET: 0x004238FE
 // FUNCTION: fn_01211
 template <>
-vector<pair<int, int> >::~vector() noexcept {
+vector<ClanInfo>::~vector() noexcept {
   _Tidy();
 }
 
@@ -562,9 +561,6 @@ list<pair<int, int> >::iterator list<pair<int, int> >::erase(const_iterator _Whe
   this->_Freenode(_Pnode);
   return (this->_Make_iter(_Where));
 }
-
-template void vector<pair<int, int> >::push_back(const pair<int, int>&);
-template vector<pair<int, int> >::~vector();
 
 }
 
@@ -797,8 +793,8 @@ void CClanMgr::fn_01229(int zoneServerID, int GID) {
   for (std::map<unsigned long, std::list<std::pair<int, int>>>::iterator clan = m_ClanMembers.begin(); clan != m_ClanMembers.end(); ++clan) {
     std::list<std::pair<int, int>>& members = clan->second;
     for (std::list<std::pair<int, int>>::iterator member = members.begin(); member != members.end(); ++member) {
-      if (member->second == GID) {
-        PACKET_IZ_CLAN_MEMBER packet;
+      if (GID == member->second) {
+        PACKET_IZ_CLAN_MEMBER packet = {0};
         packet.m_PacketType = 0x2AAB;
         packet.m_ClanID = clan->first;
         packet.m_GID = member->second;
@@ -835,12 +831,14 @@ void CClanMgr::fn_01231(int clanID, unsigned short onlineCount, unsigned short m
 // FUNCTION: fn_01223
 unsigned short CClanMgr::fn_01223(unsigned long clanID, int AID, int GID) {
   std::map<unsigned long, std::list<std::pair<int, int>>>::iterator clan = m_ClanMembers.find(clanID);
-  if (clan == m_ClanMembers.end()) {
-    m_ClanMembers[clanID].push_back(std::pair<int, int>(AID, GID));
-    return m_ClanMembers[clanID].size();
+  if (clan != m_ClanMembers.end()) {
+    std::list<std::pair<int, int>>& members = clan->second;
+    members.push_back(std::pair<int, int>(AID, GID));
+    return members.size();
   }
-  clan->second.push_back(std::pair<int, int>(AID, GID));
-  return clan->second.size();
+
+  m_ClanMembers[clanID].push_back(std::pair<int, int>(AID, GID));
+  return m_ClanMembers[clanID].size();
 }
 
 // OFFSET: 0x0042404B
