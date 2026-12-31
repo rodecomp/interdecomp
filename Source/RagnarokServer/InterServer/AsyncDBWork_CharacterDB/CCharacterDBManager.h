@@ -10,6 +10,7 @@
 #include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CCharacterDBThread.h"
 #include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CRequestCharacterDBWorkMessage.h"
 #include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CResponseCharacterDBWorkMessage.h"
+#include "RagnarokServer/InterServer/CRecycleDBMgr.h"
 #include "RagnarokServer/shared/N3Inter.h"
 #include "RagnarokServer/shared/N3MessageQueue.h"
 #include "RagnarokServer/shared/N3Object.h"
@@ -51,7 +52,11 @@ public:
 
   /* 0004 */ std::multiset<TaskPtr, TaskPriority> m_Tasks;
 
-  virtual ~N3Scheduler();
+  // OFFSET: 0x00401D81
+  // FUNCTION: fn_00065
+  virtual ~N3Scheduler() {
+    m_Tasks.clear();
+  }
 
   // OFFSET: 0x00402489
   // FUNCTION: fn_00094
@@ -95,7 +100,7 @@ private:
   /* 0070 */ CRequestCharacterDBWorkMessage m_Request;
   /* 00A8 */ CResponseCharacterDBWorkMessage m_Response;
   /* 00D8 */ std::vector<CCharacterDBThread*> m_Threads;
-  /* 00E4 */ char unknown_00E4[0x40];
+  /* 00E4 */ CRecycleDBMgr m_RecycleMgr;
 
 public:
   static bool CreateInstance(const std::string& in_ConnectStr);
@@ -117,6 +122,7 @@ public:
   void End();
   void Connect();
   void Process();
+  CCharacterDBWorkPtr AllocWork(const std::string& in_Name);
 
 private:
   bool Init();

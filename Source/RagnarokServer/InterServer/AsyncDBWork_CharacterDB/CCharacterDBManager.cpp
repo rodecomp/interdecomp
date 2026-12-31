@@ -32,6 +32,24 @@ public:
 static_assert(sizeof(lcCharacterinfoDBConnect) == 0x10, "");
 }
 
+// OFFSET: 0x00401C19
+// FUNCTION: fn_00062
+CCharacterDBManager::CCharacterDBManager(const int in_ThreadCnt, const std::string& in_ConnectStr)
+    : m_bOK(false), m_ThreadCnt(in_ThreadCnt), m_ConnectStr(in_ConnectStr) {
+  if (m_Request.isOK()) {
+    N3MessageMgr::GetObj()->Insert(this->GetMyID(), this);
+    if (this->Init())
+      m_bOK = true;
+  }
+}
+
+// OFFSET: 0x00401F31
+// FUNCTION: fn_00072
+CCharacterDBManager::~CCharacterDBManager() {
+  this->Release();
+  N3MessageMgr::GetObj()->Remove(this->GetMyID(), this);
+}
+
 // OFFSET: 0x00402214
 // FUNCTION: fn_00087
 void CCharacterDBManager::ProcessResponse() {
@@ -181,4 +199,9 @@ void CCharacterDBManager::End() {
     if (*itor != NULL)
       (*itor)->End();
   }
+}
+
+// FOLDED: fn_00121
+CCharacterDBWorkPtr CCharacterDBManager::AllocWork(const std::string& in_Name) {
+  return CCharacterDBWorkPtr(m_RecycleMgr.Alloc(in_Name), &m_RecycleMgr);
 }

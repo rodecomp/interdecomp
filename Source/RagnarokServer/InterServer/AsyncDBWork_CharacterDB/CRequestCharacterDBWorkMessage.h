@@ -24,6 +24,10 @@ public:
   virtual ~CRequestCharacterDBWorkMessage();
 
   // INLINED
+  bool isOK() const {
+    return m_bOK;
+  }
+  // INLINED
   HANDLE GetSemaphoreHandle() const {
     return m_hSemaphore;
   }
