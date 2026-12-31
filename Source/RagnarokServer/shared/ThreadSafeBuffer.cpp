@@ -13,6 +13,31 @@ void vector<bool>::_Trim(size_type _Size);
 template <>
 basic_string<char> collate<char>::transform(const char* _First, const char* _Last) const;
 
+typedef _Wrap_alloc<allocator<unsigned int> > RxVbAlloc;
+
+template <>
+bool basic_string<char>::_Equal(const basic_string<char>& _Right) const noexcept;
+template <>
+_Vb_reference<RxVbAlloc>& _Vb_reference<RxVbAlloc>::operator=(const _Vb_reference& _Right) noexcept;
+template <>
+_Vb_const_iterator<RxVbAlloc>& _Vb_const_iterator<RxVbAlloc>::operator+=(const difference_type _Off);
+template <>
+_Vb_iterator<RxVbAlloc> _Vb_iterator<RxVbAlloc>::operator+(const difference_type _Off) const;
+template <>
+vector<bool>& vector<bool>::operator=(const vector& _Right);
+template <>
+vector<sub_match<const char*> >::~vector() noexcept;
+template <>
+void _Node_class<char, regex_traits<char> >::_Tidy(_Sequence<char>* _Head);
+template <>
+bool _Cmp_icase<regex_traits<char> >::operator()(char _E1, char _E2);
+template <>
+bool _Cmp_collate<regex_traits<char> >::operator()(char _E1, char _E2);
+template <>
+basic_regex<char>::~basic_regex() noexcept;
+template <>
+match_results<const char*>::match_results();
+
 // OFFSET: 0x0044150B
 // FUNCTION: fn_02358
 template <>
@@ -42,18 +67,10 @@ collate<char>::~collate() noexcept {
 // OFFSET: 0x00440986
 // FUNCTION: fn_02322
 template <>
-_Matcher<const char*, char, regex_traits<char>, const char*>::_Matcher(const char* _Pfirst, const char* _Plast,
-                                                                       const regex_traits<char>& _Tr, _Root_node* _Re,
-                                                                       unsigned int _Nx,
-                                                                       regex_constants::syntax_option_type _Sf,
-                                                                       regex_constants::match_flag_type _Mf)
-    : _End(_Plast),
-      _First(_Pfirst),
-      _Rep(_Re),
-      _Sflags(_Sf),
-      _Mflags(_Mf),
-      _Matched(false),
-      _Ncap(static_cast<int>(_Nx)),
+_Matcher<const char*, char, regex_traits<char>, const char*>::_Matcher(
+    const char* _Pfirst, const char* _Plast, const regex_traits<char>& _Tr, _Root_node* _Re, unsigned int _Nx,
+    regex_constants::syntax_option_type _Sf, regex_constants::match_flag_type _Mf)
+    : _End(_Plast), _First(_Pfirst), _Rep(_Re), _Sflags(_Sf), _Mflags(_Mf), _Matched(false), _Ncap(static_cast<int>(_Nx)),
       _Longest((_Re->_Flags & _Fl_longest) && !(_Mf & regex_constants::match_any)),
       _Traits(_Tr) {
   _Loop_vals.resize(_Re->_Loops);
@@ -155,8 +172,8 @@ _Vb_val<allocator<bool> >::_Vb_val(const _Vb_val& _Right) : _Myvec(_Right._Myvec
 // OFFSET: 0x00440C72
 // FUNCTION: fn_02330
 template <>
-_Vb_val<allocator<bool> >::_Vb_val(size_type _Count, const bool& _Val)
-    : _Myvec(_Nw(_Count), static_cast<_Vbase>(_Val ? -1 : 0)) {
+_Vb_val<allocator<bool> >::_Vb_val(size_type _Count, const bool& _Val, const allocator<bool>& _Al)
+    : _Myvec(_Nw(_Count), static_cast<_Vbase>(_Val ? -1 : 0), static_cast<_Alvbase>(_Al)) {
   _Alloc_proxy();
   _Mysize = 0;
 }
@@ -375,6 +392,112 @@ RxOutIt _Format_sed<const char*, allocator<sub_match<const char*> >, const char*
     const RxMatchResults& _Match, RxOutIt _Out, const char* _First, const char* _Last,
     regex_constants::match_flag_type _Flags);
 
+
+// OFFSET: 0x00440DA0
+// FUNCTION: fn_02334
+template <>
+match_results<const char*>::match_results() : _Org(), _Ready(false) {
+}
+
+// OFFSET: 0x00441887
+// FUNCTION: fn_02369
+template <>
+basic_regex<char>::~basic_regex() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x00441A66
+// FUNCTION: fn_02375
+template <>
+RxSubVec::~vector() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x00441E6C
+// FUNCTION: fn_02389
+template <>
+_Vb_reference<RxVbAlloc>& _Vb_reference<RxVbAlloc>::operator=(const _Vb_reference& _Right) noexcept {
+  return (*this = bool(_Right));
+}
+
+// OFFSET: 0x00441EA2
+// FUNCTION: fn_02390
+template <>
+vector<bool>& vector<bool>::operator=(const vector& _Right) {
+  if (this != _STD addressof(_Right)) {
+    this->_Orphan_all();
+    const bool _Reload = _Alvbase_traits::propagate_on_container_copy_assignment::value &&
+                         this->_Myvec._Getal() != _Right._Myvec._Getal();
+    if (_Reload) {
+      this->_Free_proxy();
+    }
+    this->_Myvec = _Right._Myvec;
+    if (_Reload) {
+      this->_Alloc_proxy();
+    }
+    this->_Mysize = _Right._Mysize;
+  }
+  return (*this);
+}
+
+// OFFSET: 0x00441FA8
+// FUNCTION: fn_02394
+template <>
+_Vb_iterator<RxVbAlloc> _Vb_iterator<RxVbAlloc>::operator+(const difference_type _Off) const {
+  _Vb_iterator _Tmp = *this;
+  return (_Tmp += _Off);
+}
+
+// OFFSET: 0x00442008
+// FUNCTION: fn_02396
+template <>
+bool _Cmp_collate<regex_traits<char> >::operator()(char _E1, char _E2) {
+  return (_Traits.translate(_E1) == _Traits.translate(_E2));
+}
+
+// OFFSET: 0x00442030
+// FUNCTION: fn_02397
+template <>
+bool _Cmp_icase<regex_traits<char> >::operator()(char _E1, char _E2) {
+  return (_Traits.translate_nocase(_E1) == _Traits.translate_nocase(_E2));
+}
+
+// OFFSET: 0x0044205E
+// FUNCTION: fn_02398
+template <>
+_Vb_const_iterator<RxVbAlloc>& _Vb_const_iterator<RxVbAlloc>::operator+=(const difference_type _Off) {
+  if (_Off < 0 && this->_Myoff < 0 - static_cast<_Size_type>(_Off)) {
+    this->_Myoff += _Off;
+    this->_Myptr -= 1 + (static_cast<_Size_type>(-1) - this->_Myoff) / _VBITS;
+    this->_Myoff %= _VBITS;
+  } else {
+    this->_Myoff += _Off;
+    this->_Myptr += this->_Myoff / _VBITS;
+    this->_Myoff %= _VBITS;
+  }
+  return (*this);
+}
+
+// OFFSET: 0x0044418A
+// FUNCTION: fn_02473
+template <>
+bool basic_string<char>::_Equal(const basic_string<char>& _Right) const noexcept {
+  auto& _My_data = this->_Get_data();
+  auto& _Right_data = _Right._Get_data();
+  return (_Traits_equal<char_traits<char> >(_My_data._Myptr(), _My_data._Mysize, _Right_data._Myptr(),
+                                            _Right_data._Mysize));
+}
+
+// OFFSET: 0x00444D6D
+// FUNCTION: fn_02496
+template <>
+void RxNodeClass::_Tidy(_Sequence<char>* _Head) {
+  while (_Head) {
+    _Sequence<char>* _Temp = _Head;
+    _Head = _Head->_Next;
+    delete _Temp;
+  }
+}
 
 // OFFSET: 0x0043F48B
 // FUNCTION: fn_02275
@@ -2216,6 +2339,25 @@ pair<_Tree_iterator<RxBufTreeVal>, bool> _Tree<RxBufTraits>::_Insert_nohint(bool
 
 template <>
 void _Tree<RxBufTraits>::_Erase(RxBufNode* _Rootnode);
+template <>
+_Tree<RxBufTraits>::~_Tree() noexcept;
+template <>
+lCBuffer& map<int, lCBuffer>::operator[](const int& _Keyval);
+
+// OFFSET: 0x00441760
+// FUNCTION: fn_02365
+template <>
+_Tree<RxBufTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x00441ECB
+// FUNCTION: fn_02391
+template <>
+lCBuffer& map<int, lCBuffer>::operator[](const int& _Keyval) {
+  return (try_emplace(_Keyval).first->second);
+}
+
 
 template <>
 void allocator<RxBufNode>::deallocate(RxBufNode* _Ptr, size_t _Count);
