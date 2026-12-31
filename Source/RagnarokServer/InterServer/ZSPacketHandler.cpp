@@ -1316,14 +1316,6 @@ public:
 // GLOBAL: gl_00142
 CZSMgr2ecc* g_zsMgr2ecc;
 
-class CZSMgr2e94 {
-public:
-  void fn_00363(int unknown1, unsigned int unknown2);
-};
-
-// GLOBAL: gl_00143
-CZSMgr2e94* g_zsMgr2e94;
-
 // GLOBAL: gl_00144
 int g_unknown4e2f24;
 
@@ -1335,14 +1327,6 @@ double g_unknown4e2f30;
 
 // GLOBAL: gl_00131
 CZSMgr2ec8* g_zsMgr2ec8;
-
-class CZSMgr3104 {
-public:
-  void fn_00789(short unknown1, void* unknown2);
-};
-
-// GLOBAL: gl_00132
-CZSMgr3104* g_zsMgr3104;
 
 // GLOBAL: gl_00133
 int g_unknown4e2ef4;
@@ -2818,7 +2802,7 @@ void CZPacketHandler::fn_00733(PACKET_ZS_00733 packet) {
     std::string data;
     data.reserve(sizeof(sendPacket));
     data.insert(data.end(), reinterpret_cast<char*>(&sendPacket), reinterpret_cast<char*>(&sendPacket) + sizeof(sendPacket));
-    g_zsMgr2e94->fn_00363(0, N3DataTransferMgr::GetObj()->Put(data));
+    CCommandBroadcaster::GetObj()->Broadcast(0, N3DataTransferMgr::GetObj()->Put(data));
   }
 }
 
