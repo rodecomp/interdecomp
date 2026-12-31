@@ -8,6 +8,7 @@ class TimeValue {
 public:
   /* 0000 */ long m_time;
 
+  TimeValue();
   TimeValue(long time);
   ~TimeValue();
   SQL_TIMESTAMP_STRUCT fn_02625();

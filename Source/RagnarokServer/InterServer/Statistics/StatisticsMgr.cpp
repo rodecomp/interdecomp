@@ -13,6 +13,14 @@
 // GLOBAL: gl_00226
 CStatisticsMgr* CStatisticsMgr::m_cpSelf = NULL;
 
+// OFFSET: 0x00435275
+// FUNCTION: fn_01787
+CStatisticsMgr::CStatisticsMgr() : m_ReportMinute(60) {
+  m_bOK = false;
+  if (Init())
+    m_bOK = true;
+}
+
 // OFFSET: 0x004352BE
 // FUNCTION: fn_01788
 CStatisticsMgr::~CStatisticsMgr() {
