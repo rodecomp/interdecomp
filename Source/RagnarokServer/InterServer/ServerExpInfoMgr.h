@@ -16,18 +16,21 @@ public:
     return m_cpSelf;
   }
 
-  /* 0000 */ int m_unknown0000;
-  /* 0004 */ int m_maxExpRate;
-  /* 0008 */ int m_minExpRate;
-  /* 000C */ int m_expRate;
-  /* 0010 */ int m_unknown0010;
-  /* 0014 */ int m_maxDeathRate;
-  /* 0018 */ int m_minDeathRate;
-  /* 001C */ int m_deathRate;
-  /* 0020 */ int m_unknown0020;
-  /* 0024 */ int m_maxDropRate;
-  /* 0028 */ int m_minDropRate;
-  /* 002C */ int m_dropRate;
+  struct lcFactor {
+    // INLINED
+    lcFactor() : m_max(0), m_min(0), m_rate(0) {}
+    // OFFSET: 0x00417FFC
+    // FUNCTION: fn_00894
+    virtual ~lcFactor() {}
+
+    /* 0004 */ int m_max;
+    /* 0008 */ int m_min;
+    /* 000C */ int m_rate;
+  };
+
+  /* 0000 */ lcFactor m_expFactor;
+  /* 0010 */ lcFactor m_deathFactor;
+  /* 0020 */ lcFactor m_dropFactor;
   /* 0030 */ bool m_bOK;
   /* 0034 */ std::string m_id;
   /* 004C */ std::string m_password;

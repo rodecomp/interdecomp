@@ -41,6 +41,18 @@ void fn_02077(lua_State* L);
 // GLOBAL: gl_00088
 const char* g_serverExpInfoFile = "ServerExpInfo.lua";
 
+// OFFSET: 0x00417F09
+// FUNCTION: fn_00892
+CServerExpInfoMgr::CServerExpInfoMgr() : m_id(""), m_password("") {
+  SetRestrictInfo(0, 200, -100, 0, 0, 200);
+  m_bOK = true;
+}
+
+// OFFSET: 0x00417F91
+// FUNCTION: fn_00893
+CServerExpInfoMgr::~CServerExpInfoMgr() {
+}
+
 // OFFSET: 0x00418026
 // FUNCTION: fn_00896
 bool CServerExpInfoMgr::CreateInstance() {
@@ -178,35 +190,35 @@ bool CServerExpInfoMgr::SetAuthenticate(std::string id, std::string password) {
 // OFFSET: 0x0041845D
 // FUNCTION: fn_00904
 bool CServerExpInfoMgr::SetRestrictInfo(int minExpRate, int maxExpRate, int minDeathRate, int maxDeathRate, int minDropRate, int maxDropRate) {
-  this->m_minExpRate = 0;
-  this->m_maxExpRate = 10000;
-  this->m_minDeathRate = -100;
-  this->m_maxDeathRate = 0;
-  this->m_minDropRate = 0;
-  this->m_maxDropRate = 10000;
+  this->m_expFactor.m_min = 0;
+  this->m_expFactor.m_max = 10000;
+  this->m_deathFactor.m_min = -100;
+  this->m_deathFactor.m_max = 0;
+  this->m_dropFactor.m_min = 0;
+  this->m_dropFactor.m_max = 10000;
   return true;
 }
 
 // OFFSET: 0x00418482
 // FUNCTION: fn_00905
 bool CServerExpInfoMgr::SetExpInfo(int expRate, int deathRate, int dropRate) {
-  if (expRate < this->m_minExpRate || expRate > this->m_maxExpRate) {
-    CMServerLog::GetObj()->fn_00856("[EDD] exp restrict : min(%d), max(%d), cur(%d)", this->m_minExpRate, this->m_maxExpRate, expRate);
+  if (expRate < this->m_expFactor.m_min || expRate > this->m_expFactor.m_max) {
+    CMServerLog::GetObj()->fn_00856("[EDD] exp restrict : min(%d), max(%d), cur(%d)", this->m_expFactor.m_min, this->m_expFactor.m_max, expRate);
     return false;
   }
-  if (deathRate < this->m_minDeathRate || deathRate > this->m_maxDeathRate) {
+  if (deathRate < this->m_deathFactor.m_min || deathRate > this->m_deathFactor.m_max) {
     CMServerLog::GetObj()->fn_00856("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\serverexpinfomgr.cpp", 294,
-             "[EDD] death restrict : min(%d), max(%d), cur(%d)", this->m_minDeathRate, this->m_maxDeathRate, deathRate);
+             "[EDD] death restrict : min(%d), max(%d), cur(%d)", this->m_deathFactor.m_min, this->m_deathFactor.m_max, deathRate);
     return false;
   }
-  if (dropRate < this->m_minDropRate || dropRate > this->m_maxDropRate) {
+  if (dropRate < this->m_dropFactor.m_min || dropRate > this->m_dropFactor.m_max) {
     CMServerLog::GetObj()->fn_00856("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\serverexpinfomgr.cpp", 300,
-             "[EDD] drop restrict : min(%d), max(%d), cur(%d)", this->m_minDropRate, this->m_maxDropRate, dropRate);
+             "[EDD] drop restrict : min(%d), max(%d), cur(%d)", this->m_dropFactor.m_min, this->m_dropFactor.m_max, dropRate);
     return false;
   }
-  this->m_expRate = expRate;
-  this->m_deathRate = deathRate;
-  this->m_dropRate = dropRate;
+  this->m_expFactor.m_rate = expRate;
+  this->m_deathFactor.m_rate = deathRate;
+  this->m_dropFactor.m_rate = dropRate;
   return true;
 }
 
