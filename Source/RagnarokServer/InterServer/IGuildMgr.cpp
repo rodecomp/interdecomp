@@ -231,14 +231,14 @@ void CIGuildMgr::fn_01056(CIGuildInfo* guild, BOOL isDelete) {
   if (isDelete != 1) {
     m_inactiveGuilds.push_back(GDID);
     guild->m_isActive = FALSE;
-    if (m_inactiveGuilds.size() < 0x1389) {
-      return;
+    if (m_inactiveGuilds.size() > 5000) {
+      unsigned long oldestGDID = m_inactiveGuilds.front();
+      m_inactiveGuilds.pop_front();
+      DeleteGuild(oldestGDID);
     }
-    GDID = m_inactiveGuilds.front();
-    m_inactiveGuilds.pop_front();
+  } else {
+    DeleteGuild(GDID);
   }
-
-  DeleteGuild(GDID);
 }
 
 // OFFSET: 0x0041F087
@@ -299,14 +299,14 @@ bool CIGuildMgr::Init(int count) {
 void CIGuildMgr::fn_01065(int zsid, std::list<unsigned long>* guilds) {
   for (std::map<unsigned long, CIGuildInfo*>::iterator it = m_guilds.begin(); it != m_guilds.end(); ++it) {
     CIGuildInfo* guild = it->second;
-    if (m_agitGuilds.find(guild->m_GDID) == m_agitGuilds.end()) {
+    if (m_agitGuilds.find(guild->m_GDID) != m_agitGuilds.end()) {
+      guild->fn_00972(zsid);
+      Sleep(5);
+    } else {
       guild->DeleteZServer(zsid);
       if (guild->IsZServerExist(zsid) == 1) {
         guilds->push_back(guild->m_GDID);
       }
-    } else {
-      guild->fn_00972(zsid);
-      Sleep(5);
     }
   }
 }
