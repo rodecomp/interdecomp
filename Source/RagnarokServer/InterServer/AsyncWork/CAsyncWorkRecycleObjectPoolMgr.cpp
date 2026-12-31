@@ -2,6 +2,8 @@
 
 #include "RagnarokServer/InterServer/AsyncWork/CAsyncWorkSample.h"
 #include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkDeleteGroup.h"
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkDeleteMember.h"
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkInsertMember.h"
 #include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkUpdateGroupRole.h"
 #include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkUpdateMemberRole.h"
 #include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkUpdatePartyMemberInfo.h"
@@ -26,6 +28,28 @@ CAsyncWorkRecycleObjectPoolMgr::CAsyncWorkRecycleObjectPoolMgr() {
 // FUNCTION: fn_01428
 CAsyncWorkRecycleObjectPoolMgr::~CAsyncWorkRecycleObjectPoolMgr() {
   this->fn_01446();
+}
+
+// OFFSET: 0x0042B3CC
+// FUNCTION: fn_01445
+bool CAsyncWorkRecycleObjectPoolMgr::fn_01445() {
+  if (!m_PoolMap.insert(std::make_pair(CAsyncWorkSample::m_cpWorkName, new (std::nothrow) NRecycleObjectPool<CAsyncWorkSample>(10))).second)
+    return false;
+  if (!m_PoolMap.insert(std::make_pair(CAsyncWorkInsertMember::m_cpWorkName, new (std::nothrow) NRecycleObjectPool<CAsyncWorkInsertMember>(10))).second)
+    return false;
+  if (!m_PoolMap.insert(std::make_pair(CAsyncWorkDeleteMember::m_cpWorkName, new (std::nothrow) NRecycleObjectPool<CAsyncWorkDeleteMember>(10))).second)
+    return false;
+  if (!m_PoolMap.insert(std::make_pair(CAsyncWorkDeleteGroup::m_cpWorkName, new (std::nothrow) NRecycleObjectPool<CAsyncWorkDeleteGroup>(10))).second)
+    return false;
+  if (!m_PoolMap.insert(std::make_pair(CAsyncWorkUpdateMemberRole::m_cpWorkName, new (std::nothrow) NRecycleObjectPool<CAsyncWorkUpdateMemberRole>(10))).second)
+    return false;
+  if (!m_PoolMap.insert(std::make_pair(CAsyncWorkUpdateGroupRole::m_cpWorkName, new (std::nothrow) NRecycleObjectPool<CAsyncWorkUpdateGroupRole>(10))).second)
+    return false;
+  if (!m_PoolMap
+         .insert(std::make_pair(CAsyncWorkUpdatePartyMemberInfo::m_cpWorkName, new (std::nothrow) NRecycleObjectPool<CAsyncWorkUpdatePartyMemberInfo>(10)))
+         .second)
+    return false;
+  return true;
 }
 
 // OFFSET: 0x0042B607
