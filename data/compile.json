@@ -54,6 +54,7 @@
   "Source/RagnarokServer/InterServer/MSPacketHandler.cpp": 0,
   "Source/RagnarokServer/InterServer/MServerLog.cpp": 0,
   "Source/RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonMgr.cpp": 0,
+  "Source/RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonReservedPlayer.cpp": 0,
   "Source/RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonSendPacket.cpp": 0,
   "Source/RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkDeleteGroup.cpp": 0,
   "Source/RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkDeleteMember.cpp": 0,
