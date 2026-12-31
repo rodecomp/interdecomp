@@ -1,3 +1,4 @@
+#include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 #include "RagnarokServer/InterServer/Instant_Map/InstantMap.h"
 
 #include <windows.h>
@@ -12,20 +13,6 @@
 #include "RagnarokServer/shared/CMemorialDungeonFileLog.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
-
-class CZsvrMgr {
-  static CZsvrMgr* m_cpSelf;
-
-public:
-  // INLINED
-  static CZsvrMgr* GetObj() {
-    return m_cpSelf;
-  }
-
-  void fn_00619(int in_ZSID, int in_MapID, std::string in_MapName, int in_MapType);
-  void fn_00622(short length, void* buffer);
-  void fn_00632(int in_ZSID, std::string in_MapName);
-};
 
 class CInstantMapCreateResult {
 public:
@@ -78,7 +65,7 @@ void CInstantMap::BroadcastAdd(int in_ZSID, int in_MapID, int in_MapType, std::s
   packet.PlayerEnter = in_bPlayerEnter;
   strncpy_s(packet.MapName, in_MapName.c_str(), _TRUNCATE);
   packet.MapName[sizeof(packet.MapName) - 1] = '\0';
-  CZsvrMgr::GetObj()->fn_00622(sizeof(packet), &packet);
+  CZsvrMgr::GetObj()->SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
 
 // OFFSET: 0x00433BF2
@@ -88,7 +75,7 @@ void CInstantMap::BroadcastPlayerEnter(int in_MapID, bool in_bPlayerEnter) {
   packet.PacketType = 0x2AB2;
   packet.MapID = in_MapID;
   packet.PlayerEnter = in_bPlayerEnter;
-  CZsvrMgr::GetObj()->fn_00622(sizeof(packet), &packet);
+  CZsvrMgr::GetObj()->SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
 
 // OFFSET: 0x00433C1F
@@ -100,7 +87,7 @@ void CInstantMap::BroadcastRemove(int in_ZSID, int in_MapID, std::string in_MapN
   packet.MapID = in_MapID;
   strncpy_s(packet.MapName, in_MapName.c_str(), _TRUNCATE);
   packet.MapName[sizeof(packet.MapName) - 1] = '\0';
-  CZsvrMgr::GetObj()->fn_00622(sizeof(packet), &packet);
+  CZsvrMgr::GetObj()->SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
 
 // OFFSET: 0x00433C93
@@ -164,7 +151,7 @@ void CInstantMap::fn_01736(const unsigned int in_Msg, const unsigned int in_wPar
         DeleteTimer(TIMER_CREATE_WAIT);
         if (result->m_bSuccess == 1) {
           CMemorialDungeonFileLog::GetObj()->fn_02615("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 267, m_ParentID, 0, "InstantMap sucess create from zsvr(%d)", m_ZSID);
-          CZsvrMgr::GetObj()->fn_00619(m_ZSID, m_MapID, m_MapName, m_MapType);
+          CZsvrMgr::GetObj()->AddInstantMap(m_ZSID, m_MapID, m_MapName, m_MapType);
           m_CreateIndex = ++g_memorialDungeonSeq;
           BroadcastAdd(m_ZSID, m_MapID, m_MapType, m_MapName, true);
           BroadcastPlayerEnter(m_MapID, true);
@@ -212,7 +199,7 @@ void CInstantMap::ProcessTimer() {
     switch (itor->second) {
       case TIMER_DESTROY_WAIT:
         fn_01743(m_ZSID, m_MapID, m_MapName);
-        CZsvrMgr::GetObj()->fn_00632(m_ZSID, m_MapName);
+        CZsvrMgr::GetObj()->RemoveInstantMap(m_ZSID, m_MapName);
         m_State = STATE_DESTROY;
         break;
       case TIMER_CREATE_WAIT:
