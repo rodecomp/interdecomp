@@ -677,6 +677,13 @@ sub_match<const char*>* _Uninitialized_move_unchecked1<sub_match<const char*>*, 
   return (_Backout._Release());
 }
 
+// OFFSET: 0x0044045B
+// FUNCTION: fn_02303
+template <>
+sub_match<const char*>* _Uninitialized_move_unchecked<sub_match<const char*>*, sub_match<const char*>*>(
+    sub_match<const char*>* _First, sub_match<const char*>* _Last, sub_match<const char*>* _Dest) {
+  return (_Uninitialized_move_unchecked1(_First, _Last, _Dest, _Ptr_move_cat(_First, _Dest)));
+}
 
 
 // OFFSET: 0x004404EE
