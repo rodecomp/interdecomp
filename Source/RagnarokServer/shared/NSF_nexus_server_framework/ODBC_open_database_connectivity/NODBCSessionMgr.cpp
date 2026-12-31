@@ -216,11 +216,11 @@ void _SessionHash::_Check_size() {
 // FUNCTION: fn_02693
 template <>
 template <>
-_SessionListBuy::_Nodeptr _SessionListBuy::_Buynode<const _SessionPair&>(_Nodeptr _Next, _Nodeptr _Prev, const _SessionPair& _Val) {
+_SessionListBuy::_Nodeptr _SessionListBuy::_Buynode<pair<string, NODBCSessionMgr::lcSession>>(_Nodeptr _Next, _Nodeptr _Prev, pair<string, NODBCSessionMgr::lcSession>&& _Val) {
   _Nodeptr _Pnode = this->_Buynode0(_Next, _Prev);
   _Alnode& _Al = this->_Getal();
   _TRY_BEGIN
-  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Myval), _Val);
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Myval), _STD forward<pair<string, NODBCSessionMgr::lcSession>>(_Val));
   _CATCH_ALL
   _Al.deallocate(_Pnode, 1);
   _RERAISE;
@@ -231,10 +231,10 @@ _SessionListBuy::_Nodeptr _SessionListBuy::_Buynode<const _SessionPair&>(_Nodept
 // FUNCTION: fn_02696
 template <>
 template <>
-void _SessionList::_Insert<const _SessionPair&>(_Unchecked_const_iterator _Where, const _SessionPair& _Val) {
+void _SessionList::_Insert<pair<string, NODBCSessionMgr::lcSession>>(_Unchecked_const_iterator _Where, pair<string, NODBCSessionMgr::lcSession>&& _Val) {
   const _Nodeptr _Rightnode = _Where._Ptr;
   const _Nodeptr _Leftnode = _Rightnode->_Prev;
-  const _Nodeptr _Newnode = this->_Buynode(_Rightnode, _Leftnode, _Val);
+  const _Nodeptr _Newnode = this->_Buynode(_Rightnode, _Leftnode, _STD forward<pair<string, NODBCSessionMgr::lcSession>>(_Val));
   _Incsize(1);
   _Rightnode->_Prev = _Newnode;
   _Leftnode->_Next = _Newnode;
