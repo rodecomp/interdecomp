@@ -11,4 +11,8 @@ public:
   virtual ~NIPAddr();
 
   void Set(std::string in_IPAddr);
+  // INLINED
+  unsigned long GetIPAddr() const {
+    return m_IPAddr;
+  }
 };

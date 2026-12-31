@@ -417,7 +417,7 @@ public:
   static bool CreateInstance(const unsigned long in_IPAddr, const short in_Port);
   static void DestroyInstance();
   // INLINED
-  static CZsvrAcceptThread* GetObj() {
+  static __forceinline CZsvrAcceptThread* GetObj() {
     return m_cpSelf;
   }
   bool Begin();
@@ -506,7 +506,7 @@ public:
   static bool CreateInstance(const std::string& in_ConnectStr);
   static void DestroyInstance();
   // INLINED
-  static CCharacterDBManager* GetObj() {
+  static __forceinline CCharacterDBManager* GetObj() {
     return m_cpSelf;
   }
   bool Begin();
@@ -763,22 +763,24 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     GetPrivateProfileStringA("Server Manager", "ip", "127.0.0.1", mgrIPBuffer, sizeof(mgrIPBuffer), g_interServerConfigFile);
     NIPAddr mgrIPAddr = NIPAddr(std::string(mgrIPBuffer));
     int mgrPort = GetPrivateProfileIntA("Server Manager", "port", 4000, g_interServerConfigFile);
-    if (mgrIPAddr.m_IPAddr == NIPAddr(std::string("127.0.0.1")).m_IPAddr) {
+    if (mgrIPAddr.GetIPAddr() == NIPAddr(std::string("127.0.0.1")).GetIPAddr()) {
       mgrIPAddr = NIPAddr(CServerInfoMgr::GetObj()->GetServerIPAddr(CServerInfoMgr::GetObj()->m_LocalServerInfo.m_SID));
       mgrPort = CServerInfoMgr::GetObj()->GetServerPort(CServerInfoMgr::GetObj()->m_LocalServerInfo.m_SID);
     }
 
-    if (mgrIPAddr.m_IPAddr == CZsvrAcceptThread::GetObj()->fn_01276().m_IPAddr && mgrPort == CZsvrAcceptThread::GetObj()->fn_01279()) {
+    if (mgrIPAddr.GetIPAddr() == CZsvrAcceptThread::GetObj()->fn_01276().GetIPAddr() && mgrPort == CZsvrAcceptThread::GetObj()->fn_01279()) {
       char buffer[1024];
       memset(buffer, 0, sizeof(buffer));
       _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "duplicate accept ip/port found\nZSVR %s(%d)\nMGR %s(%d)",
                   fn_02420(CZsvrAcceptThread::GetObj()->fn_01276()), CZsvrAcceptThread::GetObj()->fn_01279(), fn_02420(mgrIPAddr), mgrPort);
       MessageBoxA(NULL, buffer, "MGR Accept Thread", MB_OK);
       ExitProcess(0);
+      return 0;
     }
     if (!CMsvrAcceptThread::CreateInstance(mgrIPAddr, mgrPort)) {
       MessageBoxA(NULL, "Create Instance Error", "CMsvrAcceptThread", MB_OK);
       ExitProcess(0);
+      return 0;
     }
   }
   if (!N2DBLogMgr::GetObj()->Start()) {

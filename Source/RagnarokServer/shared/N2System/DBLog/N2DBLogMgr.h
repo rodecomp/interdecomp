@@ -28,7 +28,7 @@ public:
   static bool CreateInstance(const int in_ThreadNum, const std::string in_ConnectStr);
   static void DestroyInstance();
   // INLINED
-  static N2DBLogMgr* GetObj() {
+  static __forceinline N2DBLogMgr* GetObj() {
     return m_cpSelf;
   }
 

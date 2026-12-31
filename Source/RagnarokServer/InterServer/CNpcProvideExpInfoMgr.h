@@ -16,7 +16,7 @@ public:
   static bool CreateInstance();
   static void DestroyInstance();
   // INLINED
-  static CNpcProvideExpInfoMgr* GetObj() {
+  static __forceinline CNpcProvideExpInfoMgr* GetObj() {
     return m_cpSelf;
   }
 

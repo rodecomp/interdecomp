@@ -17,7 +17,7 @@ public:
   static bool CreateInstance();
   static void DestroyInstance();
   // INLINED
-  static CIGuildMgr* GetObj() {
+  static __forceinline CIGuildMgr* GetObj() {
     return m_cpSelf;
   }
 

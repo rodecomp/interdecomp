@@ -14,7 +14,7 @@ public:
   static bool CreateInstance(const std::string& in_ConnectStr);
   static void DestroyInstance();
   // INLINED
-  static CGlobalDBManager* GetObj() {
+  static __forceinline CGlobalDBManager* GetObj() {
     return m_cpSelf;
   }
   bool Begin();

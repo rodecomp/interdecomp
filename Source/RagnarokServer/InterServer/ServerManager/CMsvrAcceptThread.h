@@ -28,7 +28,7 @@ public:
   static void DestroyInstance();
 
   // INLINED
-  static CMsvrAcceptThread* GetObj() {
+  static __forceinline CMsvrAcceptThread* GetObj() {
     return m_cpSelf;
   }
   // INLINED
