@@ -106,6 +106,21 @@ _SessionDequeAlloc::_Deque_alloc(allocator<NODBCSessionObject*>&& _Al) : _Mypair
   _Alloc_proxy();
 }
 
+// OFFSET: 0x00453E16
+// FUNCTION: fn_02694
+template <>
+template <>
+void _SessionDeque::_Construct(_SessionDeque::const_iterator _First, _SessionDeque::const_iterator _Last) {
+  _TRY_BEGIN
+  for (; _First != _Last; ++_First) {
+    emplace_back(*_First);
+  }
+  _CATCH_ALL
+  _Tidy();
+  _RERAISE;
+  _CATCH_END
+}
+
 // OFFSET: 0x00454079
 // FUNCTION: fn_02701
 template <>
