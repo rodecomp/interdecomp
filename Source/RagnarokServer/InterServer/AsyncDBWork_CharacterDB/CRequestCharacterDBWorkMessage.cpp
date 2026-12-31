@@ -178,6 +178,12 @@ _List_alloc<_List_base_types<int, allocator<int> > >::~_List_alloc() noexcept {
   _Freeheadnode(_Get_data()._Myhead);
 }
 
+// OFFSET: 0x00405494
+// FUNCTION: fn_00256
+template <>
+_List_alloc<_List_base_types<CCharacterDBWorkPtr, allocator<CCharacterDBWorkPtr> > >::~_List_alloc() noexcept {
+  _Freeheadnode(_Get_data()._Myhead);
+}
 
 // OFFSET: 0x004053C7
 // FUNCTION: fn_00253
