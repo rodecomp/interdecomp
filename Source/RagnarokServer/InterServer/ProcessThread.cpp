@@ -162,6 +162,7 @@ _Tree_iterator<StringIntTreeVal> _Tree<StringIntTraits>::_Insert_hint(_Tree_cons
 
 class CIGuildInfo;
 
+#include "RagnarokServer/InterServer/AsyncWork/CAsyncWorkMgr.h"
 #include "RagnarokServer/InterServer/CNpcProvideExpInfoMgr.h"
 #include "RagnarokServer/InterServer/GuildStorageMgr.h"
 #include "RagnarokServer/InterServer/IGuildMgr.h"
@@ -172,48 +173,13 @@ class CIGuildInfo;
 #include "RagnarokServer/InterServer/Statistics/StatisticsMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 #include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
+#include "RagnarokServer/shared/NMessageMgr.h"
+#include "RagnarokServer/shared/NODBCSessionHandler.h"
 
 class CCharacterDBManager {
 public:
   static CCharacterDBManager* m_cpSelf;
   void Process();
-};
-
-class NODBCSessionHandler {
-public:
-  /* 0004 */ bool m_ready;
-  /* 0008 */ void* m_session;
-  /* 000C */ SQLHSTMT m_statement;
-
-  NODBCSessionHandler(std::string databaseName);
-  virtual ~NODBCSessionHandler();
-
-  SQLRETURN fn_01922(std::string query);
-  std::string GetErrorString();
-  void fn_02260();
-};
-
-class NMessageMgr {
-public:
-  static bool CreateInstance();
-  static void DestroyInstance();
-};
-
-class CAsyncWorkMgr {
-private:
-  static CAsyncWorkMgr* m_cpSelf;
-
-public:
-  static bool CreateInstance(int in_ThreadNum);
-  static void DestroyInstance();
-  // INLINED
-  static CAsyncWorkMgr* GetObj() {
-    return m_cpSelf;
-  }
-  virtual void Process(unsigned int in_MaxCnt);
-  bool fn_02255();
-  void fn_02256();
-  void fn_01406();
 };
 
 // INLINED
@@ -302,7 +268,7 @@ CProcessThread::~CProcessThread() {
 // OFFSET: 0x00427B9A
 // FUNCTION: fn_01304
 void DestroyProcess() {
-  InstanceCAsyncWorkMgr()->fn_02256();
+  InstanceCAsyncWorkMgr()->Stop();
   CAsyncWorkMgr::DestroyInstance();
   NMessageMgr::DestroyInstance();
 }
@@ -343,26 +309,26 @@ CProcessThread* fn_01308() {
 // FUNCTION: fn_01309
 std::pair<bool, std::string> CheckDBBoot() {
   NODBCSessionHandler characterSession(g_characterDSN);
-  SQLRETURN result = characterSession.fn_01922("{ call usp_isvr_boot }");
+  SQLRETURN result = characterSession.ExecDirect("{ call usp_isvr_boot }");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
       NCriticalErrorLog::GetObj()->WriteFmtAlways(
           "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 391, "%s",
           characterSession.GetErrorString().c_str());
-      characterSession.fn_02260();
+      characterSession.Disconnect();
     }
     return std::pair<bool, std::string>(std::pair<bool, const char*>(false, "CharcterDB - usp_isvr_boot call"));
   }
 
   {
     NODBCSessionHandler globalSession(g_globalDSN);
-    result = globalSession.fn_01922("{ call usp_isvr_boot_gl }");
+    result = globalSession.ExecDirect("{ call usp_isvr_boot_gl }");
     if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
       if (SQL_NO_DATA != result) {
         NCriticalErrorLog::GetObj()->WriteFmtAlways(
             "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 410, "%s",
             globalSession.GetErrorString().c_str());
-        globalSession.fn_02260();
+        globalSession.Disconnect();
       }
       return std::pair<bool, std::string>(std::pair<bool, const char*>(false, "GlobalDB - usp_isvr_boot call"));
     }
@@ -591,7 +557,7 @@ ProcessResult InitializeProcess() {
     return ProcessResult(false, "NMessageMgr::CreateInstance()", "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 145);
   if (!CAsyncWorkMgr::CreateInstance(20))
     return ProcessResult(false, "CAsyncWorkMgr::CreateInstance()", "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 149);
-  if (!InstanceCAsyncWorkMgr()->fn_02255())
+  if (!InstanceCAsyncWorkMgr()->Start())
     return ProcessResult(false, "InstanceCAsyncWorkMgr()->Start()", "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 150);
   InstanceCAsyncWorkMgr()->fn_01406();
   return ProcessResult(true, "", "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 166);
