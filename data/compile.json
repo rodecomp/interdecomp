@@ -42,6 +42,7 @@
   "Source/RagnarokServer/InterServer/ZSvr/CZsvrMgr.cpp": 0,
   "Source/RagnarokServer/NetLib/AsyncStream.cpp": 0,
   "Source/RagnarokServer/NetLib/PacketQueue.cpp": 0,
+  "Source/RagnarokServer/shared/Guild/Guild.cpp": 0,
   "Source/RagnarokServer/shared/N2SyncObject.cpp": 0,
   "Source/RagnarokServer/shared/N3DataTransferMgr.cpp": 0,
   "Source/RagnarokServer/shared/N3MessageMgr.cpp": 0,
