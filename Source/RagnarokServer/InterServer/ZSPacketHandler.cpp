@@ -940,6 +940,27 @@ struct PACKET_ZS_SEND_00753 {
   /* 0022 */ char mapName[24];
 };
 
+struct ENTRY_QUEUE_USER {
+  /* 0000 */ unsigned long AID;
+  /* 0004 */ unsigned long GID;
+};
+
+struct PACKET_ZS_00746 {
+  /* 0000 */ short header;
+  /* 0002 */ short length;
+  /* 0004 */ unsigned char type;
+  /* 0005 */ char queueName[24];
+  /* 001D */ int unknown_001D;
+  /* 0021 */ ENTRY_QUEUE_USER users[1];
+};
+
+struct PACKET_ZS_SEND_00746 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long GID;
+  /* 0006 */ char queueName[24];
+  /* 001E */ int unknown_001E;
+};
+
 struct PACKET_ZS_00750 {
   /* 0000 */ short header;
   /* 0002 */ int GID;
@@ -1508,7 +1529,7 @@ public:
   void fn_00727(int length);
   void fn_00731(const PACKET_ZS_00731* packet);
   void fn_00741(const PACKET_ZS_00741* packet);
-  void fn_00746(char* packet);
+  void fn_00746(const PACKET_ZS_00746* packet);
   void fn_00750(const PACKET_ZS_00750* packet);
   void fn_00752(const PACKET_ZS_00752* packet);
   void fn_00753(const PACKET_ZS_00753* packet);
@@ -3385,39 +3406,33 @@ void CZPacketHandler::fn_00741(const PACKET_ZS_00741* packet) {
 
 // OFFSET: 0x0041323A
 // FUNCTION: fn_00746
-void CZPacketHandler::fn_00746(char* packet) {
-  unsigned short length = *(unsigned short*)(packet + 2);
-  if (packet[4] == 1) {
-#pragma pack(push, 1)
-    struct PACKET_ZS_SEND_00746 {
-      /* 0000 */ short header;
-      /* 0002 */ int AID;
-      /* 0006 */ char name[24];
-      /* 001E */ int unknown_001E;
-    } sendPacket = {};
-#pragma pack(pop)
+void CZPacketHandler::fn_00746(const PACKET_ZS_00746* packet) {
+  if (packet->type == 1) {
+    PACKET_ZS_SEND_00746 sendPacket = {};
     sendPacket.header = 0x2A43;
-    sendPacket.AID = -1;
-    memcpy(sendPacket.name, packet + 5, 24);
-    sendPacket.unknown_001E = *(int*)(packet + 29);
-    if ((length - 0x21) % 8 != 0)
-      return;
-    int count = (length - 0x21) / 8;
-    unsigned long* entries = (unsigned long*)(packet + 0x21);
-    for (int i = 0; i < count; i++) {
-      int zsid = g_userMgr.SearchZoneServerID(entries[i * 2 + 1], entries[i * 2]);
-      if (zsid != 0) {
-        sendPacket.AID = entries[i * 2 + 1];
-        CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), (char*)&sendPacket);
+    sendPacket.GID = -1;
+    strncpy_s(sendPacket.queueName, sizeof(sendPacket.queueName), packet->queueName, _TRUNCATE);
+    sendPacket.unknown_001E = packet->unknown_001D;
+    size_t usersLength = packet->length - offsetof(PACKET_ZS_00746, users);
+    if (usersLength % sizeof(ENTRY_QUEUE_USER) == 0) {
+      size_t count = usersLength / sizeof(ENTRY_QUEUE_USER);
+      for (size_t i = 0; i < count; ++i) {
+        const ENTRY_QUEUE_USER& user = packet->users[i];
+        int zsid = g_userMgr.SearchZoneServerID(user.GID, user.AID);
+        if (zsid != 0) {
+          sendPacket.GID = user.GID;
+          CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+        }
       }
     }
   } else {
-    if ((length - 0x21) % 8 != 0)
-      return;
-    int count = (length - 0x21) / 8;
-    unsigned long* entries = (unsigned long*)(packet + 0x21);
-    for (int i = 0; i < count; i++)
-      g_zsMgr2ec8->fn_01175(entries[i * 2]);
+    size_t usersLength = packet->length - offsetof(PACKET_ZS_00746, users);
+    if (usersLength % sizeof(ENTRY_QUEUE_USER) == 0) {
+      size_t count = usersLength / sizeof(ENTRY_QUEUE_USER);
+      for (size_t i = 0; i < count; ++i) {
+        CEntryQueueMgr::GetObj()->RemoveUser(packet->users[i].GID);
+      }
+    }
   }
 }
 
