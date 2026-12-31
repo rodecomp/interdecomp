@@ -7,32 +7,8 @@
 
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/N3SyncObject.h"
-#include "RagnarokServer/shared/N3Thread.h"
 #include "RagnarokServer/shared/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionObject.h"
-
-class NODBCSessionThread : public N3Object, public N3Thread, public N3Inter {
-private:
-  /* 0038 */ bool m_bOK;
-  /* 003C */ N3MessageQueue m_MessageQueue;
-
-public:
-  NODBCSessionThread();
-  virtual ~NODBCSessionThread();
-
-  // INLINED
-  bool isOK() const {
-    return m_bOK;
-  }
-  bool fn_03272();
-  void fn_03273();
-  virtual void PostThreadQuitMessage();
-  virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
-
-private:
-  virtual unsigned int ThreadFunction();
-};
-
-static_assert(sizeof(NODBCSessionThread) == 0x74, "");
+#include "RagnarokServer/shared/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionThread.h"
 
 // GLOBAL: gl_00147
 NODBCSessionMgr* NODBCSessionMgr::m_cpSelf = NULL;
@@ -100,7 +76,7 @@ bool NODBCSessionMgr::CreateInstance() {
 // FUNCTION: fn_02719
 void NODBCSessionMgr::Destroy() {
   if (m_cpThread != NULL)
-    m_cpThread->fn_03273();
+    m_cpThread->End();
 
   for (SESSIONMAPITOR itor = m_SessionMap.begin(); itor != m_SessionMap.end(); ++itor) {
     lcSession& session = itor->second;
@@ -155,7 +131,7 @@ void NODBCSessionMgr::ProcessMessage() {
     session.m_ReadyQueue.push_back(cpSessionObject);
     session.m_DisconnectList.erase(object);
   } else {
-    N3MessageMgr::GetObj()->Post(m_cpThread->GetMyID(), MSG_REQUEST_CONNECT, reinterpret_cast<unsigned int>(cpSessionObject), 0);
+    N3MessageMgr::GetObj()->Post(m_cpThread->GetMyID(), NODBCSessionThread::MSG_REQUEST_CONNECT, reinterpret_cast<unsigned int>(cpSessionObject), 0);
   }
 }
 
@@ -187,7 +163,7 @@ NODBCSessionObject* NODBCSessionMgr::GetSession(std::string in_Name) {
     }
     session.m_SessionList.push_back(cpSessionObject);
     session.m_DisconnectList.push_back(cpSessionObject);
-    N3MessageMgr::GetObj()->Post(m_cpThread->GetMyID(), MSG_REQUEST_CONNECT, reinterpret_cast<unsigned int>(cpSessionObject), 0);
+    N3MessageMgr::GetObj()->Post(m_cpThread->GetMyID(), NODBCSessionThread::MSG_REQUEST_CONNECT, reinterpret_cast<unsigned int>(cpSessionObject), 0);
   }
   return NULL;
 }
@@ -211,7 +187,7 @@ void NODBCSessionMgr::ReturnSession(NODBCSessionObject* in_cpSessionObject) {
     session.m_ReadyQueue.push_back(in_cpSessionObject);
   } else {
     session.m_DisconnectList.push_back(in_cpSessionObject);
-    N3MessageMgr::GetObj()->Post(m_cpThread->GetMyID(), MSG_REQUEST_CONNECT, reinterpret_cast<unsigned int>(in_cpSessionObject), 0);
+    N3MessageMgr::GetObj()->Post(m_cpThread->GetMyID(), NODBCSessionThread::MSG_REQUEST_CONNECT, reinterpret_cast<unsigned int>(in_cpSessionObject), 0);
   }
 }
 
@@ -260,7 +236,7 @@ std::pair<bool, std::string> NODBCSessionMgr::InsertSession(std::string in_Name,
 // FUNCTION: fn_02726
 bool NODBCSessionMgr::Begin() {
   N3SyncObject sync(m_CS);
-  if (!m_cpThread->fn_03272())
+  if (!m_cpThread->Begin())
     return false;
   return true;
 }
@@ -269,5 +245,5 @@ bool NODBCSessionMgr::Begin() {
 // FUNCTION: fn_02727
 void NODBCSessionMgr::End() {
   N3SyncObject sync(m_CS);
-  m_cpThread->fn_03273();
+  m_cpThread->End();
 }

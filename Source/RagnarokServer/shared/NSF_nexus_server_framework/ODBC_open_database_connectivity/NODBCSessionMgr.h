@@ -15,12 +15,12 @@ class NODBCSessionObject;
 class NODBCSessionThread;
 
 class NODBCSessionMgr : public N3Object, public N3Inter {
-private:
+public:
   enum {
     MSG_CONNECT_COMPLETE = N3MSGID(113, 0),
-    MSG_REQUEST_CONNECT = N3MSGID(114, 1),
   };
 
+private:
   class lcSession {
   public:
     /* 0004 */ std::string m_Name;

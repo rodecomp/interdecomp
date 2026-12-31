@@ -128,6 +128,7 @@
   "Source/RagnarokServer/shared/NSF_nexus_server_framework/AsyncWork/NAsyncWorkThread.cpp": 0,
   "Source/RagnarokServer/shared/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionMgr.cpp": 0,
   "Source/RagnarokServer/shared/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionObject.cpp": 0,
+  "Source/RagnarokServer/shared/NSF_nexus_server_framework/ODBC_open_database_connectivity/NODBCSessionThread.cpp": 0,
   "Source/RagnarokServer/shared/NSyncObject.cpp": 0,
   "Source/RagnarokServer/shared/NThread.cpp": 0,
   "Source/RagnarokServer/shared/ServerIdentity.cpp": 0,
