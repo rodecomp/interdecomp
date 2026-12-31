@@ -27,6 +27,14 @@ struct PACKET_ZS_PARTY_MEMBER {
   /* 0054 */ unsigned char itemDivideRule;
 };
 
+struct PACKET_ZS_PARTY_MEMBER_LEAVE {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long receiverAID;
+  /* 0006 */ unsigned long AID;
+  /* 000A */ char characterName[24];
+  /* 0022 */ unsigned char result;
+};
+
 struct PARTY_LIST_MEMBER {
   /* 0000 */ unsigned long AID;
   /* 0004 */ char characterName[24];
@@ -93,6 +101,7 @@ struct PACKET_IZ_ENTRY_QUEUE_PARTY {
 #pragma pack(pop)
 
 static_assert(sizeof(PACKET_ZS_PARTY_MEMBER) == 0x55, "");
+static_assert(sizeof(PACKET_ZS_PARTY_MEMBER_LEAVE) == 0x23, "");
 static_assert(sizeof(PARTY_LIST_MEMBER) == 0x32, "");
 static_assert(sizeof(PACKET_ZS_PARTY_LIST) == 0x600, "");
 static_assert(sizeof(PACKET_ZS_PARTY_EXP_OPTION) == 0xE, "");
@@ -193,6 +202,27 @@ BOOL CParty::AddMember(const CHARINFO_IN_GROUP* memberInfo, int unknown2) {
     fn_00425(sizeof(packet), reinterpret_cast<char*>(&packet));
     fn_00427();
     return TRUE;
+  }
+  return FALSE;
+}
+
+// OFFSET: 0x00409241
+// FUNCTION: fn_00429
+BOOL CParty::fn_00429(unsigned long AID, unsigned long GID, unsigned char result) {
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    if ((*it)->m_AID == AID && (*it)->m_GID == GID) {
+      PACKET_ZS_PARTY_MEMBER_LEAVE packet;
+      packet.header = 0x292A;
+      packet.AID = AID;
+      memcpy(packet.characterName, (*it)->m_characterName, sizeof(packet.characterName));
+      packet.result = result;
+      fn_00425(sizeof(packet), reinterpret_cast<char*>(&packet));
+      memset(*it, 0, sizeof(CHARINFO_IN_GROUP));
+      m_memberPool.Free(*it);
+      m_members.erase(it);
+      fn_00456(0, 1);
+      return TRUE;
+    }
   }
   return FALSE;
 }
