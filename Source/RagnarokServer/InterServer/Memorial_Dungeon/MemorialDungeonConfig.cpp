@@ -14,7 +14,6 @@ typedef stdext::_Hmap_traits<string, CMemorialDungeonConfig::CInfo, stdext::hash
                              allocator<InfoPair>, 0>
     InfoTraits;
 typedef _Hash<InfoTraits> InfoHash;
-typedef _List_base_types<InfoPair, allocator<InfoPair> > InfoListTypes;
 typedef _List_base_types<CMemorialDungeonConfig::CMap, allocator<CMemorialDungeonConfig::CMap> > MapListTypes;
 typedef _List_node<InfoPair, void*> InfoNode;
 typedef _List_buy<InfoPair, allocator<InfoPair> > InfoListBuy;
@@ -88,10 +87,7 @@ _List_buy<CMemorialDungeonConfig::CMap, allocator<CMemorialDungeonConfig::CMap> 
 
 // OFFSET: 0x00420995
 // FUNCTION: fn_01112
-template <>
-_List_alloc<InfoListTypes>::~_List_alloc() noexcept {
-  _Freeheadnode(_Myhead());
-}
+template InfoListBuy::~_List_buy();
 
 // OFFSET: 0x00420A16
 // FUNCTION: fn_01114
