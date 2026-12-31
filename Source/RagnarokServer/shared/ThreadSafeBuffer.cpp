@@ -8,6 +8,14 @@
 #include <regex>
 
 namespace std {
+// OFFSET: 0x0044150B
+// FUNCTION: fn_02358
+template <>
+_Buf<char>::~_Buf() noexcept {
+  free(_Chrs);
+}
+
+
 // OFFSET: 0x004415A0
 // FUNCTION: fn_02360
 template <>
@@ -19,8 +27,8 @@ _Node_class<char, regex_traits<char> >::~_Node_class() noexcept {
   _Tidy(_Equiv);
 }
 
-// OFFSET: 0x0044150B
-// FUNCTION: fn_02358
+// OFFSET: 0x004418DD
+// FUNCTION: fn_02370
 template <>
 collate<char>::~collate() noexcept {
   free(_Coll._LocaleName);
