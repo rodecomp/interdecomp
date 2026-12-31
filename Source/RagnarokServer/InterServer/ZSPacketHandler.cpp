@@ -333,6 +333,16 @@ struct PACKET_ZS_SEND_00720 {
   /* 0002 */ char unknown_0002[20];
 };
 
+struct ZS_00720_BUFFER {
+  /* 0000 */ short header;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ char prefix[sizeof(PACKET_ZS_00720::unknown_0006) - sizeof(PACKET_ZS_SEND_00720::header)];
+  /* 0018 */ PACKET_ZS_SEND_00720 reply;
+};
+
+static_assert(sizeof(ZS_00720_BUFFER) == 0x2E, "");
+static_assert(offsetof(ZS_00720_BUFFER, reply) + offsetof(PACKET_ZS_SEND_00720, unknown_0002) == sizeof(PACKET_ZS_00720), "");
+
 struct PACKET_ZS_SEND_00739 {
   /* 0000 */ short header;
   /* 0002 */ unsigned long unknown_0002;
@@ -1944,12 +1954,12 @@ void CZPacketHandler::fn_00718(int length) {
 // OFFSET: 0x00412201
 // FUNCTION: fn_00720
 void CZPacketHandler::fn_00720(int length) {
-  PACKET_ZS_00720 packet;
-  m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
-  PACKET_ZS_SEND_00720 sendPacket;
-  memcpy(sendPacket.unknown_0002, packet.unknown_0006, 20);
-  sendPacket.header = 0x2B07;
-  CMsvrMgr::GetObj()->fn_00872(packet.unknown_0002, sizeof(sendPacket), &sendPacket);
+  ZS_00720_BUFFER buffer;
+  char* data = reinterpret_cast<char*>(&buffer);
+  m_recvQueue->GetData(sizeof(PACKET_ZS_00720), data);
+  memcpy(buffer.reply.unknown_0002, data + offsetof(PACKET_ZS_00720, unknown_0006), sizeof(buffer.reply.unknown_0002));
+  buffer.reply.header = 0x2B07;
+  CMsvrMgr::GetObj()->fn_00872(buffer.unknown_0002, sizeof(buffer.reply), &buffer.reply);
 }
 
 // OFFSET: 0x004126FC
