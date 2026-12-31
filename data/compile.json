@@ -157,6 +157,7 @@
   "Source/RagnarokServer/shared/NODBCSessionHandler.cpp": 0,
   "Source/RagnarokServer/shared/NObject.cpp": 0,
   "Source/RagnarokServer/shared/NOutputTextMgr.cpp": 0,
+  "Source/RagnarokServer/shared/NRecycleObject.cpp": 0,
   "Source/RagnarokServer/shared/NRecycleObjectPoolMgr.cpp": 0,
   "Source/RagnarokServer/shared/NSF_nexus_server_framework/AsyncWork/NAsyncWorkMgr.cpp": 0,
   "Source/RagnarokServer/shared/NSF_nexus_server_framework/AsyncWork/NAsyncWorkPtr.cpp": 0,
