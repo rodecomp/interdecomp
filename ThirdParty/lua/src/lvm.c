@@ -67,6 +67,35 @@ static void traceexec (lua_State *L, const Instruction *pc) {
   }
 }
 
+// OFFSET: 0x0045AB70
+// FUNCTION: fn_02968
+static void callTMres (lua_State *L, StkId res, const TValue *f,
+                        const TValue *p1, const TValue *p2) {
+  ptrdiff_t result = savestack(L, res);
+  setobj2s(L, L->top, f);
+  setobj2s(L, L->top+1, p1);
+  setobj2s(L, L->top+2, p2);
+  luaD_checkstack(L, 3);
+  L->top += 3;
+  luaD_call(L, L->top - 3, 1);
+  res = restorestack(L, result);
+  L->top--;
+  setobjs2s(L, res, L->top);
+}
+
+// OFFSET: 0x0045AADF
+// FUNCTION: fn_02967
+static void callTM (lua_State *L, const TValue *f, const TValue *p1,
+                    const TValue *p2, const TValue *p3) {
+  setobj2s(L, L->top, f);
+  setobj2s(L, L->top+1, p1);
+  setobj2s(L, L->top+2, p2);
+  setobj2s(L, L->top+3, p3);
+  luaD_checkstack(L, 4);
+  L->top += 4;
+  luaD_call(L, L->top - 4, 0);
+}
+
 // OFFSET: 0x0045C0A0
 // FUNCTION: fn_02977
 void luaV_gettable (lua_State *L, const TValue *t, TValue *key, StkId val) {
@@ -188,6 +217,21 @@ static int l_strcmp (const TString *ls, const TString *rs) {
       l += len; ll -= len; r += len; lr -= len;
     }
   }
+}
+
+// OFFSET: 0x0045C16F
+// FUNCTION: fn_02978
+int luaV_lessthan (lua_State *L, const TValue *l, const TValue *r) {
+  int res;
+  if (ttype(l) != ttype(r))
+    return luaG_ordererror(L, l, r);
+  else if (ttisnumber(l))
+    return luai_numlt(nvalue(l), nvalue(r));
+  else if (ttisstring(l))
+    return l_strcmp(rawtsvalue(l), rawtsvalue(r)) < 0;
+  else if ((res = call_orderTM(L, l, r, TM_LT)) != -1)
+    return res;
+  return luaG_ordererror(L, l, r);
 }
 
 // OFFSET: 0x0045ADA5
