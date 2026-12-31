@@ -306,6 +306,11 @@ void CMemorialDungeonMgr::DisconnectZSvr(const int in_ZSID) {
   }
 }
 
+// OFFSET: 0x0042FB34
+// FUNCTION: fn_01602
+bool CMemorialDungeonMgr::Exist(const unsigned long in_MemorialDungeonID) {
+  return m_Dungeons.find(in_MemorialDungeonID) != m_Dungeons.end();
+}
 
 // OFFSET: 0x0042FB8A
 // FUNCTION: fn_01603
