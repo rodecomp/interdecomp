@@ -16,7 +16,21 @@ typedef _Tree_val<_Tree_simple_types<NOutputNotePair> > NOutputNoteTreeVal;
 template <>
 vector<char>::vector(vector<char>&& _Right) noexcept;
 
+// OFFSET: 0x0043926C
+// FUNCTION: fn_01959
+template <>
+template <>
+NOutputNotePair::pair(unsigned int& _Val1, vector<char>&& _Val2)
+    : first(_STD forward<unsigned int&>(_Val1)), second(_STD forward<vector<char>&&>(_Val2)) {
+}
 
+// OFFSET: 0x004392BD
+// FUNCTION: fn_01960
+template <>
+template <>
+NOutputNotePair::pair(pair<unsigned int, vector<char> >&& _Right)
+    : first(_STD forward<unsigned int>(_Right.first)), second(_STD forward<vector<char> >(_Right.second)) {
+}
 
 
 // OFFSET: 0x0043962D
