@@ -6,6 +6,71 @@
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 
+namespace std {
+typedef N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::CObject MemorialDungeonObject;
+typedef pair<const unsigned long, MemorialDungeonObject> MemorialDungeonPair;
+typedef _Tree_node<MemorialDungeonPair, void*> MemorialDungeonNode;
+typedef _Tmap_traits<unsigned long, MemorialDungeonObject, less<unsigned long>, allocator<MemorialDungeonPair>, 0> MemorialDungeonTraits;
+typedef _Tree_val<_Tree_simple_types<MemorialDungeonPair> > MemorialDungeonTreeVal;
+typedef N2DualKeyMap<unsigned long, unsigned long, CMemorialDungeonReservedPlayer>::CObject MemorialReservedObject;
+typedef pair<const unsigned long, MemorialReservedObject> MemorialReservedPair;
+typedef _Tree_node<MemorialReservedPair, void*> MemorialReservedNode;
+typedef _Tmap_traits<unsigned long, MemorialReservedObject, less<unsigned long>, allocator<MemorialReservedPair>, 0> MemorialReservedTraits;
+typedef pair<const unsigned int, unsigned long> MemorialDungeonKeyPair;
+typedef _Tree_node<MemorialDungeonKeyPair, void*> MemorialDungeonKeyNode;
+typedef _Tmap_traits<unsigned int, unsigned long, less<unsigned int>, allocator<MemorialDungeonKeyPair>, 0> MemorialDungeonKeyTraits;
+typedef _Tree_val<_Tree_simple_types<MemorialDungeonKeyPair> > MemorialDungeonKeyTreeVal;
+
+
+// OFFSET: 0x0042E582
+// FUNCTION: fn_01554
+template <>
+template <>
+pair<const unsigned long, MemorialReservedObject>::pair(pair<unsigned long, MemorialReservedObject>&& _Right)
+    : first(_STD move(_Right.first)), second(_STD move(_Right.second)) {
+}
+
+// OFFSET: 0x0042E5B4
+// FUNCTION: fn_01555
+template <>
+template <>
+MemorialDungeonNode* _Tree_comp_alloc<MemorialDungeonTraits>::_Buynode(pair<unsigned long, MemorialDungeonObject>&& _Val) {
+  MemorialDungeonNode* _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), _STD addressof(_Pnode->_Myval),
+                            _STD forward<pair<unsigned long, MemorialDungeonObject> >(_Val));
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+// OFFSET: 0x0042E604
+// FUNCTION: fn_01556
+template <>
+template <>
+MemorialReservedNode* _Tree_comp_alloc<MemorialReservedTraits>::_Buynode(pair<unsigned long, MemorialReservedObject>&& _Val) {
+  MemorialReservedNode* _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), _STD addressof(_Pnode->_Myval),
+                            _STD forward<pair<unsigned long, MemorialReservedObject> >(_Val));
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+
+
+
+}
+
 class CMemorialDungeonFileLog {
 private:
   static CMemorialDungeonFileLog* m_cpSelf;
