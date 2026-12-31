@@ -1110,6 +1110,22 @@ BOOL CIGuildInfo::LoadMemberInfo(int GDID) {
   return TRUE;
 }
 
+
+// OFFSET: 0x0041A54B
+// FUNCTION: fn_00967
+void CIGuildInfo::fn_00967(const char* message, int line, const char* file) {
+  if (message != NULL) {
+    FILE* fp = fopen("GuildError.txt", "a");
+    if (fp != NULL) {
+      SYSTEMTIME localTime;
+      GetLocalTime(&localTime);
+      fprintf(fp, "file:%s, line:%d Error:%u day_%u:%u:%u %s \n", file, line, localTime.wDay, localTime.wHour, localTime.wMinute,
+              localTime.wSecond, message);
+      fclose(fp);
+    }
+  }
+}
+
 // OFFSET: 0x0041A5C7
 // FUNCTION: fn_00968
 void CIGuildInfo::Init() {
