@@ -117,6 +117,30 @@ typedef pair<const int, MakerRankList> MakerRankListPair;
 typedef _Tree_node<MakerRankListPair, void*> MakerRankListNode;
 typedef _Tree_val<_Tree_simple_types<MakerRankListPair> > MakerRankListTreeVal;
 
+// OFFSET: 0x00432B35
+// FUNCTION: fn_01695
+template <>
+template <>
+MakerRankListNode* _Tree_comp_alloc<MakerRankListTraits>::_Buynode(MakerRankListPair&& _Val) {
+  MakerRankListNode* _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), forward<MakerRankListPair>(_Val));
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return _Pnode;
+}
+
+// OFFSET: 0x00432D8B
+// FUNCTION: fn_01699
+template <>
+list<MakerRankInfo>::list(list&& _Right) : _Mybase(move(_Right._Getal())) {
+  _Assign_rv(move(_Right), true_type());
+}
+
 // OFFSET: 0x00432B85
 // FUNCTION: fn_01696
 template <>
@@ -286,6 +310,12 @@ _Tree_iterator<MakerRankListTreeVal> _Tree<MakerRankListTraits>::erase(_Tree_con
 template <>
 _Tree<MakerRankListTraits>::~_Tree() noexcept {
   _Tidy();
+}
+
+// OFFSET: 0x00432DCB
+// FUNCTION: fn_01700
+template <>
+map<int, MakerRankList>::map() : _Mybase(key_compare()) {
 }
 
 // OFFSET: 0x0041562D
