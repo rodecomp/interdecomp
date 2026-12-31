@@ -20,7 +20,7 @@ vector<char>::vector(vector<char>&& _Right) noexcept;
 // FUNCTION: fn_01959
 template <>
 template <>
-NOutputNotePair::pair(unsigned int& _Val1, vector<char>&& _Val2)
+NOutputNotePair::pair(unsigned int& _Val1, vector<char>&& _Val2) noexcept
     : first(_STD forward<unsigned int&>(_Val1)), second(_STD forward<vector<char>&&>(_Val2)) {
 }
 
@@ -28,7 +28,7 @@ NOutputNotePair::pair(unsigned int& _Val1, vector<char>&& _Val2)
 // FUNCTION: fn_01960
 template <>
 template <>
-NOutputNotePair::pair(pair<unsigned int, vector<char> >&& _Right)
+NOutputNotePair::pair(pair<unsigned int, vector<char> >&& _Right) noexcept
     : first(_STD forward<unsigned int>(_Right.first)), second(_STD forward<vector<char> >(_Right.second)) {
 }
 
