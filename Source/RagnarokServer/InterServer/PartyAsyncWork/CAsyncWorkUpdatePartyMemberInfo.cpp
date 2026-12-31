@@ -5,22 +5,7 @@
 #include <sql.h>
 #include <sqlext.h>
 #include "RagnarokServer/InterServer/PartyDB.h"
-
-class NODBCSessionHandler {
-public:
-  /* 0004 */ bool m_isReady;
-  /* 0008 */ void* m_session;
-  /* 000C */ SQLHSTMT m_statement;
-
-  virtual ~NODBCSessionHandler();
-
-  NODBCSessionHandler(std::string dsn);
-  void fn_02260();
-  void fn_02263(const char* file, int line, const char* message);
-  SQLRETURN fn_01921(SQLUSMALLINT parameter, SQLSMALLINT inputOutputType, SQLSMALLINT valueType, SQLSMALLINT parameterType, SQLULEN columnSize,
-                     SQLSMALLINT decimalDigits, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
-  SQLRETURN fn_01922(std::string query);
-};
+#include "RagnarokServer/shared/NODBCSessionHandler.h"
 
 // GLOBAL: gl_00235
 const char* CAsyncWorkUpdatePartyMemberInfo::m_cpWorkName = "UpdatePartyMemberInfo";
@@ -60,14 +45,14 @@ void CAsyncWorkUpdatePartyMemberInfo::Reset() {
 bool CAsyncWorkUpdatePartyMemberInfo::Process() {
   NODBCSessionHandler session(g_characterDSN);
   SQLLEN indicator = 0;
-  session.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &this->m_characterId, 0, &indicator);
-  session.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SSHORT, SQL_SMALLINT, 0, 0, &this->unknown_002E, 0, &indicator);
-  session.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SSHORT, SQL_SMALLINT, 0, 0, &this->unknown_002C, 0, &indicator);
+  session.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &this->m_characterId, 0, &indicator);
+  session.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SSHORT, SQL_SMALLINT, 0, 0, &this->unknown_002E, 0, &indicator);
+  session.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SSHORT, SQL_SMALLINT, 0, 0, &this->unknown_002C, 0, &indicator);
 
-  SQLRETURN result = session.fn_01922("{call usp_UpdatePartyMemberInfo(?,?,?)}");
+  SQLRETURN result = session.ExecDirect("{call usp_UpdatePartyMemberInfo(?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {
-    session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partyasyncwork\\casyncworkupdatepartymemberinfo.cpp", 57, NULL);
-    session.fn_02260();
+    session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\partyasyncwork\\casyncworkupdatepartymemberinfo.cpp", 57, NULL);
+    session.Disconnect();
   }
 
   return false;
