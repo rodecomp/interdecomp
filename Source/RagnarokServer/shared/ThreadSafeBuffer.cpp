@@ -8,13 +8,17 @@
 #include <regex>
 
 namespace std {
+template <>
+void vector<bool>::_Trim(size_type _Size);
+template <>
+basic_string<char> collate<char>::transform(const char* _First, const char* _Last) const;
+
 // OFFSET: 0x0044150B
 // FUNCTION: fn_02358
 template <>
 _Buf<char>::~_Buf() noexcept {
   free(_Chrs);
 }
-
 
 // OFFSET: 0x004415A0
 // FUNCTION: fn_02360
@@ -204,6 +208,29 @@ typedef _Node_class<char, regex_traits<char> > RxNodeClass;
 typedef _Matcher<const char*, char, regex_traits<char>, const char*> RxMatcher;
 typedef vector<_Tgt_state_t<const char*>::_Grp_t> RxGrpVec;
 typedef vector<sub_match<const char*> > RxSubVec;
+
+template <>
+void vector<sub_match<const char*> >::_Tidy();
+template <>
+allocator<sub_match<const char*> >::pointer allocator<sub_match<const char*> >::allocate(const size_type _Count);
+template <>
+basic_string<char>& basic_string<char>::append(const size_type _Count, const char _Ch);
+template <>
+basic_string<char> collate<char>::do_transform(const char* _First, const char* _Last) const;
+template <>
+vector<bool>::iterator vector<bool>::end() noexcept;
+template <>
+vector<unsigned int>::iterator vector<unsigned int>::erase(const_iterator _First, const_iterator _Last);
+template <>
+vector<bool>::iterator vector<bool>::erase(const_iterator _First, const_iterator _Last);
+template <>
+bool regex_traits<char>::isctype(char _Ch, char_class_type _Cl) const;
+template <>
+void vector<bool>::resize(size_type _Newsize, bool _Val);
+template <>
+char regex_traits<char>::translate(char _Ch) const;
+
+
 
 
 template <>
@@ -1378,6 +1405,146 @@ const char* RxMatcher::_Skip(const char* _First_arg, const char* _Last, _Node_ba
   return (_First_arg);
 }
 
+// OFFSET: 0x00444DD8
+// FUNCTION: fn_02499
+template <>
+void RxSubVec::_Tidy() {
+  if (_Myfirst()) {
+    _Getal().deallocate(_Myfirst(), capacity());
+    _Myfirst() = nullptr;
+    _Mylast() = nullptr;
+    _Myend() = nullptr;
+  }
+}
+
+// OFFSET: 0x00444F1F
+// FUNCTION: fn_02501
+template <>
+void vector<bool>::_Trim(size_type _Size) {
+  if (max_size() < _Size)
+    _Xlen();
+  const size_type _Words = this->_Nw(_Size);
+  if (_Words < this->_Myvec.size())
+    this->_Myvec.erase(this->_Myvec.begin() + static_cast<difference_type>(_Words), this->_Myvec.end());
+  this->_Mysize = _Size;
+  _Size %= _VBITS;
+  if (0 < _Size)
+    this->_Myvec[_Words - 1] &= (static_cast<_Vbase>(1) << _Size) - 1;
+}
+
+// OFFSET: 0x00445005
+// FUNCTION: fn_02504
+template <>
+allocator<sub_match<const char*> >::pointer allocator<sub_match<const char*> >::allocate(const size_type _Count) {
+  return (static_cast<pointer>(_Allocate<_New_alignof<value_type> >(_Get_size_of_n<sizeof(value_type)>(_Count))));
+}
+
+// OFFSET: 0x00445024
+// FUNCTION: fn_02505
+template <>
+inline basic_string<char>& basic_string<char>::append(const size_type _Count, const char _Ch) {
+  auto& _My_data = this->_Get_data();
+  const size_type _Old_size = _My_data._Mysize;
+  if (_Count <= _My_data._Myres - _Old_size) {
+    _My_data._Mysize = _Old_size + _Count;
+    char* const _Old_ptr = _My_data._Myptr();
+    char_traits<char>::assign(_Old_ptr + _Old_size, _Count, _Ch);
+    char_traits<char>::assign(_Old_ptr[_Old_size + _Count], char());
+    return (*this);
+  }
+  return (_Reallocate_grow_by(_Count,
+                              [](char* const _New_ptr, const char* const _Old_ptr, const size_type _Old_size,
+                                 const size_type _Count, const char _Ch) {
+                                char_traits<char>::copy(_New_ptr, _Old_ptr, _Old_size);
+                                char_traits<char>::assign(_New_ptr + _Old_size, _Count, _Ch);
+                                char_traits<char>::assign(_New_ptr[_Old_size + _Count], char());
+                              },
+                              _Count, _Ch));
+}
+
+// OFFSET: 0x004451D9
+// FUNCTION: fn_02516
+template <>
+basic_string<char> collate<char>::do_transform(const char* _First, const char* _Last) const {
+  size_t _Count;
+  basic_string<char> _Str;
+  for (_Count = static_cast<size_t>(_Last - _First); 0 < _Count;) {
+    _Str.resize(_Count);
+    if ((_Count = _LStrxfrm(&*_Str.begin(), &*_Str.begin() + _Str.size(), _First, _Last, &_Coll)) <= _Str.size())
+      break;
+  }
+  _Str.resize(_Count);
+  return (_Str);
+}
+
+// OFFSET: 0x00445285
+// FUNCTION: fn_02519
+template <>
+vector<bool>::iterator vector<bool>::end() noexcept {
+  return (begin() + static_cast<difference_type>(this->_Mysize));
+}
+
+// OFFSET: 0x004452A8
+// FUNCTION: fn_02520
+template <>
+vector<unsigned int>::iterator vector<unsigned int>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First._Ptr != _Last._Ptr) {
+    const pointer _Newlast = _Move_unchecked(_Last._Ptr, this->_Mylast(), const_cast<pointer>(_First._Ptr));
+    _Destroy(_Newlast, this->_Mylast());
+    this->_Mylast() = _Newlast;
+  }
+  return (iterator(const_cast<pointer>(_First._Ptr), addressof(this->_Get_data())));
+}
+
+// OFFSET: 0x004452D7
+// FUNCTION: fn_02521
+template <>
+vector<bool>::iterator vector<bool>::erase(const_iterator _First_arg, const_iterator _Last_arg) {
+  iterator _First = _Make_iter(_First_arg);
+  iterator _Last = _Make_iter(_Last_arg);
+  difference_type _Off = _First - begin();
+  if (_First != _Last) {
+    iterator _Next = copy(_Last, end(), _First);
+    _Trim(static_cast<size_type>(_Next - begin()));
+  }
+  return (begin() + _Off);
+}
+
+// OFFSET: 0x0044537D
+// FUNCTION: fn_02522
+template <>
+inline bool regex_traits<char>::isctype(char _Ch, char_class_type _Fx) const {
+  if (_Fx != (char_class_type)(-1))
+    return (_Getctype()->is(_Fx, _Ch));
+  else
+    return (_Ch == '_' || _Getctype()->is(_Ch_alnum, _Ch));
+}
+
+// OFFSET: 0x004454C3
+// FUNCTION: fn_02526
+template <>
+void vector<bool>::resize(size_type _Newsize, bool _Val) {
+  if (size() < _Newsize)
+    _Insert_n(end(), _Newsize - size(), _Val);
+  else if (_Newsize < size())
+    erase(begin() + static_cast<difference_type>(_Newsize), end());
+}
+
+// OFFSET: 0x0044553F
+// FUNCTION: fn_02527
+template <>
+basic_string<char> collate<char>::transform(const char* _First, const char* _Last) const {
+  return (do_transform(_First, _Last));
+}
+
+// OFFSET: 0x00445573
+// FUNCTION: fn_02528
+template <>
+inline char regex_traits<char>::translate(char _Ch) const {
+  basic_string<char> _Res = _Getcoll()->transform(&_Ch, &_Ch + 1);
+  return (_Res.length() == 1 ? _Res[0] : _Ch);
+}
+
 }
 
 namespace {
@@ -1396,6 +1563,16 @@ typedef _Tmap_traits<int, lCBuffer, less<int>, allocator<pair<const int, lCBuffe
 
 template <>
 void _Tree<RxBufTraits>::_Erase(RxBufNode* _Rootnode);
+
+template <>
+void allocator<RxBufNode>::deallocate(RxBufNode* _Ptr, size_t _Count);
+
+// OFFSET: 0x00445097
+// FUNCTION: fn_02507
+template <>
+void allocator<RxBufNode>::deallocate(RxBufNode* _Ptr, size_t _Count) {
+  _Deallocate<8, 0>(_Ptr, _Count * sizeof(RxBufNode));
+}
 
 // OFFSET: 0x004441BA
 // FUNCTION: fn_02474
