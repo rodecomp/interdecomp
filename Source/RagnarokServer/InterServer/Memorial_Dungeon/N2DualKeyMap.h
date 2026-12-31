@@ -67,6 +67,8 @@ public:
   Iterator begin() {
     return Iterator(m_Map1.begin());
   }
+  // OFFSET: 0x00430D3F
+  // FUNCTION: fn_01624
   Iterator end() {
     return Iterator(m_Map1.end());
   }

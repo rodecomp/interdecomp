@@ -509,8 +509,131 @@ void CMemorialDungeonMgr::fn_01604(const int in_ZSID, unsigned long* in_pTime) {
   }
 }
 
+// OFFSET: 0x0042FDD2
+// FUNCTION: fn_01606
+void CMemorialDungeonMgr::fn_01606(const unsigned long in_hPartyID, const unsigned long in_AID, const unsigned long in_GID,
+                                   const std::string in_MapName) {
+  int memorialDungeonID = fn_02776(in_MapName);
+  if (memorialDungeonID <= 0) {
+    return;
+  }
 
+  N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.find2(memorialDungeonID);
+  if (m_Dungeons.end() == itor) {
+    return;
+  }
 
+  CMemorialDungeon* dungeon = *itor;
+  if (dungeon->m_State != CMemorialDungeon::STATE_RUN || in_hPartyID != dungeon->m_hPartyID) {
+    SendMemorialDungeonCommand(dungeon->m_RequestZSID, in_GID, in_AID, 0);
+    return;
+  }
+  if (dungeon->m_Players.size() >= dungeon->m_MaxPlayer) {
+    SendMemorialDungeonCommand(dungeon->m_RequestZSID, in_GID, in_AID, 2);
+    return;
+  }
+  dungeon->fn_01516(in_AID, in_GID);
+}
+
+// OFFSET: 0x0042FF72
+// FUNCTION: fn_01608
+void CMemorialDungeonMgr::fn_01608(const int in_ZSID, const unsigned long in_AID, const unsigned long in_GID, const unsigned long in_hPartyID,
+                                   const std::string in_MapName) {
+  N2DualKeyMap<unsigned long, unsigned long, CMemorialDungeonReservedPlayer>::Iterator itor = m_ReservedPlayers.find2(in_hPartyID);
+  if (m_ReservedPlayers.end() != itor) {
+    CMemorialDungeonReservedPlayer& player = *itor;
+    fn_01486(player.m_ZSID, player.m_hPartyID, player.m_Queue, player.m_Name);
+    return;
+  }
+
+  N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator dungeonItor = m_Dungeons.find(in_hPartyID);
+  if (m_Dungeons.end() != dungeonItor) {
+    CMemorialDungeon* dungeon = *dungeonItor;
+    fn_01484(dungeon->m_RequestZSID, dungeon->m_hPartyID, dungeon->fn_01280(), dungeon->fn_01524(CMemorialDungeon::TIMER_LIVE_TIME),
+             dungeon->fn_01524(CMemorialDungeon::TIMER_NO_PLAYER));
+  }
+  fn_01606(in_hPartyID, in_AID, in_GID, in_MapName);
+}
+
+// OFFSET: 0x004301F8
+// FUNCTION: fn_01611
+void CMemorialDungeonMgr::Update() {
+  for (N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.begin(); m_Dungeons.end() != itor;) {
+    CMemorialDungeon* dungeon = *itor;
+    if (dungeon->m_State == CMemorialDungeon::STATE_DESTROYED) {
+      delete dungeon;
+      itor = m_Dungeons.erase(itor);
+    } else {
+      dungeon->fn_01519();
+      ++itor;
+    }
+  }
+
+  N2DualKeyMap<unsigned long, unsigned long, CMemorialDungeonReservedPlayer>::Iterator reservedItor = m_ReservedPlayers.begin();
+  if (m_ReservedPlayers.end() == reservedItor) {
+    return;
+  }
+
+  CMemorialDungeonReservedPlayer& player = *reservedItor;
+  const unsigned long currentTime = timeGetTime();
+  if (!player.m_bCreated) {
+    if (player.m_LastNotifyTime + CMemorialDungeonConfig::GetObj()->m_Timeout * 1000 > currentTime) {
+      return;
+    }
+    if (m_LastTime + 1000 > currentTime) {
+      return;
+    }
+    m_LastTime = currentTime;
+
+    if (!m_bConfig) {
+      CMemorialDungeonFileLog::GetObj()->fn_02615(
+          "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 115, 0,
+          player.m_hPartyID, "fail Subscription inter server configuration");
+      fn_01481(player.m_ZSID, player.m_hPartyID, 7, player.m_Name);
+      SendMemorialDungeonChange(player.m_ZSID, player.m_hPartyID, 4, 0);
+      m_ReservedPlayers.erase(reservedItor);
+      NotifyQueue();
+      return;
+    }
+
+    int result = Create(player);
+    if (result == 1) {
+      CMemorialDungeonFileLog::GetObj()->fn_02615(
+          "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 145, 0,
+          player.m_hPartyID, "create start.");
+      player.m_bCreated = true;
+    } else if (result != 0) {
+      CMemorialDungeonFileLog::GetObj()->fn_02615(
+          "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 157, 0,
+          player.m_hPartyID, "fail create");
+      fn_01481(player.m_ZSID, player.m_hPartyID, 6, player.m_Name);
+      SendMemorialDungeonChange(player.m_ZSID, player.m_hPartyID, 4, 0);
+      m_ReservedPlayers.erase(reservedItor);
+      NotifyQueue();
+    }
+    return;
+  }
+
+  if (currentTime - m_LastTime > 600000) {
+    NCriticalErrorLog::GetObj()->WriteFmt(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 189,
+        "\xB8\xDE\xB8\xF0\xB8\xAE\xBE\xF3\xB4\xF8\xC1\xAF\xC0\xCC 10\xBA\xD0\xB5\xBF\xBE\xC8 idle\xBB\xF3\xC5\xC2 \xC0\xD4\xB4\xCF\xB4\xD9.");
+    NCriticalErrorLog::GetObj()->WriteFmt(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 190,
+        "\xB8\xDE\xB8\xF0\xB8\xAE\xBE\xF3\xB4\xF8\xC1\xAF\xB8\xED:%s \xC6\xC4\xC6\xBC\xB8\xED:%s", player.m_Name.c_str(), player.m_MemorialDungeonName.c_str());
+
+    N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator dungeonItor = m_Dungeons.find(player.m_hPartyID);
+    if (m_Dungeons.end() != dungeonItor) {
+      CMemorialDungeon* dungeon = *dungeonItor;
+      NCriticalErrorLog::GetObj()->WriteFmt(
+          "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 198,
+          "\xBB\xF3\xC5\xC2(%d) \xC5\xB8\xB0\xD9ZsvrID(%d)", dungeon->m_State, dungeon->m_ZSID);
+      N3MessageMgr::GetObj()->Post(dungeon->GetMyID(), 0xB0003, 0, 0);
+    }
+    m_ReservedPlayers.erase(reservedItor);
+    NotifyQueue();
+  }
+}
 
 // OFFSET: 0x004305DE
 // FUNCTION: fn_01612
