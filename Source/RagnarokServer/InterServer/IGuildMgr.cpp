@@ -97,6 +97,31 @@ CIGuildMgr* CIGuildMgr::m_cpSelf = NULL;
 
 
 
+
+// OFFSET: 0x0041EA11
+// FUNCTION: fn_01041
+template <>
+CMemoryMgr<CIGuildInfo>::CMemoryMgr() : m_MemoryPool(NULL), m_MemoryCnt(0) {
+  InitializeCriticalSection(&m_cs);
+}
+
+// OFFSET: 0x0041EABC
+// FUNCTION: fn_01044
+template <>
+CMemoryMgr<CIGuildInfo>::~CMemoryMgr() {
+  if (m_MemoryPool != NULL) {
+    for (int i = 0; i < m_MemoryCnt; ++i) {
+      if (m_MemoryPool[i].m_pObject != NULL) {
+        delete m_MemoryPool[i].m_pObject;
+        m_MemoryPool[i].m_pObject = NULL;
+      }
+    }
+    delete[] m_MemoryPool;
+    m_MemoryPool = NULL;
+  }
+  DeleteCriticalSection(&m_cs);
+}
+
 // OFFSET: 0x0041EEAE
 // FUNCTION: fn_01051
 void CIGuildMgr::fn_01051(unsigned long GDID) {
