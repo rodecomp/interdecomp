@@ -661,13 +661,15 @@ RxVbIt copy_backward<RxVbIt, RxVbIt>(RxVbIt _First, RxVbIt _Last, RxVbIt _Dest) 
   return (_Dest);
 }
 
+typedef sub_match<const char*> RxSubMatch;
+
 // OFFSET: 0x0044047E
 // FUNCTION: fn_02304
 template <>
-sub_match<const char*>* _Uninitialized_move_unchecked1<sub_match<const char*>*, sub_match<const char*>*>(
-    sub_match<const char*>* _First, sub_match<const char*>* _Last, sub_match<const char*>* _Dest,
-    _General_ptr_iterator_tag) {
-  _Uninitialized_backout<sub_match<const char*>*> _Backout{_Dest};
+RxSubMatch* _Uninitialized_move_al_unchecked<RxSubMatch*, RxSubMatch*, allocator<RxSubMatch> >(
+    RxSubMatch* _First, RxSubMatch* const _Last, RxSubMatch* const _Dest, allocator<RxSubMatch>& _Al,
+    _General_ptr_iterator_tag, _Any_tag) {
+  _Uninitialized_backout_al<RxSubMatch*, allocator<RxSubMatch> > _Backout{_Dest, _Al};
   for (; _First != _Last; ++_First) {
     _Backout._Emplace_back(move(*_First));
   }
@@ -677,9 +679,15 @@ sub_match<const char*>* _Uninitialized_move_unchecked1<sub_match<const char*>*, 
 // OFFSET: 0x0044045B
 // FUNCTION: fn_02303
 template <>
-sub_match<const char*>* _Uninitialized_move_unchecked<sub_match<const char*>*, sub_match<const char*>*>(
-    sub_match<const char*>* _First, sub_match<const char*>* _Last, sub_match<const char*>* _Dest) {
-  return (_Uninitialized_move_unchecked1(_First, _Last, _Dest, _Ptr_move_cat(_First, _Dest)));
+RxSubMatch* _Uninitialized_move<RxSubMatch*, RxSubMatch*, allocator<RxSubMatch> >(
+    RxSubMatch* const _First, RxSubMatch* const _Last, RxSubMatch* _Dest, allocator<RxSubMatch>& _Al) {
+  const auto _UFirst = _Get_unwrapped(_First);
+  const auto _ULast = _Get_unwrapped(_Last);
+  const auto _UDest = _Get_unwrapped_n(_Dest, _Idl_distance<RxSubMatch*>(_UFirst, _ULast));
+  _Seek_wrapped(_Dest, _Uninitialized_move_al_unchecked(
+      _UFirst, _ULast, _UDest, _Al, _Ptr_move_cat(_UFirst, _UDest),
+      _Uses_default_construct_t<allocator<RxSubMatch>, decltype(_Unfancy(_UDest)), decltype(move(*_UFirst))>()));
+  return (_Dest);
 }
 
 // OFFSET: 0x004404A4
