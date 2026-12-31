@@ -234,9 +234,9 @@ void CParty::fn_00426(PARTY_OPTION option) {
   m_itemPickupRule = option.itemRule.pickup;
   m_itemDivideRule = option.itemRule.divide;
 
+  PACKET_IZ_PARTY_OPTION packet;
   for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
     if ((*it)->m_state == 0) {
-      PACKET_IZ_PARTY_OPTION packet;
       packet.PacketType = 0x29E9;
       packet.AID = (*it)->m_AID;
       packet.partyID = fn_00433();
