@@ -28,7 +28,10 @@
  "units": {
   "Source/RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CAddClanMemberADBWork.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CCharacterDBManager.cpp": 0,
+  "Source/RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CCharacterDBThread.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CDeleteClanMemberADBWork.cpp": 0,
+  "Source/RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CRequestCharacterDBWorkMessage.cpp": 0,
+  "Source/RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CResponseCharacterDBWorkMessage.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CUpdateClanMemberADBWork.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBManager.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBThread.cpp": 0,
