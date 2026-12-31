@@ -21,7 +21,7 @@ NAsyncWorkPtr::NAsyncWorkPtr(NRecycleObjectPoolMgr* in_cpPool, std::string in_Na
 // FUNCTION: fn_02245
 NAsyncWorkPtr::~NAsyncWorkPtr() {
   if (m_cpWork != NULL) {
-    m_cpPool->Free(m_cpWork->fn_00205(), m_cpWork);
+    m_cpPool->Free(m_cpWork->GetName(), m_cpWork);
     m_cpWork = NULL;
   }
 }

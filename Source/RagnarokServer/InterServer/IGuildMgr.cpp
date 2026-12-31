@@ -1,5 +1,6 @@
 #include <winsock2.h>
 #include <windows.h>
+#include <stdio.h>
 #include <cstring>
 #include <list>
 #include <map>
@@ -93,9 +94,7 @@ struct PACKET_IZ_GUILD_NAME {
 };
 #pragma pack(pop)
 
-int fn_01283(int type);
-
-void fn_00309(char* buffer, size_t size, size_t count, const char* format, ...);
+int GetGuildWarEnabled(int type);
 
 // GLOBAL: gl_00081
 CIGuildMgr* CIGuildMgr::m_cpSelf = NULL;
@@ -620,7 +619,7 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
   position->PenaltyRight = 1;
   position->StorageRight = 1;
   position->PositionID = 0;
-  fn_00309(position->PosName, sizeof(position->PosName), sizeof(position->PosName), "Master");
+  _snprintf_s(position->PosName, sizeof(position->PosName), sizeof(position->PosName), "Master");
   position->Service = 0;
   memcpy(positions, position, sizeof(GUILDMPOSITION));
   g_guildInfoDB.InsertGuildMPosition(position);
@@ -640,7 +639,7 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
     position->JoinRight = 0;
     position->PenaltyRight = 0;
     position->StorageRight = 0;
-    fn_00309(position->PosName, sizeof(position->PosName), sizeof(position->PosName), "Position %d", i + 1);
+    _snprintf_s(position->PosName, sizeof(position->PosName), sizeof(position->PosName), "Position %d", i + 1);
     position->Service = 0;
     position->Grade = i;
     position->PositionID = i;
@@ -666,7 +665,7 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
   resultPacket.result = 0;
   CZsvrMgr::GetObj()->Send(zsid, sizeof(resultPacket), reinterpret_cast<const char*>(&resultPacket));
   guild->UpdateMemberStatus(zsid, AID, GID, 1);
-  if (fn_01283(0)) {
+  if (GetGuildWarEnabled(0)) {
     guild->fn_00971(TRUE);
   }
 }
@@ -787,7 +786,7 @@ void CIGuildMgr::DeleteGuild(unsigned long GDID) {
     m_guildInfo.erase(it);
   }
 
-  if (fn_01283(0)) {
+  if (GetGuildWarEnabled(0)) {
     PACKET_IZ_DELETE_GUILD packet;
     packet.PacketType = 0x298C;
     packet.GDID = GDID;

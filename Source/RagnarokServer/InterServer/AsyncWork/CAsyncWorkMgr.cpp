@@ -28,7 +28,7 @@ void CAsyncWorkMgr::fn_01406() {
   CAsyncWorkSample* sample = static_cast<CAsyncWorkSample*>(work.Get());
   if (sample != NULL) {
     sample->Set();
-    this->fn_02254(work);
+    this->Request(work);
   }
 }
 

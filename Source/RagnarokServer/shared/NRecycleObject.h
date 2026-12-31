@@ -13,5 +13,8 @@ public:
   virtual ~NRecycleObject() {
   }
 
-  std::string fn_00205() const;
+  // FOLDED: fn_00205
+  std::string GetName() const {
+    return m_name;
+  }
 };

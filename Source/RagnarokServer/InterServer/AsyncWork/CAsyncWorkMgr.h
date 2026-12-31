@@ -24,7 +24,6 @@ private:
   virtual ~CAsyncWorkMgr();
 
   bool fn_01052();
-  void fn_02254(const NAsyncWorkPtr& in_Work);
 
 public:
   // INLINED
