@@ -25,6 +25,7 @@ public:
 
 public:
   static bool CreateInstance();
+  static void DestroyInstance();
   // INLINED
   static NMessageMgr* GetObj() {
     return m_cpSelf;

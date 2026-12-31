@@ -7,6 +7,20 @@
 // GLOBAL: gl_00149
 NMessageMgr* NMessageMgr::m_cpSelf = NULL;
 
+// OFFSET: 0x00455441
+// FUNCTION: fn_02755
+NMessageMgr::NMessageMgr() {
+  m_bOK = false;
+  ::InitializeCriticalSection(&m_CS);
+  m_bOK = true;
+}
+
+// OFFSET: 0x00455482
+// FUNCTION: fn_02756
+NMessageMgr::~NMessageMgr() {
+  ::DeleteCriticalSection(&m_CS);
+}
+
 // OFFSET: 0x00455502
 // FUNCTION: fn_02758
 bool NMessageMgr::CreateInstance() {
@@ -19,6 +33,15 @@ bool NMessageMgr::CreateInstance() {
     return false;
   }
   return true;
+}
+
+// OFFSET: 0x00455563
+// FUNCTION: fn_04773
+void NMessageMgr::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
 }
 
 // OFFSET: 0x0045557B
