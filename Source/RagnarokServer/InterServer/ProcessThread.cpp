@@ -255,6 +255,34 @@ void CProcessThread::DestroyInstance() {
 CProcessThread* fn_01308() {
   return CProcessThread::GetObj();
 }
+// OFFSET: 0x00427C8A
+// FUNCTION: fn_01309
+std::pair<bool, std::string> CheckDBBoot() {
+  NODBCSessionHandler characterSession(g_characterDSN);
+  SQLRETURN result = characterSession.fn_01922("{ call usp_isvr_boot }");
+  if (SQL_SUCCESS == result || SQL_SUCCESS_WITH_INFO == result) {
+    NODBCSessionHandler globalSession(g_globalDSN);
+    result = globalSession.fn_01922("{ call usp_isvr_boot_gl }");
+    if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
+      if (SQL_NO_DATA != result) {
+        NCriticalErrorLog::GetObj()->WriteFmtAlways(
+            "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 410, "%s",
+            globalSession.GetErrorString().c_str());
+        globalSession.fn_02260();
+      }
+      return std::pair<bool, std::string>(std::pair<bool, const char*>(false, "GlobalDB - usp_isvr_boot call"));
+    }
+    return std::pair<bool, std::string>(std::pair<bool, const char*>(true, "good"));
+  }
+
+  if (SQL_NO_DATA != result) {
+    NCriticalErrorLog::GetObj()->WriteFmtAlways(
+        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 391, "%s",
+        characterSession.GetErrorString().c_str());
+    characterSession.fn_02260();
+  }
+  return std::pair<bool, std::string>(std::pair<bool, const char*>(false, "CharcterDB - usp_isvr_boot call"));
+}
 
 // OFFSET: 0x00427E73
 // FUNCTION: fn_01310
@@ -320,3 +348,40 @@ namespace std {
 
 template class std::map<std::string, int>;
 template class std::map<unsigned int, int>;
+// OFFSET: 0x00427EAB
+// FUNCTION: fn_01312
+CProcessResult InitializeProcess() {
+  std::pair<bool, std::string> bootResult = CheckDBBoot();
+  const char* message = "";
+  std::string bootMessage;
+  bool useBootMessage = false;
+  int line = 166;
+  bool ok = false;
+  if (!bootResult.first) {
+    bootMessage = bootResult.second;
+    useBootMessage = true;
+    line = 141;
+  } else if (!NMessageMgr::CreateInstance()) {
+    message = "NMessageMgr::CreateInstance()";
+    line = 145;
+  } else if (!CAsyncWorkMgr::CreateInstance(20)) {
+    message = "CAsyncWorkMgr::CreateInstance()";
+    line = 149;
+  } else if (!InstanceCAsyncWorkMgr()->fn_02255()) {
+    message = "InstanceCAsyncWorkMgr()->Start()";
+    line = 150;
+  } else {
+    InstanceCAsyncWorkMgr()->fn_01406();
+    ok = true;
+  }
+  if (useBootMessage) {
+    CProcessResult result(false, bootMessage,
+                          "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", line);
+    result.m_bOK = ok;
+    return result;
+  }
+  CProcessResult result(false, message,
+                        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", line);
+  result.m_bOK = ok;
+  return result;
+}
