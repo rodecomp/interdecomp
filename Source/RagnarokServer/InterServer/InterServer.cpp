@@ -12,7 +12,11 @@
 #include "RagnarokServer/InterServer/GVar.h"
 #include "RagnarokServer/InterServer/ProcessThread.h"
 #include "RagnarokServer/shared/N3DataTransferMgr.h"
+#include "RagnarokServer/shared/N3Inter.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
+#include "RagnarokServer/shared/N3MessageQueue.h"
+#include "RagnarokServer/shared/N3Object.h"
+#include "RagnarokServer/shared/N3Thread.h"
 #include "RagnarokServer/shared/NIPAddr.h"
 #include "RagnarokServer/InterServer/IGuildInfoDB.h"
 #include "RagnarokServer/InterServer/IGuildMgr.h"
@@ -349,21 +353,37 @@ std::string CInterServerConfigMgr::GetGlobalInfoPwd() {
   return m_GlobalInfoPwd;
 }
 
-class CServerAddress {
+class CZsvrAcceptThread : public N3Thread, public N3Inter, public N3Object {
 public:
-  /* 0000 */ char unknown_0000[0x178];
-  /* 0178 */ NIPAddr m_IPAddr;
+  static CZsvrAcceptThread* m_cpSelf;
+
+private:
+  /* 0038 */ bool m_bOK;
+  /* 003C */ N3MessageQueue m_MessageQueue;
+  /* 0074 */ SOCKET m_ListenSocket;
+  /* 0078 */ fd_set m_ReadSet;
+  /* 017C */ unsigned long m_IPAddr;
   /* 0180 */ short m_Port;
 
-  NIPAddr fn_01276();
-  int fn_01279();
+public:
+  static bool CreateInstance(const unsigned long in_IPAddr, const short in_Port);
+  static void DestroyInstance();
+  // INLINED
+  static CZsvrAcceptThread* GetObj() {
+    return m_cpSelf;
+  }
+  bool Begin();
+  // OFFSET: 0x004257B6
+  // FUNCTION: fn_01276
+  NIPAddr fn_01276() {
+    return NIPAddr(m_IPAddr);
+  }
+  // OFFSET: 0x0042585C
+  // FUNCTION: fn_01279
+  int fn_01279() {
+    return m_Port;
+  }
 };
-
-// OFFSET: 0x004257B6
-// FUNCTION: fn_01276
-NIPAddr CServerAddress::fn_01276() {
-  return NIPAddr(m_IPAddr.m_IPAddr);
-}
 
 // OFFSET: 0x004257EA
 // FUNCTION: fn_01277
@@ -375,12 +395,6 @@ std::string CInterServerConfigMgr::GetIPInfoPwd() {
 // FUNCTION: fn_01278
 std::string CInterServerConfigMgr::GetLogPwd() {
   return m_LogPwd;
-}
-
-// OFFSET: 0x0042585C
-// FUNCTION: fn_01279
-int CServerAddress::fn_01279() {
-  return m_Port;
 }
 
 // OFFSET: 0x00425864
@@ -434,18 +448,21 @@ BOOL InitWindow(HINSTANCE in_hInstance, int in_nCmdShow) {
 #include "RagnarokServer/shared/CServerInfoMgr.h"
 #include "RagnarokServer/shared/MyMiniDumpUnhandledExceptionHandler.h"
 #include "RagnarokServer/shared/N2System/DBLog/N2DBLogMgr.h"
-#include "RagnarokServer/shared/N3Thread.h"
 #include "RagnarokServer/shared/ThreadSafeBuffer.h"
 
-bool fn_01281(HINSTANCE in_hInstance, int in_nCmdShow);
 PairBoolString fn_01286();
-void fn_01272();
 
 class CCharacterDBManager {
+private:
+  static CCharacterDBManager* m_cpSelf;
+
 public:
   static bool CreateInstance(const std::string& in_ConnectStr);
   static void DestroyInstance();
-  static CCharacterDBManager* GetObj();
+  // INLINED
+  static CCharacterDBManager* GetObj() {
+    return m_cpSelf;
+  }
   bool Begin();
   void Connect();
   void End();
@@ -459,20 +476,11 @@ public:
   void End();
 };
 
-class CZsvrAcceptThread : public N3Thread {
-public:
-  static CZsvrAcceptThread* m_cpSelf;
-  static bool CreateInstance(const unsigned long in_IPAddr, const short in_Port);
-  static void DestroyInstance();
-  NIPAddr fn_01276();
-  int fn_01279();
-};
-
 // GLOBAL: gl_00214
 int g_usePrivateIP;
 
 // GLOBAL: gl_00245
-int g_unknown4e2f4c;
+bool g_unknown4e2f4c;
 
 // GLOBAL: gl_00246
 int g_unknown4e2f18;
@@ -493,7 +501,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     MessageBoxA(NULL, "Another Inter Server is Still Executing", NULL, MB_OK);
     return 0;
   }
-  if (!fn_01281(hInstance, nCmdShow))
+  if (!InitWindow(hInstance, nCmdShow))
     return 0;
 
   PairBoolString startup = fn_01286();
@@ -502,31 +510,30 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     return 0;
   }
 
-  int serverID = CServerInfoMgr::GetObj()->m_LocalServerInfo.m_SID;
-  unsigned long ipAddr = CServerInfoMgr::GetObj()->GetServerPrivateIPAddr(serverID);
+  unsigned long ipAddr = CServerInfoMgr::GetObj()->GetServerPrivateIPAddr(CServerInfoMgr::GetObj()->m_LocalServerInfo.m_SID);
   if (ipAddr == 0)
     g_usePrivateIP = 0;
   int port;
-  if (g_usePrivateIP == 0) {
+  if (g_usePrivateIP != 0) {
+    port = CServerInfoMgr::GetObj()->GetServerPrivatePort(CServerInfoMgr::GetObj()->m_LocalServerInfo.m_SID);
+  } else {
     ipAddr = CServerInfoMgr::GetObj()->GetLocalIPAddr(0);
     port = CServerInfoMgr::GetObj()->m_LocalServerInfo.m_Port;
-  } else {
-    port = CServerInfoMgr::GetObj()->GetServerPrivatePort(serverID);
   }
-  port &= 0xFFFF;
+  const unsigned short acceptPort = static_cast<unsigned short>(port);
 
   MSG msg;
   memset(&msg, 0, sizeof(msg));
   int idleCount = 0;
 
-  std::string globalDSN = "FILEDSN=.\\" + std::string("globalinfo.dsn") + ";PWD=" + CInterServerConfigMgr::GetObj()->GetGlobalInfoPwd();
+  std::string globalDSN = std::string("FILEDSN=.\\") + std::string("globalinfo.dsn") + std::string(";PWD=") + CInterServerConfigMgr::GetObj()->GetGlobalInfoPwd();
   if (!CGlobalDBManager::CreateInstance(globalDSN))
     MessageBoxA(NULL, "CGlobalDBManager::CreateInstance()", "CGlobalDBManager", MB_OK);
   if (!CGlobalDBManager::GetObj()->Begin())
     MessageBoxA(NULL, "InstanceCGlobalDBManager()->Start()", "CGlobalDBManager", MB_OK);
   CGlobalDBManager::GetObj()->Connect();
 
-  std::string characterDSN = "FILEDSN=.\\" + std::string("character.dsn") + ";PWD=" + CInterServerConfigMgr::GetObj()->GetCharacterPwd();
+  std::string characterDSN = std::string("FILEDSN=.\\") + std::string("character.dsn") + std::string(";PWD=") + CInterServerConfigMgr::GetObj()->GetCharacterPwd();
   if (!CCharacterDBManager::CreateInstance(characterDSN))
     MessageBoxA(NULL, "CCharacterDBManager::CreateInstance()", "CCharacterDBManager", MB_OK);
   if (!CCharacterDBManager::GetObj()->Begin())
@@ -534,9 +541,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
   CCharacterDBManager::GetObj()->Connect();
 
   std::string logDSN = "";
-  logDSN = "FILEDSN=.\\" + std::string("log.dsn") + ";PWD=" + CInterServerConfigMgr::GetObj()->GetLogPwd();
-  int logThreadNum = GetPrivateProfileIntA("SETTING", "database log work thread number", 2, g_interServerConfigFile);
-  if (!N2DBLogMgr::CreateInstance(logThreadNum, logDSN)) {
+  logDSN = std::string("FILEDSN=.\\") + std::string("log.dsn") + ";PWD=" + CInterServerConfigMgr::GetObj()->GetLogPwd();
+  if (!N2DBLogMgr::CreateInstance(GetPrivateProfileIntA("SETTING", "database log work thread number", 2, g_interServerConfigFile), logDSN)) {
     MessageBoxA(NULL, "DB Log Manager Error", "N2DBLogMgr", MB_OK);
     return 0;
   }
@@ -561,7 +567,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     return 0;
   }
   CZsvrAcceptHandler::GetObj()->Init(g_usePrivateIP != 0, 40);
-  if (!CZsvrAcceptThread::CreateInstance(ipAddr, static_cast<short>(port))) {
+  if (!CZsvrAcceptThread::CreateInstance(ipAddr, acceptPort)) {
     MessageBoxA(NULL, "Create Instance Error", "CZsvrAcceptThread", MB_OK);
     return 0;
   }
@@ -571,30 +577,28 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
   }
   CMsvrAcceptHandler::GetObj()->Init(40);
 
-  char mgrIPBuffer[260];
-  memset(mgrIPBuffer, 0, sizeof(mgrIPBuffer));
-  GetPrivateProfileStringA("Server Manager", "ip", "127.0.0.1", mgrIPBuffer, sizeof(mgrIPBuffer), g_interServerConfigFile);
-  NIPAddr mgrIPAddr = NIPAddr(std::string(mgrIPBuffer));
-  int mgrPort = GetPrivateProfileIntA("Server Manager", "port", 4000, g_interServerConfigFile);
-  unsigned long mgrIP = mgrIPAddr.m_IPAddr;
-  if (mgrIP == NIPAddr(std::string("127.0.0.1")).m_IPAddr) {
-    mgrIP = NIPAddr(CServerInfoMgr::GetObj()->GetServerIPAddr(serverID)).m_IPAddr;
-    mgrPort = CServerInfoMgr::GetObj()->GetServerPort(serverID);
-  }
+  {
+    char mgrIPBuffer[260] = "127.0.0.1";
+    GetPrivateProfileStringA("Server Manager", "ip", "127.0.0.1", mgrIPBuffer, sizeof(mgrIPBuffer), g_interServerConfigFile);
+    NIPAddr mgrIPAddr = NIPAddr(std::string(mgrIPBuffer));
+    int mgrPort = GetPrivateProfileIntA("Server Manager", "port", 4000, g_interServerConfigFile);
+    if (mgrIPAddr.m_IPAddr == NIPAddr(std::string("127.0.0.1")).m_IPAddr) {
+      mgrIPAddr = NIPAddr(CServerInfoMgr::GetObj()->GetServerIPAddr(CServerInfoMgr::GetObj()->m_LocalServerInfo.m_SID));
+      mgrPort = CServerInfoMgr::GetObj()->GetServerPort(CServerInfoMgr::GetObj()->m_LocalServerInfo.m_SID);
+    }
 
-  bool duplicate = mgrIP == CZsvrAcceptThread::m_cpSelf->fn_01276().m_IPAddr && mgrPort == CZsvrAcceptThread::m_cpSelf->fn_01279();
-  if (duplicate) {
-    char buffer[1024];
-    memset(buffer, 0, sizeof(buffer));
-    NIPAddr zsvrIPAddr = CZsvrAcceptThread::m_cpSelf->fn_01276();
-    sprintf_s(buffer, sizeof(buffer), "duplicate accept ip/port found\nZSVR %s(%d)\nMGR %s(%d)",
-              fn_02420(zsvrIPAddr), CZsvrAcceptThread::m_cpSelf->fn_01279(), fn_02420(mgrIPAddr), mgrPort);
-    MessageBoxA(NULL, buffer, "MGR Accept Thread", MB_OK);
-    ExitProcess(0);
-  }
-  if (!CMsvrAcceptThread::CreateInstance(NIPAddr(mgrIP), static_cast<short>(mgrPort))) {
-    MessageBoxA(NULL, "Create Instance Error", "CMsvrAcceptThread", MB_OK);
-    ExitProcess(0);
+    if (mgrIPAddr.m_IPAddr == CZsvrAcceptThread::GetObj()->fn_01276().m_IPAddr && mgrPort == CZsvrAcceptThread::GetObj()->fn_01279()) {
+      char buffer[1024];
+      memset(buffer, 0, sizeof(buffer));
+      _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "duplicate accept ip/port found\nZSVR %s(%d)\nMGR %s(%d)",
+                  fn_02420(CZsvrAcceptThread::GetObj()->fn_01276()), CZsvrAcceptThread::GetObj()->fn_01279(), fn_02420(mgrIPAddr), mgrPort);
+      MessageBoxA(NULL, buffer, "MGR Accept Thread", MB_OK);
+      ExitProcess(0);
+    }
+    if (!CMsvrAcceptThread::CreateInstance(mgrIPAddr, mgrPort)) {
+      MessageBoxA(NULL, "Create Instance Error", "CMsvrAcceptThread", MB_OK);
+      ExitProcess(0);
+    }
   }
   if (!N2DBLogMgr::GetObj()->Start()) {
     MessageBoxA(NULL, "Start() Error", "N2DBLogMgr", MB_OK);
@@ -604,7 +608,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     MessageBoxA(NULL, "Start() Error", "ProcessThread", MB_OK);
     return 0;
   }
-  if (!CZsvrAcceptThread::m_cpSelf->Begin()) {
+  if (!CZsvrAcceptThread::GetObj()->Begin()) {
     MessageBoxA(NULL, "Start() Error", "InstanceCZsvrAcceptThread", MB_OK);
     return 0;
   }
@@ -613,24 +617,23 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     return 0;
   }
 
-  g_unknown4e2f4c = 1;
+  g_unknown4e2f4c = true;
   while (msg.message != WM_QUIT) {
-    if (!PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) {
-      int count = idleCount;
-      int next = idleCount + 1;
-      if (idleCount > 100)
-        Sleep(1);
-      idleCount = count < 101 ? next : 0;
-      if (g_unknown4e2f18 == 1 && g_userMgr.GetUserCount() == 0)
-        DestroyWindow(g_mainWindow);
-    } else {
+    if (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) {
       TranslateMessage(&msg);
       DispatchMessageA(&msg);
+    } else {
+      if (idleCount++ > 100) {
+        Sleep(1);
+        idleCount = 0;
+      }
+      if (g_unknown4e2f18 == 1 && g_userMgr.GetUserCount() == 0)
+        DestroyWindow(g_mainWindow);
     }
   }
 
   CNpcProvideExpInfoMgr::GetObj()->SaveToDB();
-  CZsvrAcceptThread::m_cpSelf->End();
+  CZsvrAcceptThread::GetObj()->End();
   CZsvrAcceptThread::DestroyInstance();
   CZsvrAcceptHandler::DestroyInstance();
   CMsvrAcceptThread::GetObj()->End();
@@ -650,7 +653,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
   CCharacterDBManager::DestroyInstance();
   CGlobalDBManager::GetObj()->End();
   CGlobalDBManager::DestroyInstance();
-  fn_01272();
+  DestroyManagers();
   NTraceLog::DestroyInstance();
   NCriticalErrorLog::DestroyInstance();
   CMyMiniDumpUnhandledExceptionHandler::DestroyInstance();
