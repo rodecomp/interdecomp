@@ -68,6 +68,17 @@ inline const char* GetSystemTimeFmtStr(const SYSTEMTIME& in_Time) {
 }
 
 namespace std {
+// OFFSET: 0x004538E8
+// FUNCTION: fn_02676
+template <>
+void string::_Swap_data(string& _Right, true_type) {
+  const auto _My_data_mem = reinterpret_cast<unsigned char*>(addressof(this->_Get_data())) + _Memcpy_move_offset;
+  const auto _Right_data_mem = reinterpret_cast<unsigned char*>(addressof(_Right._Get_data())) + _Memcpy_move_offset;
+  unsigned char _Temp_mem[_Memcpy_move_size];
+  memcpy(_Temp_mem, _My_data_mem, _Memcpy_move_size);
+  memcpy(_My_data_mem, _Right_data_mem, _Memcpy_move_size);
+  memcpy(_Right_data_mem, _Temp_mem, _Memcpy_move_size);
+}
 // OFFSET: 0x00453987
 // FUNCTION: fn_02678
 template <>
