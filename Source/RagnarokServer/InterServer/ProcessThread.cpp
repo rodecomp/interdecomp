@@ -414,24 +414,30 @@ namespace std {
 }
 
 
+namespace std {
 // OFFSET: 0x00427888
 // FUNCTION: fn_01294
-CProcessResultBase::CProcessResultBase(bool in_bOK, const char* in_pFile, const int& in_Line) : m_Line(in_Line), m_File(in_pFile) {
-  (void)in_bOK;
+template <>
+template <>
+constexpr tuple<string, int>::tuple(_Exact_args_t, const char (&_This_arg)[76], int&& _Rest_arg)
+    : _Mybase(_Exact_args_t{}, _STD forward<int>(_Rest_arg)), _Myfirst(_STD forward<const char (&)[76]>(_This_arg)) {
 }
 
 // OFFSET: 0x00427845
 // FUNCTION: fn_01293
-CProcessResult::CProcessResult(bool in_bOK, const char* in_pMessage, const char* in_pFile, const int& in_Line)
-    : CProcessResultBase(false, in_pFile, in_Line), m_Message(in_pMessage) {
-  (void)in_bOK;
+template <>
+template <>
+constexpr tuple<string, string, int>::tuple(_Exact_args_t, const char (&_This_arg)[30], const char (&_File)[76], int&& _Line)
+    : _Mybase(_Exact_args_t{}, _STD forward<const char (&)[76]>(_File), _STD forward<int>(_Line)), _Myfirst(_STD forward<const char (&)[30]>(_This_arg)) {
 }
 
 // OFFSET: 0x00427805
 // FUNCTION: fn_01292
-CProcessResult::CProcessResult(bool in_bOK, const std::string& in_Message, const char* in_pFile, const int& in_Line)
-    : CProcessResultBase(false, in_pFile, in_Line), m_Message(in_Message) {
-  (void)in_bOK;
+template <>
+template <>
+constexpr tuple<string, string, int>::tuple(_Exact_args_t, const string& _This_arg, const char (&_File)[76], int&& _Line)
+    : _Mybase(_Exact_args_t{}, _STD forward<const char (&)[76]>(_File), _STD forward<int>(_Line)), _Myfirst(_STD forward<const string&>(_This_arg)) {
+}
 }
 
 // OFFSET: 0x00427A4D
@@ -552,40 +558,21 @@ map<string, int>::_Pairib map<string, int>::_Try_emplace(const key_type& in_Key)
 
 template class std::map<std::string, int>;
 template class std::map<unsigned int, int>;
+
+typedef std::tuple<bool, std::string, std::string, int> ProcessResult;
+
 // OFFSET: 0x00427EAB
 // FUNCTION: fn_01312
-CProcessResult InitializeProcess() {
-  std::pair<bool, std::string> bootResult = CheckDBBoot();
-  const char* message = "";
-  std::string bootMessage;
-  bool useBootMessage = false;
-  int line = 166;
-  bool ok = false;
-  if (!bootResult.first) {
-    bootMessage = bootResult.second;
-    useBootMessage = true;
-    line = 141;
-  } else if (!NMessageMgr::CreateInstance()) {
-    message = "NMessageMgr::CreateInstance()";
-    line = 145;
-  } else if (!CAsyncWorkMgr::CreateInstance(20)) {
-    message = "CAsyncWorkMgr::CreateInstance()";
-    line = 149;
-  } else if (!InstanceCAsyncWorkMgr()->fn_02255()) {
-    message = "InstanceCAsyncWorkMgr()->Start()";
-    line = 150;
-  } else {
-    InstanceCAsyncWorkMgr()->fn_01406();
-    ok = true;
-  }
-  if (useBootMessage) {
-    CProcessResult result(false, bootMessage,
-                          "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", line);
-    result.m_bOK = ok;
-    return result;
-  }
-  CProcessResult result(false, message,
-                        "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", line);
-  result.m_bOK = ok;
-  return result;
+ProcessResult InitializeProcess() {
+  const std::pair<bool, std::string> bootResult = CheckDBBoot();
+  if (!bootResult.first)
+    return ProcessResult(false, bootResult.second, "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 141);
+  if (!NMessageMgr::CreateInstance())
+    return ProcessResult(false, "NMessageMgr::CreateInstance()", "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 145);
+  if (!CAsyncWorkMgr::CreateInstance(20))
+    return ProcessResult(false, "CAsyncWorkMgr::CreateInstance()", "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 149);
+  if (!InstanceCAsyncWorkMgr()->fn_02255())
+    return ProcessResult(false, "InstanceCAsyncWorkMgr()->Start()", "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 150);
+  InstanceCAsyncWorkMgr()->fn_01406();
+  return ProcessResult(true, "", "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 166);
 }
