@@ -1096,13 +1096,13 @@ BOOL CIGuildInfo::fn_00966(int GDID) {
   char buffer[3072] = {0};
   if (g_guildInfoDB.GetGuildMPosition(GDID, &size, reinterpret_cast<GUILDMPOSITION*>(buffer))) {
     unsigned int count = size / sizeof(GUILDMPOSITION);
-    if (count != 0) {
-      for (unsigned int i = 0; i < count; ++i) {
+    if (count >= 1) {
+      for (int i = 0; i < count; ++i) {
         GUILDMPOSITION* info = m_GuildMPositionMPool.Alloc();
         if (info != NULL) {
           memcpy(info, &buffer[i * sizeof(GUILDMPOSITION)], sizeof(GUILDMPOSITION));
           AddGuildMPosition(info);
-          if (i + 1 > 19) {
+          if (i + 1 >= MAXGUILD_MPOSITION) {
             break;
           }
         }
