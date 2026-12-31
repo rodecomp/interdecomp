@@ -10,6 +10,18 @@
 #include "RagnarokServer/InterServer/PartyMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 
+namespace std {
+typedef pair<const unsigned long, CParty*> PartyMgrPair;
+typedef _Tmap_traits<unsigned long, CParty*, less<unsigned long>, allocator<PartyMgrPair>, 0> PartyMgrTraits;
+
+// OFFSET: 0x0040AC76
+// FUNCTION: fn_00485
+template <>
+_Tree<PartyMgrTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+}
+
 // OFFSET: 0x0040AB81
 // FUNCTION: fn_00482
 CPartyMgr::CPartyMgr() {
