@@ -3,6 +3,8 @@
 #include <malloc.h>
 #include <string.h>
 #include <new>
+#include <tuple>
+#include <vector>
 
 #include "RagnarokServer/InterServer/CClanMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
@@ -25,6 +27,55 @@ struct PACKET_IZ_CLAN_MESSAGE {
 };
 
 static_assert(sizeof(PACKET_IZ_CLAN_MESSAGE) == 0x8, "");
+
+
+namespace std {
+typedef pair<const unsigned long, list<pair<int, int> > > ClanMembersPair;
+typedef _Tree_node<ClanMembersPair, void*> ClanMembersNode;
+typedef _Tmap_traits<unsigned long, list<pair<int, int> >, less<unsigned long>, allocator<ClanMembersPair>, 0>
+    ClanMembersTraits;
+typedef _List_node<pair<int, int>, void*> ClanMemberNode;
+
+// OFFSET: 0x00423253
+// FUNCTION: fn_01196
+template <>
+template <>
+ClanMembersNode* _Tree_comp_alloc<ClanMembersTraits>::_Buynode(piecewise_construct_t&& _Piecewise,
+                                                               tuple<const unsigned long&>&& _KeyTuple,
+                                                               tuple<>&& _ValueTuple) {
+  ClanMembersNode* _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), _STD forward<piecewise_construct_t>(_Piecewise),
+                            _STD forward<tuple<const unsigned long&> >(_KeyTuple),
+                            _STD forward<tuple<> >(_ValueTuple));
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+// OFFSET: 0x004232B0
+// FUNCTION: fn_01197
+template <>
+template <>
+ClanMemberNode* _List_buy<pair<int, int>, allocator<pair<int, int> > >::_Buynode(ClanMemberNode* _Next,
+                                                                                 ClanMemberNode* _Prev,
+                                                                                 const pair<int, int>& _Val) {
+  ClanMemberNode* _Pnode = this->_Buynode0(_Next, _Prev);
+  _Alnode& _Al = this->_Getal();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Myval), _Val);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+}
 
 // GLOBAL: gl_00142
 CClanMgr* CClanMgr::m_cpSelf = NULL;
