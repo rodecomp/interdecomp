@@ -732,3 +732,8 @@ void CZServer::SendInstantMapResult(const int in_MapID, const unsigned char in_R
 CZSPacketHandler::CZSPacketHandler() {
   m_LastRecvTime = timeGetTime();
 }
+
+// OFFSET: 0x0040F5FC
+// FUNCTION: fn_00673
+CZSPacketHandler::~CZSPacketHandler() {
+}
