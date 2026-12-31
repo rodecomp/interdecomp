@@ -410,6 +410,40 @@ bool CMemorialDungeonMgr::CreateInstance() {
   return true;
 }
 
+// OFFSET: 0x0042F78C
+// FUNCTION: fn_01598
+void CMemorialDungeonMgr::fn_01598(const unsigned long in_hPartyID, const bool in_bSuccess) {
+  N2DualKeyMap<unsigned long, unsigned long, CMemorialDungeonReservedPlayer>::Iterator itor = m_ReservedPlayers.begin();
+  if (m_ReservedPlayers.end() == itor) {
+    return;
+  }
+
+  CMemorialDungeonReservedPlayer& player = *itor;
+  if (!player.m_bCreated) {
+    return;
+  }
+  if (in_hPartyID != player.m_hPartyID) {
+    return;
+  }
+
+  if (!in_bSuccess) {
+    CMemorialDungeonDBLogMgr::GetObj()->fn_01543(2, player.m_Name, player.m_MemorialDungeonName, player.m_hPartyID, 0);
+    SendMemorialDungeonOrder(player.m_ZSID, in_hPartyID, -1);
+  } else {
+    N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator dungeonItor = m_Dungeons.find(in_hPartyID);
+    if (m_Dungeons.end() == dungeonItor) {
+      return;
+    }
+
+    CMemorialDungeon* dungeon = *dungeonItor;
+    fn_01484(dungeon->m_RequestZSID, dungeon->m_hPartyID, dungeon->fn_01280(), dungeon->fn_01524(CMemorialDungeon::TIMER_LIVE_TIME),
+             dungeon->fn_01524(CMemorialDungeon::TIMER_NO_PLAYER));
+    CMemorialDungeonDBLogMgr::GetObj()->fn_01543(3, dungeon->fn_01280(), dungeon->fn_01515(), dungeon->m_hPartyID, dungeon->m_ZSID);
+  }
+
+  m_ReservedPlayers.erase(itor);
+  NotifyQueue();
+}
 
 // OFFSET: 0x0042F990
 // FUNCTION: fn_01599
@@ -461,6 +495,19 @@ std::string CMemorialDungeon::GetName() {
   return m_MapName;
 }
 
+// OFFSET: 0x0042FBC6
+// FUNCTION: fn_01604
+void CMemorialDungeonMgr::fn_01604(const int in_ZSID, unsigned long* in_pTime) {
+  N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.begin();
+  while (m_Dungeons.end() != itor) {
+    CMemorialDungeon* dungeon = *itor;
+    if (dungeon->m_State != CMemorialDungeon::STATE_DESTROYED && dungeon->m_DestroyTime != 0 && *in_pTime > dungeon->m_DestroyTime) {
+      fn_01488(dungeon->m_RequestZSID, in_ZSID, dungeon->GetMyID(), dungeon->fn_01280(), dungeon->m_hPartyID, dungeon->fn_01515(),
+               dungeon->m_ZSID, dungeon->m_MemorialDungeonID, 0);
+    }
+    ++itor;
+  }
+}
 
 
 
