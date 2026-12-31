@@ -56,6 +56,7 @@
   "Source/RagnarokServer/InterServer/ServerExpInfoMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/ServerManager/CMsvrAcceptThread.cpp": 0,
   "Source/RagnarokServer/InterServer/ServerManager/CMsvrMgr.cpp": 0,
+  "Source/RagnarokServer/InterServer/Statistics/ZSvrStatisticLog.cpp": 0,
   "Source/RagnarokServer/InterServer/ZSvr/CZsvrMgr.cpp": 0,
   "Source/RagnarokServer/NetLib/AsyncStream.cpp": 0,
   "Source/RagnarokServer/NetLib/PacketQueue.cpp": 0,
