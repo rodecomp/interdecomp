@@ -79,6 +79,19 @@ void _Tree<_IpTraits>::clear() noexcept {
   _My_data._Mysize = 0;
 }
 
+// OFFSET: 0x0043238B
+// FUNCTION: fn_01678
+template <>
+_Tree<_IpTraits>& _Tree<_IpTraits>::operator=(_Tree&& _Right) {
+  if (this != _STD addressof(_Right)) {
+    clear();
+    this->_Move_alloc(_Right._Getal());
+    this->_Getcomp() = _Right._Getcomp();
+    _Assign_rv(_STD move(_Right), bool_constant<_Always_equal_after_move<_Alnode> >{});
+  }
+  return (*this);
+}
+
 template class _Tree_comp_alloc<_IpTraits>;
 
 // OFFSET: 0x004037E4
