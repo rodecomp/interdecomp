@@ -2,8 +2,12 @@
 #include <cstddef>
 #include <map>
 #include <new>
+#include <tuple>
+#include <vector>
 
+#include "RagnarokServer/InterServer/ServerExpInfoMgr.h"
 #include "RagnarokServer/InterServer/ZSvr/CZsvrAcceptHandler.h"
+#include "RagnarokServer/shared/N3DataTransferMgr.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/N3SyncObject.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
@@ -12,8 +16,21 @@
 
 const char* fn_02420(const NIPAddr& in_IPAddr);
 
+class CMClient {
+public:
+  int fn_00844();
+
+private:
+  char unknown_0000[0x78];
+};
+
+// GLOBAL: gl_00153
+CMClient g_mClient;
+
+
 // GLOBAL: gl_00003
 CZsvrMgr* CZsvrMgr::m_cpSelf = NULL;
+
 
 // OFFSET: 0x00432599
 // FUNCTION: fn_01684
@@ -99,5 +116,60 @@ void CZsvrMgr::Process() {
     CZsvrAcceptHandler::GetObj()->Free(zsvr->m_stream);
     Free(zsvr);
     it = m_zsvrs.erase(it);
+  }
+}
+
+// OFFSET: 0x00432942
+// FUNCTION: fn_01693
+void CZsvrMgr::ProcessMessage() {
+  if (::WaitForSingleObject(m_MessageQueue.GetSemaphoreHandle(), 0) != WAIT_OBJECT_0)
+    return;
+
+  std::tr1::tuple<bool, const unsigned int, const unsigned int, const unsigned int> message = m_MessageQueue.Get();
+  if (std::tr1::get<0>(message) != true)
+    return;
+
+  switch (std::tr1::get<1>(message)) {
+  case N3MSGID(N3Object::CZsvrMgr, 0): {
+    std::vector<unsigned char> data = N3DataTransferMgr::GetObj()->Get(std::tr1::get<3>(message));
+    if (data.size() >= 8) {
+      unsigned long ipAddr = *reinterpret_cast<unsigned long*>(data.data());
+      int zsid = *reinterpret_cast<int*>(data.data() + 4);
+      SOCKET socket = std::tr1::get<2>(message);
+      if (CZsvrAcceptHandler::GetObj()->OnAccept(socket, zsid, ipAddr) == false) {
+        ::closesocket(socket);
+        NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) connect fail : OnZsvrConnect", fn_02420(NIPAddr(ipAddr)));
+        NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zsvr\\czsvrmgr.cpp", 101,
+                                              "ZSVR(%s) connect fail : OnZsvrConnect", fn_02420(NIPAddr(ipAddr)));
+      }
+    }
+    break;
+  }
+  case N3MSGID(N3Object::CZsvrMgr, 1): {
+    std::vector<unsigned char> data = N3DataTransferMgr::GetObj()->Get(std::tr1::get<3>(message));
+    if (data.size() >= 8) {
+#pragma pack(push, 1)
+      struct Packet {
+        short packetType;
+        int clientId;
+        int expRate;
+        int deathRate;
+        int dropRate;
+      };
+#pragma pack(pop)
+      Packet packet = {};
+      packet.packetType = 0x2a3f;
+      packet.clientId = g_mClient.fn_00844();
+      packet.expRate = CServerExpInfoMgr::GetObj()->m_expFactor.m_rate * 1000 + std::tr1::get<2>(message);
+      packet.deathRate = CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate * 1000 + *reinterpret_cast<int*>(data.data());
+      packet.dropRate = CServerExpInfoMgr::GetObj()->m_dropFactor.m_rate * 1000 + *reinterpret_cast<int*>(data.data() + 4);
+      SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
+    }
+    break;
+  }
+  default:
+    NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zsvr\\czsvrmgr.cpp", 126,
+                                          "unknown message receive(Msg:0x%X)", std::tr1::get<1>(message));
+    break;
   }
 }
