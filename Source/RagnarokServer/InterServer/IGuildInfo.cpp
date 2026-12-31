@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "RagnarokServer/InterServer/ExpParameter.h"
+#include "RagnarokServer/InterServer/GuildPacket.h"
 #include "RagnarokServer/InterServer/IGuildInfo.h"
 #include "RagnarokServer/InterServer/IGuildInfoDB.h"
 #include "RagnarokServer/InterServer/IGuildMgr.h"
@@ -530,32 +531,10 @@ struct PACKET_ZI_CHANGE_GUILD_MONEY {
   /* 001F */ int Money;
 };
 
-struct PACKET_IZ_ACK_JOIN_GUILD {
-  /* 0000 */ short PacketType;
-  /* 0002 */ int AID;
-  /* 0006 */ int InviterAID;
-  /* 000A */ int GDID;
-  /* 000E */ char Answer;
-};
-
 struct PACKET_IZ_ADD_GUILD_MEMBER {
   /* 0000 */ short PacketType;
   /* 0002 */ int GDID;
   /* 0006 */ GUILDMINFO Info;
-};
-
-struct PACKET_IZ_GUILDINFO {
-  /* 0000 */ short PacketType;
-  /* 0002 */ int GDID;
-  /* 0006 */ int unknown_0006;
-  /* 000A */ GUILDINFO info;
-};
-
-struct PACKET_IZ_GUILD_LIST {
-  /* 0000 */ short PacketType;
-  /* 0002 */ short PacketLength;
-  /* 0004 */ int GDID;
-  /* 0008 */ int unknown_0008;
 };
 
 struct PACKET_IZ_GUILD_SKILL {

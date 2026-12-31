@@ -7,6 +7,7 @@
 #include <string>
 #include <new>
 
+#include "RagnarokServer/InterServer/GuildPacket.h"
 #include "RagnarokServer/InterServer/IGuildInfo.h"
 #include "RagnarokServer/InterServer/IGuildInfoDB.h"
 #include "RagnarokServer/InterServer/IGuildMgr.h"
@@ -46,33 +47,12 @@ void list<unsigned long>::remove(const unsigned long& _Val) {
 }
 
 #pragma pack(push, 1)
-struct PACKET_IZ_GUILDINFO {
-  /* 0000 */ short PacketType;
-  /* 0002 */ int GDID;
-  /* 0006 */ int unknown_0006;
-  /* 000A */ GUILDINFO info;
-};
-
-struct PACKET_IZ_GUILD_LIST {
-  /* 0000 */ short PacketType;
-  /* 0002 */ short PacketLength;
-  /* 0004 */ int GDID;
-  /* 0008 */ int unknown_0008;
-};
-
 struct PACKET_IZ_REQ_JOIN_GUILD {
   /* 0000 */ short PacketType;
   /* 0002 */ int GDID;
   /* 0006 */ int AID;
   /* 000A */ int inviterAID;
   /* 000E */ char guildName[24];
-};
-
-struct PACKET_IZ_ACK_JOIN_GUILD {
-  /* 0000 */ short PacketType;
-  /* 0002 */ int AID;
-  /* 0006 */ char unknown_0006[8];
-  /* 000E */ unsigned char answer;
 };
 
 struct PACKET_IZ_ACK_MAKE_GUILD {
@@ -820,7 +800,7 @@ void CIGuildMgr::DeleteGuild(unsigned long GDID) {
 void CIGuildMgr::RequestJoinGuild(int zsid, int AID, unsigned long GID, int inviterGID, int inviterAID) {
   if (g_guildInfoDB.GetGuildId(GID) != 0) {
     PACKET_IZ_ACK_JOIN_GUILD ackPacket;
-    ackPacket.answer = 0;
+    ackPacket.Answer = 0;
     ackPacket.PacketType = 0x2954;
     ackPacket.AID = inviterAID;
     CZsvrMgr::GetObj()->Send(zsid, sizeof(ackPacket), reinterpret_cast<const char*>(&ackPacket));
@@ -847,7 +827,7 @@ void CIGuildMgr::RequestJoinGuild(int zsid, int AID, unsigned long GID, int invi
   int maxUserNum = guild->m_maxUserNum;
   if (guild->GetGuildMSize() >= maxUserNum) {
     PACKET_IZ_ACK_JOIN_GUILD ackPacket;
-    ackPacket.answer = 3;
+    ackPacket.Answer = 3;
     ackPacket.PacketType = 0x2954;
     ackPacket.AID = inviterAID;
     CZsvrMgr::GetObj()->Send(zsid, sizeof(ackPacket), reinterpret_cast<const char*>(&ackPacket));
