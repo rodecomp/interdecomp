@@ -117,7 +117,8 @@ template <class T> CRecycleObjectPtr<T>::CRecycleObjectPtr(T* in_cpObject, CRecy
   m_cpReference = new (std::nothrow) lcReference(in_cpObject, in_cpMgr);
 }
 
-// FOLDED: fn_00130
+// OFFSET: 0x00402F1A
+// FUNCTION: fn_00130
 template <class T> CRecycleObjectPtr<T>::CRecycleObjectPtr(const CRecycleObjectPtr& in_Other) : m_cpReference(in_Other.m_cpReference) {
   if (in_Other.m_cpReference != NULL)
     ::InterlockedIncrement(&m_cpReference->m_RefCnt);
