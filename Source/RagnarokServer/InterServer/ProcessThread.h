@@ -8,3 +8,7 @@ struct CThreadIDHolder {
 };
 
 extern CThreadIDHolder* g_threadIDHolder;
+
+class CProcessThread;
+
+CProcessThread* fn_01308();

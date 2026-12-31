@@ -67,14 +67,37 @@ CThreadIDHolder* g_threadIDHolder;
 
 class CProcessThread : public N3Thread {
 private:
+  static CProcessThread* m_cpSelf;
   /* 002C */ bool m_bUnknown002C;
   /* 002D */ bool m_bUnknown002D;
 
 public:
+  static void DestroyInstance();
+  // INLINED
+  static CProcessThread* GetObj() {
+    return m_cpSelf;
+  }
   void fn_01310();
   bool Begin();
 };
 
+// GLOBAL: gl_00225
+CProcessThread* CProcessThread::m_cpSelf = NULL;
+
+// OFFSET: 0x00427C19
+// FUNCTION: fn_01306
+void CProcessThread::DestroyInstance() {
+  if (m_cpSelf != NULL) {
+    delete m_cpSelf;
+    m_cpSelf = NULL;
+  }
+}
+
+// OFFSET: 0x00427C84
+// FUNCTION: fn_01308
+CProcessThread* fn_01308() {
+  return CProcessThread::GetObj();
+}
 
 // OFFSET: 0x00427E73
 // FUNCTION: fn_01310
