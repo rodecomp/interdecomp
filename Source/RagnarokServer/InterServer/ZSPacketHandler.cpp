@@ -3,6 +3,7 @@
 #include <new>
 #include <string>
 
+#include "RagnarokServer/InterServer/PartyMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 #include "RagnarokServer/NetLib/PacketQueue.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
@@ -252,9 +253,6 @@ public:
   void ChangeAgitGuild(unsigned long oldGDID, unsigned long newGDID);
 };
 
-// GLOBAL: gl_00123
-CIGuildMgr g_iGuildMgr;
-
 class CZsvrMgr {
   static CZsvrMgr* m_cpSelf;
 
@@ -432,9 +430,9 @@ void CZPacketHandler::fn_00684(int length) {
 void CZPacketHandler::fn_00687(int length) {
   PACKET_ZS_00687 packet;
   m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
-  CIGuildInfo* guild = g_iGuildMgr.fn_00508(packet.GDID);
-  if (guild != NULL) {
-    guild->fn_00456(packet.unknown_000A, 1);
+  CParty* party = g_partyMgr.SearchParty(packet.GDID);
+  if (party != NULL) {
+    party->fn_00456(packet.unknown_000A, 1);
   }
 }
 
@@ -443,9 +441,9 @@ void CZPacketHandler::fn_00687(int length) {
 void CZPacketHandler::fn_00689(int length) {
   PACKET_ZS_00689 packet;
   m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
-  CIGuildInfo* guild = g_iGuildMgr.fn_00508(packet.GDID);
-  if (guild != NULL) {
-    guild->fn_00447(packet.unknown_0006, packet.unknown_000A);
+  CParty* party = g_partyMgr.SearchParty(packet.GDID);
+  if (party != NULL) {
+    party->fn_00447(packet.unknown_0006, packet.unknown_000A);
   }
 }
 
@@ -488,7 +486,7 @@ void CZPacketHandler::fn_00695(int length) {
 void CZPacketHandler::fn_00699(int length) {
   PACKET_ZS_00699 packet;
   m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
-  g_iGuildMgr.fn_00494(packet.unknown_0002, packet.unknown_0006, packet.unknown_000A);
+  g_partyMgr.fn_00494(packet.unknown_0002, packet.unknown_0006, packet.unknown_000A);
 }
 
 // OFFSET: 0x004119FC

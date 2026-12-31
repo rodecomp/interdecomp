@@ -1,5 +1,6 @@
 #include "RagnarokServer/InterServer/InterServer.h"
 #include "RagnarokServer/InterServer/IGuildInfoDB.h"
+#include "RagnarokServer/InterServer/PartyMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 
@@ -13,8 +14,14 @@ int g_guildWarEnabled = 1;
 // GLOBAL: gl_00029
 const char* g_interServerConfigFile = ".\\Inter.inf";
 
+// GLOBAL: gl_00126
+int g_maxUserCount;
+
 // GLOBAL: gl_00125
 CIGuildInfoDB g_guildInfoDB;
+
+// GLOBAL: gl_00123
+CPartyMgr g_partyMgr;
 
 // GLOBAL: gl_00124
 CUserMgr g_userMgr;

@@ -40,8 +40,10 @@ public:
   const char* fn_00435() const;
   unsigned long fn_00436() const;
   void fn_00445(unsigned long AID);
+  void fn_00447(int unknown1, int unknown2);
   void fn_00450(int serverType, int length, void* data);
   void fn_00451(int serverType, int length, void* data);
+  void fn_00456(int unknown1, char unknown2);
   void fn_00457(unsigned long AID, const char* mapName);
   BOOL fn_00458(unsigned long AID, unsigned char state);
 };
@@ -84,3 +86,5 @@ public:
 };
 
 static_assert(sizeof(CPartyMgr) == 0x34, "");
+
+extern CPartyMgr g_partyMgr;

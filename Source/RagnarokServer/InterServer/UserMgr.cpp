@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <cstring>
 
+#include "RagnarokServer/InterServer/PartyMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 
 #pragma pack(push, 1)
@@ -67,6 +68,13 @@ public:
   void fn_00635(int serverId, int zoneServerId, short length, const char* data);
 };
 
+class CIGuildMgr {
+public:
+  static CIGuildMgr* m_cpSelf;
+
+  void fn_01055(int zoneServerID, unsigned long AID, unsigned long GID);
+};
+
 // OFFSET: 0x0042878A
 // FUNCTION: fn_01328
 CUserMgr::CUserMgr() : CRecycleObjMgr<CUserData>(100) {
@@ -117,6 +125,36 @@ void CUserMgr::DeleteFriend(unsigned long AID, unsigned long GID, FriendInfo* fr
   }
 }
 
+// OFFSET: 0x00428F63
+// FUNCTION: fn_01339
+void CUserMgr::fn_01339(int zoneServerID, const char* characterName) {
+  unsigned long AID;
+  std::map<std::string, CUserData*>::iterator it;
+  if ((it = m_usersByName.find(characterName)) != m_usersByName.end()) {
+    CUserData* user = it->second;
+    if (user == NULL || user->m_zoneServerID != zoneServerID) {
+      return;
+    }
+    for (int i = 0; i < user->m_friendCount; ++i) {
+      CUserData* friendUser = SearchUser(user->m_friends[i].AID, user->m_friends[i].GID);
+      if (friendUser != NULL) {
+        SendFriendState(friendUser->m_zoneServerID, friendUser->m_AID, user->m_AID, user->m_GID, 1, user->m_characterName);
+      }
+    }
+    AID = it->second->m_AID;
+    unsigned long groupID = it->second->m_groupID;
+    CIGuildMgr::m_cpSelf->fn_01055(zoneServerID, AID, it->second->m_GID);
+    FreeUser(it->second);
+    m_usersByName.erase(it);
+    g_partyMgr.fn_00513(AID, groupID);
+  }
+
+  std::map<unsigned long, CUserData*>::iterator itAID = m_usersByAID.find(AID);
+  if (itAID != m_usersByAID.end()) {
+    m_usersByAID.erase(itAID);
+  }
+}
+
 // OFFSET: 0x004290C5
 // FUNCTION: fn_01341
 void CUserMgr::FreeUser(CUserData* user) {
@@ -153,6 +191,27 @@ void CUserData::Init() {
   SecureZeroMemory(m_characterName, sizeof(m_characterName));
   SecureZeroMemory(m_mapName, sizeof(m_mapName));
   SecureZeroMemory(m_friends, sizeof(m_friends));
+}
+
+// OFFSET: 0x00429137
+// FUNCTION: fn_01345
+bool CUserMgr::fn_01345(unsigned long AID, unsigned long GID, unsigned long friendGID) {
+  CUserData* user = g_userMgr.SearchUser(AID, GID);
+  if (user == NULL) {
+    return true;
+  }
+  for (int i = 0; i < user->m_friendCount; ++i) {
+    if (friendGID == user->m_friends[i].GID) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// OFFSET: 0x00429178
+// FUNCTION: fn_01346
+void CUserMgr::fn_01346(int zoneServerID, unsigned long AID, unsigned long GID, const char* characterName) {
+  g_userMgr.fn_01339(zoneServerID, characterName);
 }
 
 // OFFSET: 0x0042918F

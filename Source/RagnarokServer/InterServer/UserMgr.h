@@ -125,6 +125,7 @@ public:
   int GetFreeUserCount();
   int GetUserCount();
   bool fn_01345(unsigned long AID, unsigned long GID, unsigned long friendGID);
+  void fn_01346(int zoneServerID, unsigned long AID, unsigned long GID, const char* characterName);
   CUserData* SearchUser(unsigned long AID, unsigned long GID);
   CUserData* SearchUserByAccountName(const char* accountName, unsigned long GID);
   CUserData* SearchUserByName(const char* characterName, unsigned long GID);
