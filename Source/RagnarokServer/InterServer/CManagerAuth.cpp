@@ -31,6 +31,119 @@ typedef pair<const string, string> CMAAccountPair;
 typedef stdext::_Hmap_traits<string, string, stdext::hash_compare<string, less<string> >, allocator<CMAAccountPair>, 0>
     CMAAccountTraits;
 
+typedef _List_node<CMAAccountPair, void*> CMAAccountNode;
+typedef _List_buy<CMAAccountPair, allocator<CMAAccountPair> > CMAAccountListBuy;
+typedef list<CMAAccountPair> CMAAccountList;
+typedef _Hash<CMAAccountTraits> CMAAccountHash;
+
+// OFFSET: 0x0040736D
+// FUNCTION: fn_00352
+template <>
+void allocator<CMAAccountNode>::deallocate(CMAAccountNode* _Ptr, size_t _Count) {
+  _Deallocate<_New_alignof<CMAAccountNode> >(_Ptr, sizeof(CMAAccountNode) * _Count);
+}
+
+// OFFSET: 0x004071C1
+// FUNCTION: fn_00343
+template <>
+CMAAccountNode* CMAAccountListBuy::_Buynode0(CMAAccountNode* _Next, CMAAccountNode* _Prev) {
+  CMAAccountNode* _Pnode = _Getal().allocate(1);
+  if (_Next == nullptr) {
+    _Next = _Pnode;
+    _Prev = _Pnode;
+  }
+  _Alnode& _Al = _Getal();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Next), _Next);
+  _Alnode_traits::construct(_Al, _STD addressof(_Pnode->_Prev), _Prev);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+// OFFSET: 0x00407272
+// FUNCTION: fn_00346
+template <>
+void CMAAccountListBuy::_Freenode(CMAAccountNode* _Pnode) {
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, _STD addressof(_Pnode->_Myval));
+  CMAAccountNode::_Freenode0(_Al, _Pnode);
+}
+
+// OFFSET: 0x00407290
+// FUNCTION: fn_00347
+template <>
+void CMAAccountList::_Incsize(size_type _Count) {
+  if (max_size() - this->_Mysize() - 1 < _Count)
+    _Xlength_error("list<T> too long");
+  this->_Mysize() += _Count;
+}
+
+// OFFSET: 0x004073B9
+// FUNCTION: fn_00354
+template <>
+CMAAccountList::iterator CMAAccountList::erase(const_iterator _Where) {
+  CMAAccountNode* _Pnode = _Unlinknode(_Where++);
+  this->_Freenode(_Pnode);
+  return (_Make_iter(_Where));
+}
+
+// OFFSET: 0x00407315
+// FUNCTION: fn_00351
+template <>
+void CMAAccountList::clear() noexcept {
+  CMAAccountNode* _Pnode = this->_Myhead()->_Next;
+  this->_Myhead()->_Next = this->_Myhead();
+  this->_Myhead()->_Prev = this->_Myhead();
+  this->_Mysize() = 0;
+  for (CMAAccountNode* _Pnext; _Pnode != this->_Myhead(); _Pnode = _Pnext) {
+    _Pnext = _Pnode->_Next;
+    this->_Freenode(_Pnode);
+  }
+}
+
+// OFFSET: 0x004072BB
+// FUNCTION: fn_00348
+template <>
+void CMAAccountHash::_Reinsert() {
+  _Unchecked_iterator _Last = _Unchecked_end();
+  if (_Unchecked_begin() != _Last)
+    for (--_Last;;) {
+      _Unchecked_iterator _First = _Unchecked_begin();
+      bool _Done = _First == _Last;
+      _Insert(*_First, _First);
+      if (_Done)
+        break;
+    }
+}
+
+// OFFSET: 0x00407217
+// FUNCTION: fn_00344
+template <>
+void CMAAccountHash::_Check_size() {
+  if (max_load_factor() < load_factor()) {
+    size_type _Newsize = bucket_count();
+    if (_Newsize < 512)
+      _Newsize *= 8;
+    else if (_Newsize < _Vec.max_size() / 2)
+      _Newsize *= 2;
+    _Init(_Newsize);
+    _Reinsert();
+  }
+}
+
+// OFFSET: 0x00407383
+// FUNCTION: fn_00353
+template <>
+CMAAccountHash::iterator CMAAccountHash::erase(const_iterator _Plist) {
+  size_type _Bucket = _Hashval(_Plist->first);
+  _Erase_bucket(_Make_iter(_Plist), _Bucket);
+  return (_List.erase(_Plist));
+}
+
+
 // OFFSET: 0x00406BA8
 // FUNCTION: fn_00329
 template <>
