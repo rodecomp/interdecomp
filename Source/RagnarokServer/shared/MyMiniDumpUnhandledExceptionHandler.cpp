@@ -313,6 +313,12 @@ string* _Uninitialized_move<string*, string*, allocator<string>>(string* const _
                                                          _Uses_default_construct_t<allocator<string>, decltype(_Unfancy(_UDest)), decltype(_STD move(*_UFirst))>()));
   return (_Dest);
 }
+// OFFSET: 0x004538CB
+// FUNCTION: fn_02675
+template <>
+void vector<string>::_Destroy(pointer _First, pointer _Last) {
+  _Destroy_range(_First, _Last, this->_Getal());
+}
 // OFFSET: 0x004521FA
 // FUNCTION: fn_02648
 template <>
@@ -346,6 +352,16 @@ string* vector<string>::_Emplace_reallocate<string>(string* const _Whereptr, str
   _CATCH_END
   _Change_array(_Newvec, _Newsize, _Newcapacity);
   return (this->_Myfirst() + _Whereoff);
+}
+// OFFSET: 0x00452D43
+// FUNCTION: fn_02662
+template <>
+template <>
+decltype(auto) vector<string>::emplace_back<string>(string&& _Val) {
+  if (_Has_unused_capacity()) {
+    return (_Emplace_back_with_unused_capacity(_STD forward<string>(_Val)));
+  }
+  _Emplace_reallocate(this->_Mylast(), _STD forward<string>(_Val));
 }
 // OFFSET: 0x00452E38
 // FUNCTION: fn_02665
