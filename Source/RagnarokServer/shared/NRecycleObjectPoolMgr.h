@@ -9,6 +9,9 @@ class NRecycleObjectPoolInter {
 public:
   virtual NRecycleObject* Alloc() = 0;
   virtual bool Free(NRecycleObject* in_pObject) = 0;
+  // INLINED
+  virtual ~NRecycleObjectPoolInter() {
+  }
 };
 
 class NRecycleObjectPoolMgr {
