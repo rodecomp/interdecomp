@@ -34,6 +34,9 @@ public:
   void Disconnect(int clientId);
   int GetClientCount();
   void ProcessMessage();
+  void Process();
 };
 
 static_assert(sizeof(CMsvrMgr) == 0x94, "");
+
+extern unsigned int g_msvrClientCount;

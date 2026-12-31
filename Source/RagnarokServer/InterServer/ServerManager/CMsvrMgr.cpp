@@ -15,6 +15,9 @@ const char* fn_02420(const NIPAddr& in_IPAddr);
 // GLOBAL: gl_00011
 CMsvrMgr* CMsvrMgr::m_cpSelf = NULL;
 
+// GLOBAL: gl_00152
+unsigned int g_msvrClientCount = 0;
+
 // OFFSET: 0x00431DD9
 // FUNCTION: fn_01665
 CMsvrMgr::CMsvrMgr() {
@@ -79,6 +82,31 @@ int CMsvrMgr::GetClientCount() {
 
   N3SyncObject sync(m_CS);
   return m_clients.size();
+}
+
+// OFFSET: 0x0043206A
+// FUNCTION: fn_01674
+void CMsvrMgr::Process() {
+  ProcessMessage();
+
+  N3SyncObject sync(m_CS);
+  std::map<int, CMClient*>::iterator it = m_clients.begin();
+  while (it != m_clients.end()) {
+    CMClient* client = it->second;
+    if (client->fn_00847() == -1 && client->m_count < 4) {
+      ++it;
+      continue;
+    }
+
+    NOutputTextMgr::GetObj()->InsertFmt("SVRMGR(%s) disconnected", fn_02420(NIPAddr(client->m_ipAddr)));
+    NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvrmgr.cpp", 106, "SVRMGR(%s) disconnected",
+                                          fn_02420(NIPAddr(client->m_ipAddr)));
+    client->m_stream->Close("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvrmgr.cpp", 109, false);
+    CMsvrAcceptHandler::GetObj()->Free(client->m_stream);
+    fn_00869(client);
+    it = m_clients.erase(it);
+  }
+  g_msvrClientCount = m_clients.size();
 }
 
 // OFFSET: 0x0043219E
