@@ -60,8 +60,9 @@ public:
   N3Scheduler() {
   }
 
+  // OFFSET: 0x004359E5
+  // FUNCTION: fn_01809
   virtual ~N3Scheduler() {
-    m_Tasks.clear();
   }
 
   // FOLDED: fn_00094
