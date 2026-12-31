@@ -22,6 +22,38 @@ template <>
 pair<_Tree_iterator<NDTDataTreeVal>, bool> _Tree<NDTDataTraits>::_Insert_nohint(bool, NDTDataPair&&, _Not_a_node_tag);
 
 
+// OFFSET: 0x0043C233
+// FUNCTION: fn_02124
+template <>
+template <>
+inline void vector<char>::_Assign_range<char*>(char* _First, char* _Last, forward_iterator_tag) {
+  const size_type _Newsize = _Convert_size<size_type>(static_cast<size_t>(_STD distance(_First, _Last)));
+  this->_Orphan_all();
+  const size_type _Oldsize = size();
+  const size_type _Oldcapacity = capacity();
+  if (_Newsize > _Oldcapacity) {
+    if (_Newsize > max_size()) {
+      _Xlength();
+    }
+    const size_type _Newcapacity = _Calculate_growth(_Newsize);
+    if (this->_Myfirst() != pointer()) {
+      _Destroy(this->_Myfirst(), this->_Mylast());
+      this->_Getal().deallocate(this->_Myfirst(), _Oldcapacity);
+    }
+    _Buy(_Newcapacity);
+    this->_Mylast() = _Ucopy(_First, _Last, this->_Myfirst());
+  } else if (_Newsize > _Oldsize) {
+    char* _Mid = _STD next(_First, static_cast<difference_type>(_Oldsize));
+    _Copy_unchecked(_First, _Mid, this->_Myfirst());
+    this->_Mylast() = _Ucopy(_Mid, _Last, this->_Mylast());
+  } else {
+    const pointer _Newlast = this->_Myfirst() + _Newsize;
+    _Copy_unchecked(_First, _Last, this->_Myfirst());
+    _Destroy(_Newlast, this->_Mylast());
+    this->_Mylast() = _Newlast;
+  }
+}
+
 // OFFSET: 0x0043CDD8
 // FUNCTION: fn_02154
 template <>
@@ -44,6 +76,7 @@ void basic_string<char>::push_back(const char _Ch) {
                       _Ch);
 }
 
+template class vector<char>;
 template class basic_string<char>;
 
 // OFFSET: 0x0043C732
