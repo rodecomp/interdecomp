@@ -152,7 +152,8 @@ void fn_01481(const int in_ZSID, const unsigned long in_hPartyID, const int in_C
     memcpy_s(name, nameLength, in_Name.c_str(), nameLength);
   }
   packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
-  g_partyMgr.fn_00512(in_ZSID, in_hPartyID, packet->PacketLength, packet);
+  const short& sendLength = packet->PacketLength;
+  g_partyMgr.fn_00512(in_ZSID, in_hPartyID, sendLength, packet);
   _freea(buffer);
 }
 
@@ -180,7 +181,8 @@ void fn_01484(const int in_ZSID, const unsigned long in_hPartyID, const std::str
     memcpy_s(name, nameLength, in_Name.c_str(), nameLength);
   }
   packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
-  g_partyMgr.fn_00512(in_ZSID, in_hPartyID, packet->PacketLength, packet);
+  const short& sendLength = packet->PacketLength;
+  g_partyMgr.fn_00512(in_ZSID, in_hPartyID, sendLength, packet);
   _freea(buffer);
 }
 
@@ -206,7 +208,8 @@ void fn_01486(const int in_ZSID, const unsigned long in_hPartyID, const short in
     memcpy_s(name, nameLength, in_Name.c_str(), nameLength);
   }
   packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
-  g_partyMgr.fn_00512(in_ZSID, in_hPartyID, packet->PacketLength, packet);
+  const short& sendLength = packet->PacketLength;
+  g_partyMgr.fn_00512(in_ZSID, in_hPartyID, sendLength, packet);
   _freea(buffer);
 }
 
@@ -241,10 +244,11 @@ void fn_01488(const int in_RequestZSID, const int in_TargetZSID, const unsigned 
     memcpy_s(name, nameLength, in_MemorialDungeonName.c_str(), nameLength);
   }
   packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
+  const short& sendLength = packet->PacketLength;
   if (in_TargetZSID == -1) {
-    CZsvrMgr::GetObj()->SendAll(in_RequestZSID, packet->PacketLength, reinterpret_cast<const char*>(packet));
+    CZsvrMgr::GetObj()->SendAll(in_RequestZSID, sendLength, reinterpret_cast<const char*>(packet));
   } else {
-    CZsvrMgr::GetObj()->Send(in_RequestZSID, in_TargetZSID, packet->PacketLength, reinterpret_cast<const char*>(packet));
+    CZsvrMgr::GetObj()->Send(in_RequestZSID, in_TargetZSID, sendLength, reinterpret_cast<const char*>(packet));
   }
   _freea(buffer);
 }
