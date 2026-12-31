@@ -47,7 +47,7 @@ public:
   /* 0004 */ bool m_bOK;
 
   N2DBLog();
-  virtual bool Process(N2ODBCCtrl& in_ODBCCtrl) = 0;
+  virtual bool Process(N2ODBCCtrl& in_ODBCCtrl);
   virtual ~N2DBLog();
 };
 
