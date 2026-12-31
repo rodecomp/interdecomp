@@ -197,6 +197,24 @@ void CAsyncStream::Send(int size, const char* data) {
   }
 }
 
+// OFFSET: 0x00437A94
+// FUNCTION: fn_01899
+int CAsyncStream::PostSend(int size) {
+  AsyncIoData* ioData = &this->m_sendData;
+  int length = min(size, static_cast<int>(sizeof(ioData->buffer)));
+  this->m_sendQueue.PeekData(length, ioData->buffer);
+
+  DWORD sent;
+  ioData->wsaBuffer.len = length;
+  if (WSASend(this->m_socket, &ioData->wsaBuffer, 1, &sent, 0, &ioData->overlapped, NULL) == SOCKET_ERROR) {
+    if (WSAGetLastError() != WSA_IO_PENDING) {
+      this->m_error = WSAGetLastError();
+      return 0;
+    }
+  }
+  return 1;
+}
+
 // OFFSET: 0x00437AFF
 // FUNCTION: fn_01900
 void CAsyncStream::SetReceiveQueueSize(int size) {
