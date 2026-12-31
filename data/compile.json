@@ -69,6 +69,7 @@
   "Source/RagnarokServer/InterServer/MClientMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/MSPacketHandler.cpp": 0,
   "Source/RagnarokServer/InterServer/MServerLog.cpp": 0,
+  "Source/RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonConfig.cpp": 0,
   "Source/RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonDBLog.cpp": 0,
   "Source/RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonDBLogMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonFactorGenerator.cpp": 0,
