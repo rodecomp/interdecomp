@@ -310,6 +310,15 @@ struct PACKET_ZS_00748 {
   /* 001A */ unsigned char unknown_001A;
 };
 
+struct ENTRY_QUEUE_NAME {
+  /* 0000 */ char name[24];
+};
+
+struct PACKET_ZS_00744 {
+  /* 0000 */ short header;
+  /* 0002 */ short length;
+};
+
 struct PACKET_ZS_00749 {
   /* 0000 */ short header;
   /* 0002 */ unsigned long unknown_0002;
@@ -1403,7 +1412,7 @@ public:
   void fn_00724(int length);
   void fn_00728(int length);
   void fn_00739(const PACKET_ZS_00739* packet);
-  void fn_00744(char* packet);
+  void fn_00744(const PACKET_ZS_00744* packet);
   void fn_00748(const PACKET_ZS_00748* packet);
   void fn_00749(const PACKET_ZS_00749* packet);
   void fn_00684(int length);
@@ -1887,15 +1896,16 @@ void CZPacketHandler::fn_00739(const PACKET_ZS_00739* packet) {
 
 // OFFSET: 0x00413149
 // FUNCTION: fn_00744
-void CZPacketHandler::fn_00744(char* packet) {
-  int count = (*reinterpret_cast<short*>(packet + 2) - 4) / 24;
-  if ((*reinterpret_cast<short*>(packet + 2) - 4) % 24 == 0) {
-    char* name = packet + 4;
-    while (count > 0) {
-      g_zsMgr2ec8->fn_01172(std::string(name), m_client->fn_00583());
-      name += 24;
-      --count;
-    }
+void CZPacketHandler::fn_00744(const PACKET_ZS_00744* packet) {
+  const int size = packet->length - static_cast<int>(sizeof(PACKET_ZS_00744));
+  const int count = size / static_cast<int>(sizeof(ENTRY_QUEUE_NAME));
+  if (size % static_cast<int>(sizeof(ENTRY_QUEUE_NAME)) != 0) {
+    return;
+  }
+
+  const ENTRY_QUEUE_NAME* queues = reinterpret_cast<const ENTRY_QUEUE_NAME*>(packet + 1);
+  for (int i = 0; i < count; ++i) {
+    CEntryQueueMgr::GetObj()->InsertQueue(queues[i].name, m_client->fn_00583());
   }
 }
 
