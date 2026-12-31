@@ -10,6 +10,8 @@
 #include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CDeleteClanMemberADBWork.h"
 #include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CRequestCharacterDBWorkMessage.h"
 #include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CUpdateClanMemberADBWork.h"
+#include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CRequestCharacterDBWorkMessage.h"
+#include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CUpdateClanMemberADBWork.h"
 #include "RagnarokServer/InterServer/CClanMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 #include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
@@ -803,4 +805,22 @@ unsigned short CClanMgr::fn_01223(unsigned long clanID, int AID, int GID) {
   }
   clan->second.push_back(std::pair<int, int>(AID, GID));
   return clan->second.size();
+}
+
+// OFFSET: 0x0042404B
+// FUNCTION: fn_01225
+void CClanMgr::fn_01225(int GID) {
+  for (std::map<unsigned long, std::list<std::pair<int, int>>>::iterator clan = m_ClanMembers.begin(); clan != m_ClanMembers.end(); ++clan) {
+    for (std::list<std::pair<int, int>>::iterator member = clan->second.begin(); member != clan->second.end(); ++member) {
+      if (member->second == GID) {
+        CCharacterDBWorkPtr work = CCharacterDBManager::GetObj()->AllocWork("CUpdateClanMemberADBWork");
+        CUpdateClanMemberADBWork* updateWork = static_cast<CUpdateClanMemberADBWork*>(work.Get());
+        if (updateWork != NULL) {
+          updateWork->Set(member->first, GID, clan->first, 0);
+          CCharacterDBManager::GetObj()->fn_00818(work);
+        }
+        return;
+      }
+    }
+  }
 }
