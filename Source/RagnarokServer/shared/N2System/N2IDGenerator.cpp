@@ -14,7 +14,7 @@ N2IDNode* _Tree_comp_alloc<N2IDTraits>::_Buynode<N2IDPair&&>(N2IDPair&& _Val) {
   _Pnode->_Color = _Red;
   _Pnode->_Isnil = false;
   _TRY_BEGIN
-  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), _STD forward<N2IDPair>(_Val));
+  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), _Val.first, _Val.second);
   _CATCH_ALL
   _Freenode0(_Pnode);
   _RERAISE;
