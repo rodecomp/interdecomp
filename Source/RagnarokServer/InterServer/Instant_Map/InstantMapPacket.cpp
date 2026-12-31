@@ -2,17 +2,7 @@
 
 #include <cstring>
 
-class CZsvrMgr {
-  static CZsvrMgr* m_cpSelf;
-
-public:
-  // INLINED
-  static CZsvrMgr* GetObj() {
-    return m_cpSelf;
-  }
-
-  void fn_00634(int in_ZSID, short in_Length, const char* in_Buffer);
-};
+#include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 
 // OFFSET: 0x00434210
 // FUNCTION: fn_01741
@@ -25,7 +15,7 @@ void fn_01741(int in_TargetZSID, int in_ZSID, int in_MapID, int in_MapType, std:
   packet.PlayerEnter = in_bPlayerEnter;
   strncpy_s(packet.MapName, in_MapName.c_str(), _TRUNCATE);
   packet.MapName[sizeof(packet.MapName) - 1] = '\0';
-  CZsvrMgr::GetObj()->fn_00634(in_TargetZSID, sizeof(packet), reinterpret_cast<const char*>(&packet));
+  CZsvrMgr::GetObj()->Send(in_TargetZSID, sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
 
 // OFFSET: 0x00434294
@@ -39,7 +29,7 @@ void fn_01742(int in_ZSID, unsigned int in_ID, std::string in_MapName, int in_Ma
   packet.MapID = in_MapID;
   packet.MapType = in_MapType;
   packet.Param = in_Param;
-  CZsvrMgr::GetObj()->fn_00634(in_ZSID, sizeof(packet), reinterpret_cast<const char*>(&packet));
+  CZsvrMgr::GetObj()->Send(in_ZSID, sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
 
 // OFFSET: 0x00434309
@@ -50,5 +40,5 @@ void fn_01743(int in_ZSID, int in_MapID, std::string in_MapName) {
   strncpy(packet.MapName, in_MapName.c_str(), sizeof(packet.MapName));
   packet.MapName[sizeof(packet.MapName) - 1] = '\0';
   packet.MapID = in_MapID;
-  CZsvrMgr::GetObj()->fn_00634(in_ZSID, sizeof(packet), reinterpret_cast<const char*>(&packet));
+  CZsvrMgr::GetObj()->Send(in_ZSID, sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
