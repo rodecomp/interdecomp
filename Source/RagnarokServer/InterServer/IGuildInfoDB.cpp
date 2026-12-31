@@ -7,6 +7,9 @@
 #include <windows.h>
 #include <sql.h>
 #include <sqlext.h>
+
+#include "RagnarokServer/InterServer/IGuildInfo.h"
+#include "RagnarokServer/InterServer/IGuildInfoDB.h"
 #include "RagnarokServer/InterServer/PartyDB.h"
 
 class NODBCSessionHandler {
@@ -35,159 +38,6 @@ public:
   TimeValue(long time);
   ~TimeValue();
   SQL_TIMESTAMP_STRUCT fn_02625();
-};
-
-#pragma pack(push, 1)
-struct GUILDALLYINFO {
-  /* 0000 */ int field_0000;
-  /* 0004 */ int field_0004;
-  /* 0008 */ char name[24];
-  /* 0020 */ int field_0020;
-};
-
-struct GUILDBANISHINFO {
-  /* 0000 */ int field_0000;
-  /* 0004 */ char reason[50];
-  /* 0036 */ int field_0036;
-  /* 003A */ int field_003A;
-};
-
-struct GUILDMPOSITION {
-  /* 0000 */ int field_0000;
-  /* 0004 */ int field_0004;
-  /* 0008 */ char name[24];
-  /* 0020 */ int field_0020;
-  /* 0024 */ int field_0024;
-  /* 0028 */ int field_0028;
-  /* 002C */ int field_002C;
-  /* 0030 */ int field_0030;
-};
-
-struct GUILDMINFO {
-  /* 0000 */ int field_0000;
-  /* 0004 */ char field_0004[24];
-  /* 001C */ int field_001C;
-  /* 0020 */ char memo[50];
-  /* 0052 */ int field_0052;
-  /* 0056 */ int field_0056;
-  /* 005A */ int field_005A;
-  /* 005E */ int field_005E;
-  /* 0062 */ int field_0062;
-  /* 0066 */ short field_0066;
-  /* 0068 */ short field_0068;
-  /* 006A */ short field_006A;
-  /* 006C */ int field_006C;
-  /* 0070 */ int field_0070;
-};
-#pragma pack(pop)
-
-struct GuildInfoRecord {
-  /* 0000 */ int field_0000;
-  /* 0004 */ int field_0004;
-  /* 0008 */ char name[24];
-  /* 0020 */ int field_0020;
-  /* 0024 */ int field_0024;
-  /* 0028 */ int field_0028;
-  /* 002C */ int field_002C;
-  /* 0030 */ int field_0030;
-  /* 0034 */ int field_0034;
-  /* 0038 */ int field_0038;
-  /* 003C */ int field_003C;
-  /* 0040 */ int field_0040;
-  /* 0044 */ int field_0044;
-  /* 0048 */ int field_0048;
-  /* 004C */ char masterName[24];
-  /* 0064 */ int field_0064;
-  /* 0068 */ int field_0068;
-  /* 006C */ int field_006C;
-  /* 0070 */ char field_0070[80];
-  /* 00C0 */ long field_00C0;
-};
-
-struct GuildNoticeRecord {
-  /* 0000 */ int guildId;
-  /* 0004 */ char subject[60];
-  /* 0040 */ char notice[120];
-};
-
-struct GuildPositionUpdate {
-  /* 0000 */ int field_0000;
-  /* 0004 */ int field_0004;
-  /* 0008 */ int field_0008;
-  /* 000C */ int field_000C;
-  /* 0010 */ char name[24];
-};
-
-class CIGuildInfo {
-public:
-  /* 0004 */ int field_0004;
-  /* 0008 */ int field_0008;
-  /* 000C */ char name[24];
-  /* 0024 */ int field_0024;
-  /* 0028 */ int field_0028;
-  /* 002C */ int field_002C;
-  /* 0030 */ int field_0030;
-  /* 0034 */ int field_0034;
-  /* 0038 */ int field_0038;
-  /* 003C */ int field_003C;
-  /* 0040 */ int field_0040;
-  /* 0044 */ int field_0044;
-  /* 0048 */ int field_0048;
-  /* 004C */ int field_004C;
-  /* 0050 */ char masterName[24];
-  /* 0068 */ int field_0068;
-  /* 006C */ int field_006C;
-  /* 0070 */ char field_0070[80];
-  /* 00C0 */ char unknown_00C0[184];
-  /* 0178 */ int field_0178;
-  /* 017C */ char unknown_017C[500];
-  /* 0370 */ long field_0370;
-
-  virtual ~CIGuildInfo();
-};
-
-static_assert(sizeof(GUILDALLYINFO) == 0x24, "");
-static_assert(sizeof(GUILDBANISHINFO) == 0x3E, "");
-static_assert(sizeof(GUILDMPOSITION) == 0x34, "");
-static_assert(sizeof(GUILDMINFO) == 0x74, "");
-
-class CIGuildInfoDB {
-public:
-  int ChangeGuildMaster(unsigned long guildId, unsigned long masterId, unsigned long newMasterId, unsigned long newMasterPosition);
-  int DeleteGuildAllyInfo(unsigned long guildId);
-  int DeleteGuildBanishInfo(unsigned long guildId);
-  int DeleteGuildMPosition(unsigned long guildId);
-  int DeleteGuildAllyInfo(unsigned long guildId, unsigned long opponentGuildId, int relation);
-  int DeleteGuildBanishInfo(unsigned long guildId, unsigned long characterId);
-  int DeleteGuild(unsigned long guildId);
-  int DeleteGuildMInfo(unsigned long characterId);
-  int DeleteGuildNotice(unsigned long guildId);
-  int DeleteGuildSkill(unsigned long guildId);
-  bool DeleteGuildStorage(unsigned long guildId);
-  unsigned long GetGuildId(unsigned long characterId);
-  bool GetGuildAgit(std::set<unsigned long>& guildIds);
-  int GetGuildAllyInfo(unsigned long guildId, int* size, GUILDALLYINFO* allies);
-  int GetGuildBanishInfo(unsigned long guildId, int* size, GUILDBANISHINFO* banishes);
-  int GetGuildInfo(unsigned long guildId, GuildInfoRecord* info);
-  int GetGuildMInfo(unsigned long guildId, int* size, GUILDMINFO* members);
-  int GetGuildMPosition(unsigned long guildId, int* size, GUILDMPOSITION* positions);
-  int GetGuildNotice(unsigned long guildId, GuildNoticeRecord* notice);
-  std::pair<bool, unsigned long> GetGuildStorePermission(unsigned long guildId);
-  int GetGuildSkill(unsigned long guildId, unsigned char* skillInfo, int* skillPoint);
-  int InsertGuildAllyInfo(GUILDALLYINFO* ally);
-  int InsertGuildBanishInfo(GUILDBANISHINFO* banish);
-  int InsertGuildMPosition(GUILDMPOSITION* position);
-  int InsertGuildMInfo(GUILDMINFO* member);
-  int InsertGuildNotice(unsigned long guildId);
-  void InsertGuildSkill(unsigned long guildId, int skillPoint);
-  int InsertGuild(unsigned long masterId, const char* guildName);
-  int UpdateGuildInfo(CIGuildInfo* guild);
-  int UpdateGuildMember(unsigned long guildId, unsigned long characterId, int service, int memberExp, int memberExpLevel, int memberExpPoint);
-  int UpdateGuildNotice(unsigned long guildId, const char* subject, const char* notice);
-  bool UpdateGuildStorePermission(unsigned long guildId, unsigned long characterId, int permission);
-  int UpdateGuildMInfoPosition(unsigned long guildId, unsigned long characterId, int positionId);
-  bool UpdateGuildMPosition(unsigned long guildId, GuildPositionUpdate* position, int value1, int value2, int value3);
-  int UpdateGuildSkill(unsigned long guildId, const unsigned char* skillInfo, int size, int skillPoint);
 };
 
 // OFFSET: 0x0041BD9C
@@ -486,10 +336,10 @@ int CIGuildInfoDB::GetGuildAllyInfo(unsigned long guildId, int* size, GUILDALLYI
   SQLLEN textIndicator = SQL_NTS;
   int count = 0;
   GUILDALLYINFO record = {0};
-  handler.fn_01920(1, SQL_C_SLONG, &record.field_0000, 0, &indicator);
-  handler.fn_01920(2, SQL_C_SLONG, &record.field_0004, 0, &indicator);
-  handler.fn_01920(3, SQL_C_CHAR, record.name, sizeof(record.name), &textIndicator);
-  handler.fn_01920(4, SQL_C_SLONG, &record.field_0020, 0, &indicator);
+  handler.fn_01920(1, SQL_C_SLONG, &record.GDID, 0, &indicator);
+  handler.fn_01920(2, SQL_C_SLONG, &record.OpponentGDID, 0, &indicator);
+  handler.fn_01920(3, SQL_C_CHAR, record.GuildName, sizeof(record.GuildName), &textIndicator);
+  handler.fn_01920(4, SQL_C_SLONG, &record.Relation, 0, &indicator);
 
   result = handler.fn_01923();
   while (SQL_NO_DATA != result) {
@@ -532,10 +382,10 @@ int CIGuildInfoDB::GetGuildBanishInfo(unsigned long guildId, int* size, GUILDBAN
   }
 
   GUILDBANISHINFO record;
-  handler.fn_01920(1, SQL_C_SLONG, &record.field_0000, 0, &indicator);
-  handler.fn_01920(2, SQL_C_CHAR, record.reason, 40, &textIndicator);
-  handler.fn_01920(3, SQL_C_SLONG, &record.field_0036, 0, &indicator);
-  handler.fn_01920(4, SQL_C_SLONG, &record.field_003A, 0, &indicator);
+  handler.fn_01920(1, SQL_C_SLONG, &record.GDID, 0, &indicator);
+  handler.fn_01920(2, SQL_C_CHAR, record.Reason, 40, &textIndicator);
+  handler.fn_01920(3, SQL_C_SLONG, &record.GID, 0, &indicator);
+  handler.fn_01920(4, SQL_C_SLONG, &record.AID, 0, &indicator);
 
   result = handler.fn_01923();
   while (SQL_NO_DATA != result) {
@@ -561,7 +411,7 @@ int CIGuildInfoDB::GetGuildBanishInfo(unsigned long guildId, int* size, GUILDBAN
 
 // OFFSET: 0x0041CBF8
 // FUNCTION: fn_01020
-int CIGuildInfoDB::GetGuildInfo(unsigned long guildId, GuildInfoRecord* info) {
+int CIGuildInfoDB::GetGuildInfo(unsigned long guildId, GUILDINFO* info) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
   handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
@@ -578,24 +428,24 @@ int CIGuildInfoDB::GetGuildInfo(unsigned long guildId, GuildInfoRecord* info) {
   SQLLEN textIndicator = SQL_NTS;
   SQLLEN timeIndicator = SQL_NTS;
   SQL_TIMESTAMP_STRUCT timestamp;
-  handler.fn_01920(1, SQL_C_SLONG, &info->field_0000, 0, &indicator);
-  handler.fn_01920(2, SQL_C_SLONG, &info->field_0004, 0, &indicator);
-  handler.fn_01920(3, SQL_C_CHAR, info->name, sizeof(info->name), &textIndicator);
-  handler.fn_01920(4, SQL_C_SLONG, &info->field_0024, 0, &indicator);
-  handler.fn_01920(5, SQL_C_SLONG, &info->field_002C, 0, &indicator);
-  handler.fn_01920(6, SQL_C_SLONG, &info->field_0030, 0, &indicator);
-  handler.fn_01920(7, SQL_C_SLONG, &info->field_0034, 0, &indicator);
-  handler.fn_01920(8, SQL_C_SLONG, &info->field_0038, 0, &indicator);
-  handler.fn_01920(9, SQL_C_SLONG, &info->field_003C, 0, &indicator);
-  handler.fn_01920(10, SQL_C_SLONG, &info->field_0040, 0, &indicator);
-  handler.fn_01920(11, SQL_C_SLONG, &info->field_0044, 0, &indicator);
-  handler.fn_01920(12, SQL_C_SLONG, &info->field_0048, 0, &indicator);
-  handler.fn_01920(13, SQL_C_CHAR, info->masterName, sizeof(info->masterName), &textIndicator);
-  handler.fn_01920(14, SQL_C_SLONG, &info->field_0064, 0, &indicator);
-  handler.fn_01920(15, SQL_C_SLONG, &info->field_0068, 0, &indicator);
-  handler.fn_01920(16, SQL_C_SLONG, &info->field_006C, 0, &indicator);
-  handler.fn_01920(17, SQL_C_CHAR, info->field_0070, sizeof(info->field_0070), &textIndicator);
-  handler.fn_01920(18, SQL_C_SLONG, &info->field_0020, 0, &indicator);
+  handler.fn_01920(1, SQL_C_SLONG, &info->GDID, 0, &indicator);
+  handler.fn_01920(2, SQL_C_SLONG, &info->Level, 0, &indicator);
+  handler.fn_01920(3, SQL_C_CHAR, info->Name, sizeof(info->Name), &textIndicator);
+  handler.fn_01920(4, SQL_C_SLONG, &info->MaxUserNum, 0, &indicator);
+  handler.fn_01920(5, SQL_C_SLONG, &info->Honor, 0, &indicator);
+  handler.fn_01920(6, SQL_C_SLONG, &info->Virtue, 0, &indicator);
+  handler.fn_01920(7, SQL_C_SLONG, &info->Type, 0, &indicator);
+  handler.fn_01920(8, SQL_C_SLONG, &info->Class, 0, &indicator);
+  handler.fn_01920(9, SQL_C_SLONG, &info->Money, 0, &indicator);
+  handler.fn_01920(10, SQL_C_SLONG, &info->ArenaWin, 0, &indicator);
+  handler.fn_01920(11, SQL_C_SLONG, &info->ArenaLose, 0, &indicator);
+  handler.fn_01920(12, SQL_C_SLONG, &info->ArenaDrawn, 0, &indicator);
+  handler.fn_01920(13, SQL_C_CHAR, info->ManageLand, sizeof(info->ManageLand), &textIndicator);
+  handler.fn_01920(14, SQL_C_SLONG, &info->Exp, 0, &indicator);
+  handler.fn_01920(15, SQL_C_SLONG, &info->EmblemVersion, 0, &indicator);
+  handler.fn_01920(16, SQL_C_SLONG, &info->Point, 0, &indicator);
+  handler.fn_01920(17, SQL_C_CHAR, info->Desc, sizeof(info->Desc), &textIndicator);
+  handler.fn_01920(18, SQL_C_SLONG, &info->MasterGID, 0, &indicator);
   handler.fn_01920(19, SQL_C_TYPE_TIMESTAMP, &timestamp, 8, &timeIndicator);
 
   result = handler.fn_01923();
@@ -609,7 +459,7 @@ int CIGuildInfoDB::GetGuildInfo(unsigned long guildId, GuildInfoRecord* info) {
     return 0;
   }
 
-  info->field_00C0 = 0;
+  info->LastMasterChangeTime = 0;
   if (SQL_NULL_DATA != timeIndicator) {
     tm time = {0};
     time.tm_year = timestamp.year - 1900;
@@ -618,7 +468,7 @@ int CIGuildInfoDB::GetGuildInfo(unsigned long guildId, GuildInfoRecord* info) {
     time.tm_hour = timestamp.hour;
     time.tm_min = timestamp.minute;
     time.tm_sec = timestamp.second;
-    info->field_00C0 = _mktime32(&time);
+    info->LastMasterChangeTime = _mktime32(&time);
   }
 
   return 1;
@@ -643,18 +493,18 @@ int CIGuildInfoDB::GetGuildMInfo(unsigned long guildId, int* size, GUILDMINFO* m
   }
 
   GUILDMINFO record;
-  handler.fn_01920(1, SQL_C_SLONG, &record.field_0000, 0, &indicator);
-  handler.fn_01920(2, SQL_C_SLONG, &record.field_001C, 0, &indicator);
-  handler.fn_01920(3, SQL_C_SLONG, &record.field_006C, 0, &indicator);
-  handler.fn_01920(4, SQL_C_CHAR, record.memo, sizeof(record.memo), &textIndicator);
-  handler.fn_01920(5, SQL_C_SLONG, &record.field_0052, 0, &indicator);
-  handler.fn_01920(6, SQL_C_SLONG, &record.field_0056, 0, &indicator);
-  handler.fn_01920(7, SQL_C_SLONG, &record.field_005A, 0, &indicator);
-  handler.fn_01920(8, SQL_C_SLONG, &record.field_005E, 0, &indicator);
-  handler.fn_01920(9, SQL_C_SLONG, &record.field_0062, 0, &indicator);
-  record.field_006A = 0;
-  record.field_0068 = 0;
-  record.field_0066 = 0;
+  handler.fn_01920(1, SQL_C_SLONG, &record.GID, 0, &indicator);
+  handler.fn_01920(2, SQL_C_SLONG, &record.Level, 0, &indicator);
+  handler.fn_01920(3, SQL_C_SLONG, &record.job, 0, &indicator);
+  handler.fn_01920(4, SQL_C_CHAR, record.Memo, sizeof(record.Memo), &textIndicator);
+  handler.fn_01920(5, SQL_C_SLONG, &record.Service, 0, &indicator);
+  handler.fn_01920(6, SQL_C_SLONG, &record.MemberExp, 0, &indicator);
+  handler.fn_01920(7, SQL_C_SLONG, &record.GDID, 0, &indicator);
+  handler.fn_01920(8, SQL_C_SLONG, &record.AID, 0, &indicator);
+  handler.fn_01920(9, SQL_C_SLONG, &record.PositionID, 0, &indicator);
+  record.sex = 0;
+  record.headPalette = 0;
+  record.head = 0;
 
   result = handler.fn_01923();
   while (SQL_NO_DATA != result) {
@@ -664,7 +514,7 @@ int CIGuildInfoDB::GetGuildMInfo(unsigned long guildId, int* size, GUILDMINFO* m
       return 0;
     }
 
-    if (record.field_001C != 0) {
+    if (record.Level != 0) {
       if (count >= 76) {
         break;
       }
@@ -699,14 +549,14 @@ int CIGuildInfoDB::GetGuildMPosition(unsigned long guildId, int* size, GUILDMPOS
   SQLLEN textIndicator = SQL_NTS;
   int count = 0;
   GUILDMPOSITION record;
-  handler.fn_01920(1, SQL_C_SLONG, &record.field_0000, 0, &indicator);
-  handler.fn_01920(2, SQL_C_SLONG, &record.field_0004, 0, &indicator);
-  handler.fn_01920(3, SQL_C_CHAR, record.name, sizeof(record.name), &textIndicator);
-  handler.fn_01920(4, SQL_C_SLONG, &record.field_0028, 0, &indicator);
-  handler.fn_01920(5, SQL_C_SLONG, &record.field_0020, 0, &indicator);
-  handler.fn_01920(6, SQL_C_SLONG, &record.field_0024, 0, &indicator);
-  handler.fn_01920(7, SQL_C_SLONG, &record.field_002C, 0, &indicator);
-  handler.fn_01920(8, SQL_C_SLONG, &record.field_0030, 0, &indicator);
+  handler.fn_01920(1, SQL_C_SLONG, &record.GDID, 0, &indicator);
+  handler.fn_01920(2, SQL_C_SLONG, &record.Grade, 0, &indicator);
+  handler.fn_01920(3, SQL_C_CHAR, record.PosName, sizeof(record.PosName), &textIndicator);
+  handler.fn_01920(4, SQL_C_SLONG, &record.StorageRight, 0, &indicator);
+  handler.fn_01920(5, SQL_C_SLONG, &record.JoinRight, 0, &indicator);
+  handler.fn_01920(6, SQL_C_SLONG, &record.PenaltyRight, 0, &indicator);
+  handler.fn_01920(7, SQL_C_SLONG, &record.PositionID, 0, &indicator);
+  handler.fn_01920(8, SQL_C_SLONG, &record.Service, 0, &indicator);
 
   result = handler.fn_01923();
   while (SQL_NO_DATA != result) {
@@ -732,7 +582,7 @@ int CIGuildInfoDB::GetGuildMPosition(unsigned long guildId, int* size, GUILDMPOS
 
 // OFFSET: 0x0041D33E
 // FUNCTION: fn_01023
-int CIGuildInfoDB::GetGuildNotice(unsigned long guildId, GuildNoticeRecord* notice) {
+int CIGuildInfoDB::GetGuildNotice(unsigned long guildId, GUILDNOTICE* notice) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
   handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
@@ -747,9 +597,9 @@ int CIGuildInfoDB::GetGuildNotice(unsigned long guildId, GuildNoticeRecord* noti
   }
 
   SQLLEN textIndicator = SQL_NTS;
-  handler.fn_01920(1, SQL_C_SLONG, &notice->guildId, 0, &indicator);
-  handler.fn_01920(2, SQL_C_CHAR, notice->subject, sizeof(notice->subject), &textIndicator);
-  handler.fn_01920(3, SQL_C_CHAR, notice->notice, sizeof(notice->notice), &textIndicator);
+  handler.fn_01920(1, SQL_C_SLONG, &notice->GDID, 0, &indicator);
+  handler.fn_01920(2, SQL_C_CHAR, notice->Subject, sizeof(notice->Subject), &textIndicator);
+  handler.fn_01920(3, SQL_C_CHAR, notice->Notice, sizeof(notice->Notice), &textIndicator);
 
   result = handler.fn_01923();
   if (SQL_NO_DATA == result) {
@@ -836,10 +686,10 @@ int CIGuildInfoDB::InsertGuildAllyInfo(GUILDALLYINFO* ally) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
   SQLLEN textIndicator = SQL_NTS;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &ally->field_0000, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &ally->field_0004, 0, &indicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(ally->name), 0, ally->name, 0, &textIndicator);
-  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &ally->field_0020, 0, &indicator);
+  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &ally->GDID, 0, &indicator);
+  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &ally->OpponentGDID, 0, &indicator);
+  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(ally->GuildName), 0, ally->GuildName, 0, &textIndicator);
+  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &ally->Relation, 0, &indicator);
 
   SQLRETURN result = handler.fn_01922("{call InsertGuildAllyInfo(?,?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
@@ -859,10 +709,10 @@ int CIGuildInfoDB::InsertGuildBanishInfo(GUILDBANISHINFO* banish) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
   SQLLEN textIndicator = SQL_NTS;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &banish->field_0000, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, 40, 0, banish->reason, 0, &textIndicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &banish->field_0036, 0, &indicator);
-  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &banish->field_003A, 0, &indicator);
+  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &banish->GDID, 0, &indicator);
+  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, 40, 0, banish->Reason, 0, &textIndicator);
+  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &banish->GID, 0, &indicator);
+  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &banish->AID, 0, &indicator);
 
   SQLRETURN result = handler.fn_01922("{call usp_insert_guild_banish_info2(?,?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
@@ -882,14 +732,14 @@ int CIGuildInfoDB::InsertGuildMPosition(GUILDMPOSITION* position) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
   SQLLEN textIndicator = SQL_NTS;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->field_0000, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->field_0004, 0, &indicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(position->name), 0, position->name, 0, &textIndicator);
-  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->field_0028, 0, &indicator);
-  handler.fn_01921(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->field_0020, 0, &indicator);
-  handler.fn_01921(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->field_0024, 0, &indicator);
-  handler.fn_01921(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->field_002C, 0, &indicator);
-  handler.fn_01921(8, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->field_0030, 0, &indicator);
+  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->GDID, 0, &indicator);
+  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->Grade, 0, &indicator);
+  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(position->PosName), 0, position->PosName, 0, &textIndicator);
+  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->StorageRight, 0, &indicator);
+  handler.fn_01921(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->JoinRight, 0, &indicator);
+  handler.fn_01921(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->PenaltyRight, 0, &indicator);
+  handler.fn_01921(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->PositionID, 0, &indicator);
+  handler.fn_01921(8, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->Service, 0, &indicator);
 
   SQLRETURN result = handler.fn_01922("{call usp_InsertGuildMPosition(?,?,?,?,?,?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
@@ -909,15 +759,15 @@ int CIGuildInfoDB::InsertGuildMInfo(GUILDMINFO* member) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
   SQLLEN textIndicator = SQL_NTS;
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->field_0000, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->field_001C, 0, &indicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->field_006C, 0, &indicator);
-  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(member->memo), 0, member->memo, 0, &textIndicator);
-  handler.fn_01921(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->field_0052, 0, &indicator);
-  handler.fn_01921(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->field_0056, 0, &indicator);
-  handler.fn_01921(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->field_005A, 0, &indicator);
-  handler.fn_01921(8, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->field_005E, 0, &indicator);
-  handler.fn_01921(9, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->field_0062, 0, &indicator);
+  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->GID, 0, &indicator);
+  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->Level, 0, &indicator);
+  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->job, 0, &indicator);
+  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(member->Memo), 0, member->Memo, 0, &textIndicator);
+  handler.fn_01921(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->Service, 0, &indicator);
+  handler.fn_01921(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->MemberExp, 0, &indicator);
+  handler.fn_01921(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->GDID, 0, &indicator);
+  handler.fn_01921(8, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->AID, 0, &indicator);
+  handler.fn_01921(9, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &member->PositionID, 0, &indicator);
 
   SQLRETURN result = handler.fn_01922("{call usp_insert_guild_member_info2(?,?,?,?,?,?,?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
@@ -1007,41 +857,41 @@ int CIGuildInfoDB::UpdateGuildInfo(CIGuildInfo* guild) {
   SQLLEN indicator = 0;
   SQLLEN textIndicator = SQL_NTS;
   SQLLEN timeIndicator = SQL_NTS;
-  int value0004 = guild->field_0004;
-  int value0008 = guild->field_0008;
-  int value0028 = guild->field_0028;
-  int value0030 = guild->field_0030;
-  int value0034 = guild->field_0034;
-  int value0038 = guild->field_0038;
-  int value003C = guild->field_003C;
-  int value0040 = guild->field_0040;
-  int value0044 = guild->field_0044;
-  int value0048 = guild->field_0048;
-  int value004C = guild->field_004C;
-  int value0068 = guild->field_0068;
-  int value006C = guild->field_006C;
-  int value0178 = guild->field_0178;
-  int value0024 = guild->field_0024;
-  TimeValue time(guild->field_0370);
+  int GDID = guild->m_GDID;
+  int level = guild->m_level;
+  int maxUserNum = guild->m_maxUserNum;
+  int honor = guild->m_honor;
+  int virtue = guild->m_virtue;
+  int type = guild->m_type;
+  int guildClass = guild->m_class;
+  int money = guild->m_money;
+  int arenaWin = guild->m_arenaWin;
+  int arenaLose = guild->m_arenaLose;
+  int arenaDrawn = guild->m_arenaDrawn;
+  int exp = guild->m_exp;
+  int point = guild->m_point;
+  int emblemVersion = guild->m_emblemVersion;
+  int masterGID = guild->m_masterGID;
+  TimeValue time(guild->m_lastMasterChangeTime);
   SQL_TIMESTAMP_STRUCT timestamp = time.fn_02625();
-  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value0004, 0, &indicator);
-  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value0008, 0, &indicator);
-  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(guild->name), 0, guild->name, 0, &textIndicator);
-  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value0028, 0, &indicator);
-  handler.fn_01921(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value0030, 0, &indicator);
-  handler.fn_01921(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value0034, 0, &indicator);
-  handler.fn_01921(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value0038, 0, &indicator);
-  handler.fn_01921(8, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value003C, 0, &indicator);
-  handler.fn_01921(9, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value0040, 0, &indicator);
-  handler.fn_01921(10, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value0044, 0, &indicator);
-  handler.fn_01921(11, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value0048, 0, &indicator);
-  handler.fn_01921(12, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value004C, 0, &indicator);
-  handler.fn_01921(13, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(guild->masterName), 0, guild->masterName, 0, &textIndicator);
-  handler.fn_01921(14, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value0068, 0, &indicator);
-  handler.fn_01921(15, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value0178, 0, &indicator);
-  handler.fn_01921(16, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value006C, 0, &indicator);
-  handler.fn_01921(17, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(guild->field_0070), 0, guild->field_0070, 0, &textIndicator);
-  handler.fn_01921(18, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value0024, 0, &indicator);
+  handler.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &GDID, 0, &indicator);
+  handler.fn_01921(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &level, 0, &indicator);
+  handler.fn_01921(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(guild->m_guildName), 0, guild->m_guildName, 0, &textIndicator);
+  handler.fn_01921(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &maxUserNum, 0, &indicator);
+  handler.fn_01921(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &honor, 0, &indicator);
+  handler.fn_01921(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &virtue, 0, &indicator);
+  handler.fn_01921(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &type, 0, &indicator);
+  handler.fn_01921(8, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildClass, 0, &indicator);
+  handler.fn_01921(9, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &money, 0, &indicator);
+  handler.fn_01921(10, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &arenaWin, 0, &indicator);
+  handler.fn_01921(11, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &arenaLose, 0, &indicator);
+  handler.fn_01921(12, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &arenaDrawn, 0, &indicator);
+  handler.fn_01921(13, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(guild->m_manageLand), 0, guild->m_manageLand, 0, &textIndicator);
+  handler.fn_01921(14, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &exp, 0, &indicator);
+  handler.fn_01921(15, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &emblemVersion, 0, &indicator);
+  handler.fn_01921(16, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &point, 0, &indicator);
+  handler.fn_01921(17, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(guild->m_desc), 0, guild->m_desc, 0, &textIndicator);
+  handler.fn_01921(18, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &masterGID, 0, &indicator);
   handler.fn_01921(19, SQL_PARAM_INPUT, SQL_C_TYPE_TIMESTAMP, SQL_TYPE_TIMESTAMP, 22, 0, &timestamp, sizeof(timestamp), &timeIndicator);
 
   SQLRETURN result = handler.fn_01922("{call UpdateGuildInfo2( ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)}");

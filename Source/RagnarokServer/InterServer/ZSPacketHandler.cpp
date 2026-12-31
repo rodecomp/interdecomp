@@ -3,6 +3,7 @@
 #include <new>
 #include <string>
 
+#include "RagnarokServer/InterServer/UserMgr.h"
 #include "RagnarokServer/NetLib/PacketQueue.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
@@ -254,19 +255,6 @@ public:
 // GLOBAL: gl_00123
 CIGuildMgr g_iGuildMgr;
 
-class CZSObject2f8c {
-public:
-  /* 0000 */ char unknown_0000[0x40];
-
-  void fn_01337(unsigned long unknown1, unsigned long unknown2, unsigned long unknown3);
-  int fn_01343();
-  void* fn_01349(const char* characterName, unsigned long GID);
-  int fn_01350(unsigned long AID);
-};
-
-// GLOBAL: gl_00124
-CZSObject2f8c g_zsObject2f8c;
-
 class CZsvrMgr {
   static CZsvrMgr* m_cpSelf;
 
@@ -474,7 +462,7 @@ void CZPacketHandler::fn_00692() {
 void CZPacketHandler::fn_00693(int length) {
   PACKET_ZS_00693 packet;
   m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
-  g_zsObject2f8c.fn_01337(packet.unknown_0002, packet.unknown_0006, packet.unknown_000A);
+  g_userMgr.fn_01337(packet.unknown_0002, packet.unknown_0006, packet.unknown_000A);
 }
 
 // OFFSET: 0x004112D5
@@ -636,7 +624,7 @@ void CZPacketHandler::fn_00691(DWORD unknown1) {
 // FUNCTION: fn_00707
 void CZPacketHandler::fn_00707(const PACKET_ZS_00707* packet) {
   if (packet->AID != 0) {
-    int zsid = g_zsObject2f8c.fn_01350(packet->AID);
+    int zsid = g_userMgr.SearchZoneServerID(packet->AID);
     if (zsid != 0) {
       PACKET_ZS_00707 sendPacket;
       sendPacket.header = 0x2A95;
@@ -664,7 +652,7 @@ void CZPacketHandler::fn_00713(int length) {
     PACKET_ZS_SEND_00713 sendPacket;
     sendPacket.header = 0x291D;
     sendPacket.unknown_0002 = packet.unknown_0002;
-    sendPacket.unknown_0006 = g_zsObject2f8c.fn_01343();
+    sendPacket.unknown_0006 = g_userMgr.GetUserCount();
     m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
   }
 }
@@ -726,14 +714,14 @@ void CZPacketHandler::fn_00728(int length) {
 // OFFSET: 0x00412E04
 // FUNCTION: fn_00739
 void CZPacketHandler::fn_00739(const PACKET_ZS_00739* packet) {
-  unsigned long* user = static_cast<unsigned long*>(g_zsObject2f8c.fn_01349(packet->unknown_000A, packet->GID));
+  CUserData* user = g_userMgr.SearchUserByName(packet->unknown_000A, packet->GID);
   if (user != NULL) {
     PACKET_ZS_SEND_00739 sendPacket;
     sendPacket.header = 0x2EFB;
-    sendPacket.unknown_0002 = user[0];
-    sendPacket.unknown_0006 = user[1];
+    sendPacket.unknown_0002 = user->m_AID;
+    sendPacket.unknown_0006 = user->m_GID;
     sendPacket.unknown_000A = packet->unknown_0006;
-    CZsvrMgr::GetObj()->fn_00634(static_cast<int>(user[2]), sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
+    CZsvrMgr::GetObj()->fn_00634(user->m_zoneServerID, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
   }
 }
 

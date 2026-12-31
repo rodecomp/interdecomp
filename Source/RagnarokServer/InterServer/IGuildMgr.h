@@ -1,0 +1,57 @@
+#pragma once
+
+#include <windows.h>
+#include <list>
+#include <map>
+#include <set>
+
+#include "RagnarokServer/NetLib/MemoryMgr.h"
+
+class CIGuildInfo;
+
+class CIGuildMgr {
+public:
+  static CIGuildMgr* m_cpSelf;
+
+  static bool CreateInstance();
+  static void DestroyInstance();
+  // INLINED
+  static CIGuildMgr* GetObj() {
+    return m_cpSelf;
+  }
+
+  /* 0004 */ std::map<unsigned long, CIGuildInfo*> m_guilds;
+  /* 000C */ unsigned long m_lastUpdateTime;
+  /* 0010 */ CMemoryMgr<CIGuildInfo> m_guildMPool;
+  /* 0034 */ std::map<unsigned long, int> m_joinRequests;
+  /* 003C */ std::list<unsigned long> m_inactiveGuilds;
+  /* 0044 */ std::set<unsigned long> m_agitGuilds;
+  /* 004C */ bool m_bOK;
+
+  virtual ~CIGuildMgr();
+
+  CIGuildInfo* AddGuild(unsigned long GDID);
+  void fn_01067(int zsid, int GID, int AID);
+  void fn_01068(int zsid, int AID, int GID, char* guildName);
+  void SendGuildInfo(int zsid, unsigned long GDID);
+  void ChangeAgitGuild(unsigned long oldGDID, unsigned long newGDID);
+  void fn_01071(unsigned long GDID, unsigned long opponentGDID, int relation, BOOL isDeletedFromDB);
+  void fn_01072(int zsid, unsigned long GDID, int AID, int GID);
+  void fn_01073(unsigned long GDID);
+  void Update();
+  void DeleteGuild(unsigned long GDID);
+  void fn_01076(int zsid, int AID, unsigned long GID, int inviterGID, int inviterAID);
+  int PopJoinRequest(unsigned long GID);
+  void SendMakeGuildResult(int zsid, int AID, int GID, unsigned char result);
+  void DispatchPacket(int zsid, short packetType, unsigned long GDID, unsigned short length, char* buffer);
+
+  CIGuildInfo* fn_00508(unsigned long GDID);
+  bool fn_01051(unsigned long GDID);
+  void fn_01056(CIGuildInfo* guild, BOOL isDelete);
+  void fn_01058(unsigned long GDID, void* packet);
+  void fn_01059();
+  bool fn_01060(unsigned long GDID);
+  BOOL fn_02235(CIGuildInfo* guild);
+};
+
+static_assert(sizeof(CIGuildMgr) == 0x50, "");

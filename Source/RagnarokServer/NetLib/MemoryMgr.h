@@ -37,6 +37,7 @@ public:
   T* Alloc();
   void Free(T* in_pObject);
   void Reset();
+  int GetAllocSize();
 };
 
 // OFFSET: 0x0043D313
@@ -116,7 +117,8 @@ template <class T> bool CMemoryMgr<T>::Init(int in_Cnt) {
   return true;
 }
 
-// FOLDED: fn_00424
+// OFFSET: 0x004090AF
+// FUNCTION: fn_00424
 template <class T> T* CMemoryMgr<T>::Alloc() {
   N3SyncObject sync(m_cs);
 
@@ -130,7 +132,8 @@ template <class T> T* CMemoryMgr<T>::Alloc() {
   return NULL;
 }
 
-// FOLDED: fn_00430
+// OFFSET: 0x004092F0
+// FUNCTION: fn_00430
 template <class T> void CMemoryMgr<T>::Free(T* in_pObject) {
   N3SyncObject sync(m_cs);
 
@@ -148,4 +151,19 @@ template <class T> void CMemoryMgr<T>::Reset() {
 
   for (int i = 0; i < m_MemoryCnt; ++i)
     m_MemoryPool[i].m_bUsed = false;
+}
+
+// OFFSET: 0x00419FDE
+// FUNCTION: fn_00961
+template <class T> int CMemoryMgr<T>::GetAllocSize() {
+  N3SyncObject sync(m_cs);
+
+  int count = 0;
+  for (int i = 0; i < m_MemoryCnt; ++i) {
+    if (m_MemoryPool[i].m_bUsed) {
+      ++count;
+    }
+  }
+
+  return count;
 }

@@ -142,12 +142,12 @@ void CUserData::Init() {
   m_GID = 0;
   m_zoneServerID = 0;
   m_groupID = 0;
-  m_unknown0010 = 0;
+  m_sex = 0;
   m_unknown0014 = 0;
-  m_unknown0016 = 0;
-  m_unknown0018 = 0;
-  m_unknown001A = 0;
-  m_unknown001C = 0;
+  m_level = 0;
+  m_job = 0;
+  m_head = 0;
+  m_headPalette = 0;
   m_friendCount = 0;
   SecureZeroMemory(m_accountName, sizeof(m_accountName));
   SecureZeroMemory(m_characterName, sizeof(m_characterName));

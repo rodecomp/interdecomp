@@ -24,12 +24,12 @@ public:
   /* 0004 */ unsigned long m_GID;
   /* 0008 */ int m_zoneServerID;
   /* 000C */ unsigned long m_groupID;
-  /* 0010 */ int m_unknown0010;
+  /* 0010 */ int m_sex;
   /* 0014 */ short m_unknown0014;
-  /* 0016 */ short m_unknown0016;
-  /* 0018 */ short m_unknown0018;
-  /* 001A */ short m_unknown001A;
-  /* 001C */ short m_unknown001C;
+  /* 0016 */ short m_level;
+  /* 0018 */ short m_job;
+  /* 001A */ short m_head;
+  /* 001C */ short m_headPalette;
   /* 001E */ char m_accountName[24];
   /* 0036 */ char m_characterName[24];
   /* 004E */ char m_mapName[16];
@@ -142,3 +142,5 @@ public:
 };
 
 static_assert(sizeof(CUserMgr) == 0x34, "");
+
+extern CUserMgr g_userMgr;

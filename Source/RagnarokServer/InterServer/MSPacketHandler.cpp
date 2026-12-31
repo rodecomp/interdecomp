@@ -7,6 +7,7 @@
 #include "RagnarokServer/NetLib/PacketQueue.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/NIPAddr.h"
+#include "RagnarokServer/InterServer/IGuildMgr.h"
 #include "RagnarokServer/InterServer/ServerExpInfoMgr.h"
 
 const char* fn_02420(const NIPAddr& addr);
@@ -176,25 +177,6 @@ public:
 // GLOBAL: gl_00055
 CServerInfo* g_serverInfo = NULL;
 
-class CIGuildMgr {
-public:
-  static CIGuildMgr* m_cpSelf;
-
-public:
-  // INLINED
-  static CIGuildMgr* GetObj() {
-    return m_cpSelf;
-  }
-
-  bool fn_01051(unsigned long GDID);
-  void fn_01058(unsigned long GDID, void* packet);
-  void fn_01059();
-  bool fn_01060(unsigned long GDID);
-};
-
-// GLOBAL: gl_00081
-CIGuildMgr* CIGuildMgr::m_cpSelf = NULL;
-
 // GLOBAL: gl_00082
 CServerExpInfoMgr* CServerExpInfoMgr::m_cpSelf = NULL;
 
@@ -347,8 +329,6 @@ void CMCPacketHandler::OnClose() {
   this->m_client->fn_02553("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 43, 4, timeGetTime());
 }
 
-
-
 // OFFSET: 0x00417569
 // FUNCTION: fn_00882
 void CMCPacketHandler::fn_00882(int length) {
@@ -358,7 +338,6 @@ void CMCPacketHandler::fn_00882(int length) {
   CIGuildMgr::GetObj()->fn_01058(request.GDID, packet);
   this->m_client->Send(sizeof(packet), packet);
 }
-
 
 // OFFSET: 0x004175FD
 // FUNCTION: fn_00884
@@ -390,11 +369,6 @@ void CMCPacketHandler::OnReqServerState(int length) {
     this->m_client->Send(sizeof(state), reinterpret_cast<const char*>(&state));
   }
 }
-
-
-
-
-
 
 // OFFSET: 0x00417EA6
 // FUNCTION: fn_00890

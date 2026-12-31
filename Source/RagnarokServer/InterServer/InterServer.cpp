@@ -1,4 +1,6 @@
 #include "RagnarokServer/InterServer/InterServer.h"
+#include "RagnarokServer/InterServer/IGuildInfoDB.h"
+#include "RagnarokServer/InterServer/UserMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 
 void fn_02644(void (*in_pOutput)(const char*));
@@ -10,6 +12,12 @@ int g_guildWarEnabled = 1;
 
 // GLOBAL: gl_00029
 const char* g_interServerConfigFile = ".\\Inter.inf";
+
+// GLOBAL: gl_00125
+CIGuildInfoDB g_guildInfoDB;
+
+// GLOBAL: gl_00124
+CUserMgr g_userMgr;
 
 // OFFSET: 0x004259CC
 // FUNCTION: fn_01282

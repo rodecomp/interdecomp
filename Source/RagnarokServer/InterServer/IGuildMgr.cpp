@@ -4,7 +4,8 @@
 #include <map>
 #include <set>
 
-#include "RagnarokServer/shared/N3SyncObject.h"
+#include "RagnarokServer/InterServer/IGuildInfo.h"
+#include "RagnarokServer/InterServer/IGuildMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 
 #pragma pack(push, 1)
@@ -20,91 +21,6 @@ struct PACKET_IZ_DELETE_GUILD {
   /* 0002 */ int GDID;
 };
 #pragma pack(pop)
-
-template <class T> class CMemoryMgr {
-public:
-  class lcMemory {
-  public:
-    /* 0004 */ T* m_pObject;
-    /* 0008 */ bool m_bUsed;
-
-    virtual ~lcMemory();
-  };
-
-  /* 0004 */ lcMemory* m_MemoryPool;
-  /* 0008 */ int m_MemoryCnt;
-  /* 000C */ CRITICAL_SECTION m_cs;
-
-  virtual ~CMemoryMgr();
-
-  T* Alloc();
-  void Free(T* object);
-};
-
-// OFFSET: 0x004090AF
-// FUNCTION: fn_00424
-template <class T> T* CMemoryMgr<T>::Alloc() {
-  N3SyncObject sync(m_cs);
-
-  T* object = NULL;
-  for (int i = 0; i < m_MemoryCnt; ++i) {
-    if (m_MemoryPool[i].m_bUsed != true) {
-      m_MemoryPool[i].m_bUsed = true;
-      object = m_MemoryPool[i].m_pObject;
-      break;
-    }
-  }
-
-  return object;
-}
-
-// OFFSET: 0x004092F0
-// FUNCTION: fn_00430
-template <class T> void CMemoryMgr<T>::Free(T* object) {
-  N3SyncObject sync(m_cs);
-
-  for (int i = 0; i < m_MemoryCnt; ++i) {
-    if (m_MemoryPool[i].m_pObject == object) {
-      m_MemoryPool[i].m_bUsed = false;
-      break;
-    }
-  }
-}
-
-class CIGuildInfoPacketHandler {
-public:
-  /* 0000 */ char unknown_0000[8];
-
-  int fn_00925(int zsid, unsigned long GDID, short packetType, unsigned short length, char* buffer);
-};
-
-class CIGuildInfo {
-public:
-  /* 0004 */ int m_GDID;
-  /* 0008 */ int m_level;
-  /* 000C */ char m_guildName[24];
-  /* 0024 */ int m_masterGID;
-  /* 0028 */ int m_maxUserNum;
-  /* 002C */ char unknown_002C[0x14C];
-  /* 0178 */ int m_emblemVersion;
-  /* 017C */ char unknown_017C[0x1F8];
-  /* 0374 */ CIGuildInfoPacketHandler m_packetHandler;
-  /* 037C */ char unknown_037C[0x20];
-  /* 039C */ BOOL m_isActive;
-
-  virtual ~CIGuildInfo();
-  virtual void fn_02221();
-
-  BOOL fn_00952(unsigned long GDID);
-  void fn_00967(const char* message, int line, const char* file);
-  void fn_00972(int zsid);
-  void fn_00977(unsigned long now);
-  void fn_00989(int isBroadcastAll);
-  void fn_02190();
-  void fn_00679(int unused);
-};
-
-static_assert(sizeof(CIGuildInfo) == 0x3A0, "");
 
 class CZsvrMgr {
   static CZsvrMgr* m_cpSelf;
@@ -123,32 +39,8 @@ public:
 
 int fn_01283(int type);
 
-class CIGuildMgr {
-public:
-  /* 0004 */ std::map<unsigned long, CIGuildInfo*> m_guilds;
-  /* 000C */ unsigned long m_lastUpdateTime;
-  /* 0010 */ CMemoryMgr<CIGuildInfo> m_guildMPool;
-  /* 0034 */ std::map<unsigned long, int> m_joinRequests;
-  /* 003C */ std::list<unsigned long> m_inactiveGuilds;
-  /* 0044 */ std::set<unsigned long> m_agitGuilds;
-
-  virtual ~CIGuildMgr();
-
-  CIGuildInfo* AddGuild(unsigned long GDID);
-  void SendGuildInfo(int zsid, unsigned long GDID);
-  void ChangeAgitGuild(unsigned long oldGDID, unsigned long newGDID);
-  void fn_01073(unsigned long GDID);
-  void Update();
-  void DeleteGuild(unsigned long GDID);
-  int PopJoinRequest(unsigned long GID);
-  void SendMakeGuildResult(int zsid, int AID, int GID, unsigned char result);
-  void DispatchPacket(int zsid, short packetType, unsigned long GDID, unsigned short length, char* buffer);
-
-  CIGuildInfo* fn_00508(unsigned long GDID);
-  BOOL fn_02235(CIGuildInfo* guild);
-};
-
-static_assert(sizeof(CIGuildMgr) == 0x4C, "");
+// GLOBAL: gl_00081
+CIGuildMgr* CIGuildMgr::m_cpSelf = NULL;
 
 // OFFSET: 0x0041F4C0
 // FUNCTION: fn_01066
@@ -160,7 +52,7 @@ CIGuildInfo* CIGuildMgr::AddGuild(unsigned long GDID) {
       return NULL;
     }
 
-    guild->fn_02221();
+    guild->Init();
     if (!guild->fn_00952(GDID)) {
       m_guildMPool.Free(guild);
       return NULL;
@@ -237,7 +129,7 @@ void CIGuildMgr::DeleteGuild(unsigned long GDID) {
     return;
   }
 
-  guild->fn_02190();
+  guild->ClearAll();
   m_guildMPool.Free(guild);
 
   std::map<unsigned long, CIGuildInfo*>::iterator it = m_guilds.find(GDID);
