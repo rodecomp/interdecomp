@@ -40,6 +40,16 @@ public:
   SQL_TIMESTAMP_STRUCT fn_02625();
 };
 
+// OFFSET: 0x0041BD0C
+// FUNCTION: fn_01002
+CIGuildInfoDB::CIGuildInfoDB() {
+}
+
+// OFFSET: 0x0041BD38
+// FUNCTION: fn_01003
+CIGuildInfoDB::~CIGuildInfoDB() {
+}
+
 // OFFSET: 0x0041BD9C
 // FUNCTION: fn_01005
 int CIGuildInfoDB::ChangeGuildMaster(unsigned long guildId, unsigned long masterId, unsigned long newMasterId, unsigned long newMasterPosition) {

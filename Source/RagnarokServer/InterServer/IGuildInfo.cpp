@@ -1,12 +1,17 @@
+#include <winsock2.h>
 #include <windows.h>
+#include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <map>
+#include <utility>
 #include <vector>
 
 #include "RagnarokServer/InterServer/IGuildInfo.h"
 #include "RagnarokServer/InterServer/IGuildInfoDB.h"
 #include "RagnarokServer/InterServer/IGuildMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
+#include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 
 #pragma pack(push, 1)
@@ -85,7 +90,134 @@ struct PACKET_IZ_GUILD_NOTICE {
   /* 0006 */ char Subject[60];
   /* 0042 */ char Notice[120];
 };
+
+struct PACKET_ZI_REQ_JOIN_GUILD {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int GDID;
+  /* 0006 */ int AID;
+  /* 000A */ int GID;
+};
+
+struct PACKET_ZI_GUILD_SKILL {
+  /* 0000 */ short PacketType;
+  /* 0002 */ unsigned short PacketLength;
+  /* 0004 */ int GDID;
+  /* 0008 */ int SkillPoint;
+  /* 000C */ char Data[1];
+};
+
+struct GUILD_MEMBER_POSITION {
+  /* 0000 */ int AID;
+  /* 0004 */ int GID;
+  /* 0008 */ int PositionID;
+};
+
+struct PACKET_ZI_REQ_CHANGE_MEMBERPOS {
+  /* 0000 */ short PacketType;
+  /* 0002 */ short PacketLength;
+  /* 0004 */ int GDID;
+  /* 0008 */ int AID;
+  /* 000C */ int GID;
+  /* 0010 */ GUILD_MEMBER_POSITION Members[1];
+};
+
+struct PACKET_ZI_REQ_CHANGE_POSITIONINFO {
+  /* 0000 */ short PacketType;
+  /* 0002 */ short PacketLength;
+  /* 0004 */ int GDID;
+  /* 0008 */ int AID;
+  /* 000C */ GuildPositionUpdate Positions[1];
+};
+
+struct PACKET_ZI_CHANGE_GUILD_MONEY {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int GDID;
+  /* 0006 */ int AID;
+  /* 000A */ int GID;
+  /* 000E */ char unknown_000E[16];
+  /* 001E */ unsigned char Type;
+  /* 001F */ int Money;
+};
+
+struct PACKET_IZ_ACK_JOIN_GUILD {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int AID;
+  /* 0006 */ int InviterAID;
+  /* 000A */ int GDID;
+  /* 000E */ char Answer;
+};
+
+struct PACKET_IZ_ADD_GUILD_MEMBER {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int GDID;
+  /* 0006 */ GUILDMINFO Info;
+};
+
+struct PACKET_IZ_GUILDINFO {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int GDID;
+  /* 0006 */ int unknown_0006;
+  /* 000A */ GUILDINFO info;
+};
+
+struct PACKET_IZ_GUILD_LIST {
+  /* 0000 */ short PacketType;
+  /* 0002 */ short PacketLength;
+  /* 0004 */ int GDID;
+  /* 0008 */ int unknown_0008;
+};
+
+struct PACKET_IZ_GUILD_SKILL {
+  /* 0000 */ short PacketType;
+  /* 0002 */ short PacketLength;
+  /* 0004 */ int GDID;
+  /* 0008 */ int unknown_0008;
+  /* 000C */ int SkillPoint;
+};
+
+struct PACKET_IZ_ACK_CHANGE_GUILD {
+  /* 0000 */ short PacketType;
+  /* 0002 */ short PacketLength;
+  /* 0004 */ int GDID;
+  /* 0008 */ int AID;
+  /* 000C */ char Data[3060];
+};
+
+struct PACKET_IZ_GUILD_STORAGE_PERMISSION {
+  /* 0000 */ short PacketType;
+  /* 0002 */ short unknown_0002;
+  /* 0004 */ int GID;
+  /* 0008 */ char unknown_0008;
+};
+
+struct PACKET_IZ_GUILD_MONEY {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int GDID;
+  /* 0006 */ int Money;
+};
+
+struct PACKET_IZ_ACK_CHANGE_GUILD_MONEY {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int GDID;
+  /* 0006 */ int AID;
+  /* 000A */ int GID;
+  /* 000E */ char unknown_000E[16];
+  /* 001E */ unsigned char Type;
+  /* 001F */ int Money;
+  /* 0023 */ char Result;
+};
+
+struct PACKET_IZ_GUILD_MEMBER_MAP_CHANGE {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int GDID;
+  /* 0006 */ int AID;
+  /* 000A */ char MapName[16];
+};
 #pragma pack(pop)
+
+int GetGuildWarEnabled(int in_Type);
+
+int CompareMemberPosition(const void* left, const void* right);
 
 template <class T> class CMemoryMgrObject {
 public:
@@ -486,4 +618,607 @@ BOOL CIGuildInfo::LoadMemberInfo(int GDID) {
   }
 
   return TRUE;
+}
+
+// OFFSET: 0x0041A5C7
+// FUNCTION: fn_00968
+void CIGuildInfo::Init() {
+  m_packetHandler.m_guildInfo = this;
+  m_lastUpdateTime = timeGetTime();
+  CGuild::Init();
+  m_zServers.clear();
+  m_isBroadcastAll = 0;
+  unknown_0384 = 1;
+  m_isActive = TRUE;
+}
+
+// OFFSET: 0x0041A606
+// FUNCTION: fn_00969
+bool CIGuildInfo::FindJoinRequest(unsigned long GDID, int AID, int GID) {
+  typedef std::multimap<unsigned long, JoinRequest>::iterator iterator;
+  std::pair<iterator, iterator> range = m_joinRequests.equal_range(GDID);
+  for (iterator it = range.first; it != range.second; ++it) {
+    JoinRequest& request = it->second;
+    if (request.AID == AID && request.GID == GID) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// OFFSET: 0x0041A657
+// FUNCTION: fn_00970
+void CIGuildInfo::AckJoinGuild(int zsid, int GID, int AID, char answer) {
+  int inviterAID = CIGuildMgr::GetObj()->PopJoinRequest(GID);
+  if (inviterAID == 0) {
+    return;
+  }
+
+  CIGuildInfo* guild = CIGuildMgr::GetObj()->AddGuild(m_GDID);
+  if (!guild->FindJoinRequest(m_GDID, AID, GID)) {
+    PACKET_IZ_ACK_JOIN_GUILD packet;
+    packet.PacketType = 0x2954;
+    packet.Answer = 1;
+    packet.AID = inviterAID;
+    fn_00988(zsid, sizeof(packet), &packet);
+    return;
+  }
+
+  guild->DeleteJoinRequest(m_GDID, AID, GID);
+
+  if (answer == 0) {
+    PACKET_IZ_ACK_JOIN_GUILD packet;
+    packet.PacketType = 0x2954;
+    packet.Answer = 1;
+    packet.AID = inviterAID;
+    fn_00988(zsid, sizeof(packet), &packet);
+    return;
+  }
+
+  if (g_guildInfoDB.GetGuildId(GID) != 0) {
+    PACKET_IZ_ACK_JOIN_GUILD packet;
+    packet.PacketType = 0x2954;
+    packet.Answer = 0;
+    packet.AID = inviterAID;
+    fn_00988(zsid, sizeof(packet), &packet);
+    return;
+  }
+
+  int maxUserNum = m_maxUserNum;
+  if (GetGuildMSize() >= maxUserNum) {
+    PACKET_IZ_ACK_JOIN_GUILD packet;
+    packet.PacketType = 0x2954;
+    packet.Answer = 3;
+    packet.AID = AID;
+    fn_00988(zsid, sizeof(packet), &packet);
+    return;
+  }
+
+  GUILDMINFO* member = AllocGuildMInfo();
+  if (member == NULL) {
+    return;
+  }
+
+  CUserData* user = g_userMgr.SearchUser(AID, GID);
+  if (user == NULL) {
+    return;
+  }
+
+  if (0 >= user->m_level) {
+    return;
+  }
+
+  memset(member, 0, sizeof(GUILDMINFO));
+  InitGuildMInfo(member, AID, m_GDID, GID, GUILD_DEFAULT_POSITION, 1, user->m_level, user->m_job, user->m_head, user->m_headPalette, user->m_sex, 0);
+  g_guildInfoDB.InsertGuildMInfo(member);
+  AddGuildMInfo(member);
+
+  PACKET_IZ_ADD_GUILD_MEMBER memberPacket;
+  memberPacket.GDID = m_GDID;
+  memberPacket.PacketType = 0x2967;
+  memberPacket.Info = *member;
+  fn_00988(-1, sizeof(memberPacket), &memberPacket);
+  UpdateMemberStatus(zsid, AID, GID, 1);
+  fn_00992(0, zsid, AID, GID, m_GDID, m_emblemVersion);
+
+  PACKET_IZ_ACK_JOIN_GUILD ack;
+  ack.PacketType = 0x2954;
+  ack.Answer = 2;
+  ack.InviterAID = inviterAID;
+  ack.GDID = m_GDID;
+  ack.AID = AID;
+  fn_00988(zsid, sizeof(ack), &ack);
+}
+
+// OFFSET: 0x0041A983
+// FUNCTION: fn_00972
+void CIGuildInfo::fn_00972(int zsid) {
+  PACKET_IZ_GUILDINFO infoPacket;
+  infoPacket.PacketType = 0x2956;
+  infoPacket.GDID = m_GDID;
+  infoPacket.info.GDID = m_GDID;
+  infoPacket.info.Level = m_level;
+  strcpy(infoPacket.info.Name, m_guildName);
+  infoPacket.info.MasterGID = m_masterGID;
+  infoPacket.info.MaxUserNum = m_maxUserNum;
+  infoPacket.info.Honor = m_honor;
+  infoPacket.info.Virtue = m_virtue;
+  infoPacket.info.Type = m_type;
+  infoPacket.info.Class = m_class;
+  infoPacket.info.Money = m_money;
+  infoPacket.info.ArenaWin = m_arenaWin;
+  infoPacket.info.ArenaLose = m_arenaLose;
+  infoPacket.info.ArenaDrawn = m_arenaDrawn;
+  strcpy(infoPacket.info.ManageLand, m_manageLand);
+  infoPacket.info.Exp = m_exp;
+  infoPacket.info.EmblemVersion = m_emblemVersion;
+  infoPacket.info.LastMasterChangeTime = m_lastMasterChangeTime;
+  infoPacket.info.Point = m_point;
+  strcpy(infoPacket.info.Desc, m_desc);
+  fn_00988(zsid, sizeof(infoPacket), &infoPacket);
+
+  PACKET_IZ_GUILD_NOTICE notice;
+  notice.PacketType = 0x2960;
+  notice.GDID = m_GDID;
+  memcpy(notice.Notice, m_guildNotice.Notice, sizeof(notice.Notice));
+  memcpy(notice.Subject, m_guildNotice.Subject, sizeof(notice.Subject));
+  fn_00988(zsid, sizeof(notice), &notice);
+
+  char members[MAXGUILD_MINFO * sizeof(GUILDMINFO)];
+  int size = 0;
+  int memberCount = 0;
+  for (std::vector<GUILDMINFO*>::iterator it = m_guildMInfo.begin(); it != m_guildMInfo.end(); ++it) {
+    memcpy(&members[size], *it, sizeof(GUILDMINFO));
+    size += sizeof(GUILDMINFO);
+    ++memberCount;
+    if (memberCount >= MAXGUILD_MINFO) {
+      break;
+    }
+  }
+  qsort(members, m_guildMInfo.size(), sizeof(GUILDMINFO), CompareMemberPosition);
+
+  PACKET_IZ_GUILD_LIST memberPacket;
+  memberPacket.PacketType = 0x2957;
+  memberPacket.PacketLength = size + sizeof(memberPacket);
+  memberPacket.GDID = m_GDID;
+  fn_00988(zsid, sizeof(memberPacket), &memberPacket);
+  fn_00988(zsid, size, members);
+
+  char buffer[10240];
+  size = 0;
+  for (std::vector<GUILDALLYINFO*>::iterator it = m_guildAllyInfo.begin(); it != m_guildAllyInfo.end(); ++it) {
+    memcpy(&buffer[size], *it, sizeof(GUILDALLYINFO));
+    size += sizeof(GUILDALLYINFO);
+  }
+
+  PACKET_IZ_GUILD_LIST allyPacket;
+  allyPacket.PacketType = 0x2958;
+  allyPacket.PacketLength = size + sizeof(allyPacket);
+  allyPacket.GDID = m_GDID;
+  fn_00988(zsid, sizeof(allyPacket), &allyPacket);
+  fn_00988(zsid, size, buffer);
+
+  size = 0;
+  for (std::vector<GUILDBANISHINFO*>::iterator it = m_guildBanishInfo.begin(); it != m_guildBanishInfo.end(); ++it) {
+    memcpy(&buffer[size], *it, sizeof(GUILDBANISHINFO));
+    size += sizeof(GUILDBANISHINFO);
+  }
+
+  PACKET_IZ_GUILD_LIST banishPacket;
+  banishPacket.PacketType = 0x2959;
+  banishPacket.PacketLength = size + sizeof(banishPacket);
+  banishPacket.GDID = m_GDID;
+  fn_00988(zsid, sizeof(banishPacket), &banishPacket);
+  fn_00988(zsid, size, buffer);
+
+  size = 0;
+  for (std::vector<GUILDMPOSITION*>::iterator it = m_guildMPosition.begin(); it != m_guildMPosition.end(); ++it) {
+    memcpy(&buffer[size], *it, sizeof(GUILDMPOSITION));
+    size += sizeof(GUILDMPOSITION);
+  }
+
+  PACKET_IZ_GUILD_LIST positionPacket;
+  positionPacket.GDID = m_GDID;
+  positionPacket.PacketLength = size + sizeof(positionPacket);
+  positionPacket.PacketType = 0x295A;
+  fn_00988(zsid, sizeof(positionPacket), &positionPacket);
+  fn_00988(zsid, size, buffer);
+
+  SendSkillInfo(zsid);
+}
+
+// OFFSET: 0x0041AD64
+// FUNCTION: fn_00973
+void CIGuildInfo::SendSkillInfo(int zsid) {
+  if (GetGuildWarEnabled(0)) {
+    PACKET_IZ_GUILD_SKILL packet;
+    packet.PacketLength = m_skillDataLength + sizeof(packet);
+    packet.unknown_0008 = 1;
+    packet.PacketType = 0x2984;
+    packet.SkillPoint = m_skillPoint;
+    packet.GDID = m_GDID;
+    fn_00988(zsid, sizeof(packet), &packet);
+    fn_00988(zsid, m_skillDataLength, m_skillData);
+  }
+}
+
+// OFFSET: 0x0041AE9E
+// FUNCTION: fn_00975
+void CIGuildInfo::UpdateSkillInfo(PACKET_ZI_GUILD_SKILL* packet) {
+  if (packet != NULL) {
+    memcpy(m_skillData, packet->Data, packet->PacketLength - 12);
+    m_skillDataLength = packet->PacketLength - 12;
+    m_skillPoint = packet->SkillPoint;
+    fn_00987();
+    SendSkillInfo(-1);
+  }
+}
+
+// OFFSET: 0x0041AEF3
+// FUNCTION: fn_00976
+void CIGuildInfo::AddJoinRequest(PACKET_ZI_REQ_JOIN_GUILD* packet) {
+  AddJoinRequest(packet->GDID, packet->AID, packet->GID);
+}
+
+// OFFSET: 0x0041AF0B
+// FUNCTION: fn_00977
+void CIGuildInfo::fn_00977(unsigned long now) {
+  if (!m_isActive) {
+    return;
+  }
+
+  if (now > m_lastUpdateTime + 3000000 || now < m_lastUpdateTime) {
+    g_guildInfoDB.UpdateGuildInfo(this);
+    m_lastUpdateTime = now;
+  }
+}
+
+// OFFSET: 0x0041AF49
+// FUNCTION: fn_00978
+void CIGuildInfo::ChangeMemberPosition(PACKET_ZI_REQ_CHANGE_MEMBERPOS* packet, unsigned short length) {
+  if (packet == NULL) {
+    return;
+  }
+
+  int size = length - 16;
+  int count = size / sizeof(GUILD_MEMBER_POSITION);
+  if (size % sizeof(GUILD_MEMBER_POSITION) != 0) {
+    return;
+  }
+
+  if (count < 1 || count > 9) {
+    return;
+  }
+
+  int storageGID = 0;
+  int storageZsid = 0;
+  std::pair<bool, unsigned long> permission = g_guildInfoDB.GetGuildStorePermission(packet->GDID);
+  if (permission.first == true) {
+    storageGID = permission.second;
+    for (std::vector<GUILDMINFO*>::iterator it = m_guildMInfo.begin(); it != m_guildMInfo.end(); ++it) {
+      if (storageGID == (*it)->GID) {
+        CUserData* user = g_userMgr.SearchUser((*it)->AID, storageGID);
+        if (user != NULL) {
+          storageZsid = user->m_zoneServerID;
+        }
+      }
+    }
+  }
+
+  char buffer[3072];
+  PACKET_IZ_ACK_CHANGE_GUILD* ack = reinterpret_cast<PACKET_IZ_ACK_CHANGE_GUILD*>(buffer);
+  memset(ack->Data, 0, sizeof(ack->Data));
+  ack->GDID = m_GDID;
+  ack->AID = packet->AID;
+  ack->PacketLength = size + 12;
+  ack->PacketType = 0x2943;
+
+  for (int i = 0; i < count; ++i) {
+    GUILD_MEMBER_POSITION member;
+    memcpy(&member, &packet->Members[i], sizeof(member));
+    if (m_masterGID == member.GID) {
+      return;
+    }
+
+    if (member.PositionID == 0) {
+      if (count != 1) {
+        return;
+      }
+
+      if (!g_guildInfoDB.ChangeGuildMaster(GetGDID(), GetGuildPosID(member.GID), member.GID, 0)) {
+        return;
+      }
+
+      GUILD_MEMBER_POSITION master;
+      master.AID = GetMemberAID(m_masterGID);
+      master.GID = m_masterGID;
+      master.PositionID = GetGuildPosID(member.GID);
+
+      if (storageGID == member.GID || storageGID == m_masterGID) {
+        PACKET_IZ_GUILD_STORAGE_PERMISSION permissionPacket;
+        permissionPacket.PacketType = 0x2AC9;
+        permissionPacket.unknown_0002 = 2;
+        permissionPacket.GID = storageGID;
+        permissionPacket.unknown_0008 = 0;
+        CZsvrMgr::GetObj()->Send(storageZsid, sizeof(permissionPacket), reinterpret_cast<const char*>(&permissionPacket));
+      }
+
+      UpdateMemberChangePos(member.GID, member.PositionID);
+      memcpy(ack->Data, &member, sizeof(member));
+      UpdateMemberChangePos(master.GID, master.PositionID);
+      memcpy(&ack->Data[sizeof(member)], &master, sizeof(master));
+      ack->PacketLength += sizeof(master);
+      fn_00988(-1, ack->PacketLength, buffer);
+
+      m_lastMasterChangeTime = _time32(NULL);
+      fn_02225(member.GID);
+      g_guildInfoDB.UpdateGuildInfo(this);
+      fn_00972(-1);
+      return;
+    }
+
+    if (!g_guildInfoDB.UpdateGuildMInfoPosition(m_GDID, member.GID, member.PositionID)) {
+      return;
+    }
+
+    if (storageGID == member.GID) {
+      PACKET_IZ_GUILD_STORAGE_PERMISSION permissionPacket;
+      permissionPacket.PacketType = 0x2AC9;
+      permissionPacket.unknown_0002 = 2;
+      permissionPacket.GID = storageGID;
+      permissionPacket.unknown_0008 = 0;
+      CZsvrMgr::GetObj()->Send(storageZsid, sizeof(permissionPacket), reinterpret_cast<const char*>(&permissionPacket));
+    }
+
+    UpdateMemberChangePos(member.GID, member.PositionID);
+    memcpy(&ack->Data[i * sizeof(member)], &member, sizeof(member));
+  }
+
+  fn_00988(-1, ack->PacketLength, buffer);
+}
+
+// OFFSET: 0x0041B2CE
+// FUNCTION: fn_00979
+void CIGuildInfo::ChangePositionInfo(PACKET_ZI_REQ_CHANGE_POSITIONINFO* packet, unsigned short length) {
+  char buffer[3072] = {0};
+  int size = length - 12;
+  int count = size / sizeof(GuildPositionUpdate);
+  int remain = size % sizeof(GuildPositionUpdate);
+  int storageGID = 0;
+  int storagePositionID = 0;
+  int storageZsid = 0;
+  std::pair<bool, unsigned long> permission = g_guildInfoDB.GetGuildStorePermission(packet->GDID);
+  if (permission.first == true) {
+    storageGID = permission.second;
+    for (std::vector<GUILDMINFO*>::iterator it = m_guildMInfo.begin(); it != m_guildMInfo.end(); ++it) {
+      if (storageGID == (*it)->GID) {
+        storagePositionID = (*it)->PositionID;
+        CUserData* user = g_userMgr.SearchUser((*it)->AID, storageGID);
+        if (user != NULL) {
+          storageZsid = user->m_zoneServerID;
+        }
+      }
+    }
+  }
+
+  if (remain != 0) {
+    return;
+  }
+
+  if (count < 1) {
+    return;
+  }
+
+  for (int i = 0; i < count; ++i) {
+    GuildPositionUpdate position;
+    memcpy(&position, &packet->Positions[i], sizeof(position));
+
+    int joinRight = position.field_0004 & 1;
+    int penaltyRight = (static_cast<unsigned int>(position.field_0004) >> 4) & 1;
+    int storageRight = 0;
+    if (position.field_0004 & 0x100) {
+      storageRight = 1;
+    } else if (storageGID != 0 && storageZsid != 0 && storagePositionID == position.field_0000) {
+      PACKET_IZ_GUILD_STORAGE_PERMISSION permissionPacket;
+      permissionPacket.PacketType = 0x2AC9;
+      permissionPacket.unknown_0002 = 2;
+      permissionPacket.GID = storageGID;
+      permissionPacket.unknown_0008 = 0;
+      CZsvrMgr::GetObj()->Send(storageZsid, sizeof(permissionPacket), reinterpret_cast<const char*>(&permissionPacket));
+    }
+
+    if (position.field_000C > 50) {
+      position.field_000C = 50;
+    }
+
+    if (!g_guildInfoDB.UpdateGuildMPosition(m_GDID, &position, storageRight, joinRight, penaltyRight)) {
+      return;
+    }
+
+    UpdateMemberPosition(position.field_0000, position.name, position.field_000C, storageRight, joinRight, penaltyRight);
+  }
+
+  PACKET_IZ_ACK_CHANGE_GUILD* ack = reinterpret_cast<PACKET_IZ_ACK_CHANGE_GUILD*>(buffer);
+  ack->GDID = m_GDID;
+  ack->AID = packet->AID;
+  ack->PacketLength = size + 12;
+  ack->PacketType = 0x294D;
+  memcpy(ack->Data, packet->Positions, size);
+  fn_00988(-1, ack->PacketLength, buffer);
+}
+
+// OFFSET: 0x0041B567
+// FUNCTION: fn_00980
+void CIGuildInfo::ChangeMoney(PACKET_ZI_CHANGE_GUILD_MONEY* packet) {
+  if (packet->AID == -1) {
+    PACKET_IZ_GUILD_MONEY moneyPacket;
+    moneyPacket.GDID = packet->GDID;
+    moneyPacket.PacketType = 0x2979;
+    int money = m_money - packet->Money;
+    m_money = money;
+    moneyPacket.Money = money;
+    fn_00988(-1, sizeof(moneyPacket), &moneyPacket);
+    return;
+  }
+
+  int result = fn_02230(packet->Money, packet->Type);
+
+  PACKET_IZ_ACK_CHANGE_GUILD_MONEY ack;
+  ack.PacketType = 0x2977;
+  ack.GDID = packet->GDID;
+  ack.AID = packet->AID;
+  ack.GID = packet->GID;
+  memcpy(ack.unknown_000E, packet->unknown_000E, sizeof(ack.unknown_000E));
+  ack.Type = packet->Type;
+  ack.Money = packet->Money;
+  ack.Result = result;
+  int zsid = g_userMgr.SearchZoneServerID(packet->AID);
+  CZsvrMgr::GetObj()->Send(zsid, sizeof(ack), reinterpret_cast<const char*>(&ack));
+
+  if (result == 1) {
+    PACKET_IZ_GUILD_MONEY moneyPacket;
+    moneyPacket.GDID = packet->GDID;
+    moneyPacket.PacketType = 0x2979;
+    moneyPacket.Money = m_money;
+    fn_00988(-1, sizeof(moneyPacket), &moneyPacket);
+  }
+}
+
+// OFFSET: 0x0041B646
+// FUNCTION: fn_00981
+int CIGuildInfo::fn_00981() {
+  GUILDINFO info;
+  int result = g_guildInfoDB.GetGuildInfo(m_GDID, &info);
+  if (info.Level >= 50) {
+    info.Level = 50;
+  }
+  SetGuildInfo(&info);
+  return result;
+}
+
+// OFFSET: 0x0041B6A5
+// FUNCTION: fn_00982
+BOOL CIGuildInfo::ReloadAllyInfo() {
+  int size = 0;
+  char buffer[3072] = {0};
+  if (!g_guildInfoDB.GetGuildAllyInfo(m_GDID, &size, reinterpret_cast<GUILDALLYINFO*>(buffer))) {
+    return FALSE;
+  }
+
+  unsigned int count = size / sizeof(GUILDALLYINFO);
+  DeleteAllyInfo();
+  for (int i = 0; i < count; ++i) {
+    GUILDALLYINFO* info = m_GuildAllyInfoMPool.Alloc();
+    if (info != NULL) {
+      memcpy(info, &buffer[i * sizeof(GUILDALLYINFO)], sizeof(GUILDALLYINFO));
+      AddGuildAllyInfo(info);
+      if (i + 1 >= 6) {
+        return FALSE;
+      }
+    }
+  }
+
+  fn_00972(-1);
+  return TRUE;
+}
+
+// OFFSET: 0x0041B788
+// FUNCTION: fn_00983
+BOOL CIGuildInfo::ReloadGuildInfo() {
+  GUILDINFO info;
+  if (!g_guildInfoDB.GetGuildInfo(m_GDID, &info)) {
+    return FALSE;
+  }
+
+  if (info.Level > m_level || info.Exp > m_exp) {
+    SetGuildInfo(&info);
+  }
+
+  fn_00972(-1);
+  return TRUE;
+}
+
+// OFFSET: 0x0041B7F0
+// FUNCTION: fn_00984
+void CIGuildInfo::fn_00984(unsigned long zsid) {
+  if (m_isBroadcastAll == 1) {
+    return;
+  }
+
+  std::map<unsigned long, ZServerInfo>::iterator it = m_zServers.find(zsid);
+  if (m_zServers.end() != it) {
+    --it->second.userCount;
+  }
+}
+
+// OFFSET: 0x0041B872
+// FUNCTION: fn_00986
+void CIGuildInfo::DeleteZServer(unsigned long zsid) {
+  if (!IsZServerExist(zsid)) {
+    return;
+  }
+
+  std::map<unsigned long, ZServerInfo>::iterator it = m_zServers.find(zsid);
+  if (m_zServers.end() != it) {
+    m_zServers.erase(it);
+  }
+}
+
+// OFFSET: 0x0041B8FD
+// FUNCTION: fn_00988
+void CIGuildInfo::fn_00988(int zsid, short length, void* buffer) {
+  if (m_isBroadcastAll == 1) {
+    CZsvrMgr::GetObj()->SendAll(length, static_cast<const char*>(buffer));
+    return;
+  }
+
+  if (zsid == -1) {
+    for (std::map<unsigned long, ZServerInfo>::iterator it = m_zServers.begin(); it != m_zServers.end(); ++it) {
+      CZsvrMgr::GetObj()->Send(it->first, length, static_cast<const char*>(buffer));
+    }
+  } else {
+    CZsvrMgr::GetObj()->Send(zsid, length, static_cast<const char*>(buffer));
+  }
+}
+
+// OFFSET: 0x0041B96D
+// FUNCTION: fn_00989
+void CIGuildInfo::fn_00989(int isBroadcastAll) {
+  m_isBroadcastAll = isBroadcastAll;
+  fn_00972(-1);
+}
+
+// OFFSET: 0x0041B984
+// FUNCTION: fn_00990
+bool CIGuildInfo::AddJoinRequest(unsigned long GDID, int AID, int GID) {
+  typedef std::multimap<unsigned long, JoinRequest>::iterator iterator;
+  std::pair<iterator, iterator> range = m_joinRequests.equal_range(GDID);
+  for (iterator it = range.first; it != range.second; ++it) {
+    JoinRequest& request = it->second;
+    if (request.AID == AID && request.GID == GID) {
+      return false;
+    }
+  }
+
+  JoinRequest request = {AID, GID};
+  m_joinRequests.insert(std::pair<const unsigned long, JoinRequest>(GDID, request));
+  return true;
+}
+
+// OFFSET: 0x0041B9F7
+// FUNCTION: fn_00991
+int CompareMemberPosition(const void* left, const void* right) {
+  return static_cast<const GUILDMINFO*>(left)->PositionID - static_cast<const GUILDMINFO*>(right)->PositionID;
+}
+
+// OFFSET: 0x0041BADF
+// FUNCTION: fn_00993
+void CIGuildInfo::fn_00993(int AID, const char* mapName) {
+  PACKET_IZ_GUILD_MEMBER_MAP_CHANGE packet;
+  packet.PacketType = 0x2991;
+  packet.AID = AID;
+  packet.GDID = m_GDID;
+  memcpy(packet.MapName, mapName, sizeof(packet.MapName));
+  fn_00988(-1, sizeof(packet), &packet);
 }
