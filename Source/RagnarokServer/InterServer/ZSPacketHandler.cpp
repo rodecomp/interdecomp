@@ -272,8 +272,7 @@ struct PACKET_ZS_00714 {
 struct PACKET_ZS_00718 {
   /* 0000 */ short header;
   /* 0002 */ int unknown_0002;
-  /* 0006 */ short unknown_0006;
-  /* 0008 */ char unknown_0008[16];
+  /* 0006 */ char unknown_0006[16];
 };
 
 struct PACKET_ZS_00719 {
@@ -1733,6 +1732,17 @@ void CZPacketHandler::fn_00685(int length) {
 
 
 
+// OFFSET: 0x00411029
+// FUNCTION: fn_00686
+void CZPacketHandler::fn_00686(short header, int length) {
+  char packet[0x100];
+  memset(packet, 0, sizeof(packet));
+  m_recvQueue->GetData(static_cast<short>(length), packet);
+  memcpy(packet, &header, 2);
+  CZsvrMgr::GetObj()->fn_00622(length, packet);
+}
+
+
 // OFFSET: 0x004111A1
 // FUNCTION: fn_00690
 void CZPacketHandler::fn_00690(int length) {
@@ -1823,6 +1833,9 @@ void CZPacketHandler::fn_00715(int length) {
 }
 
 
+
+
+
 // OFFSET: 0x004121A6
 // FUNCTION: fn_00719
 void CZPacketHandler::fn_00719(int length) {
@@ -1860,6 +1873,20 @@ void CZPacketHandler::fn_00739(const PACKET_ZS_00739* packet) {
   }
 }
 
+
+// OFFSET: 0x00413149
+// FUNCTION: fn_00744
+void CZPacketHandler::fn_00744(char* packet) {
+  int count = (*reinterpret_cast<short*>(packet + 2) - 4) / 24;
+  if ((*reinterpret_cast<short*>(packet + 2) - 4) % 24 == 0) {
+    char* name = packet + 4;
+    while (count > 0) {
+      g_zsMgr2ec8->fn_01172(std::string(name), m_client->fn_00583());
+      name += 24;
+      --count;
+    }
+  }
+}
 
 // OFFSET: 0x0041334D
 // FUNCTION: fn_00748
@@ -2971,6 +2998,48 @@ void CZPacketHandler::fn_00722(int length) {
 
   if (CServerInfoMgr::GetObj()->IsSameDestinationOne(m_client->m_zsid, zsid))
     CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), (char*)&sendPacket);
+}
+
+// OFFSET: 0x0041225C
+// FUNCTION: fn_00721
+void CZPacketHandler::fn_00721(int length) {
+  PACKET_ZS_00721 packet;
+  m_recvQueue->GetData(sizeof(packet), (char*)&packet);
+  PACKET_ZS_SEND_00721 sendPacket;
+  sendPacket.type = packet.type;
+  sendPacket.header = 0x2989;
+  CUserData* sender = g_userMgr.SearchUser(packet.AID, 0);
+  if (sender == NULL)
+    return;
+  CUserData* target = NULL;
+  if (packet.type == 0 || packet.type == 1) {
+    if (packet.type == 0)
+      target = g_userMgr.SearchUserByAccountName(packet.name, packet.unknown_002A);
+    else
+      target = g_userMgr.SearchUserByName(packet.name, packet.unknown_002A);
+    if (target == NULL)
+      return;
+    sendPacket.targetAID = target->m_AID;
+    sendPacket.AID = packet.AID;
+    memcpy(sendPacket.characterName, sender->m_characterName, 24);
+  } else if (packet.type == 2 || packet.type == 3 || packet.type == 4) {
+    if (packet.type == 2)
+      target = g_userMgr.SearchUserByAccountName(packet.name, packet.unknown_002A);
+    else
+      target = g_userMgr.SearchUserByName(packet.name, packet.unknown_002A);
+    if (target == NULL)
+      return;
+    sendPacket.unknown_000E = packet.unknown_000A;
+    sendPacket.unknown_0012 = packet.unknown_000E;
+    memcpy(sendPacket.mapName, sender->m_mapName, 16);
+    sendPacket.targetAID = target->m_AID;
+    if (packet.type == 4)
+      sendPacket.AID = packet.AID;
+  } else {
+    return;
+  }
+  if (CServerInfoMgr::GetObj()->IsSameDestinationOne(m_client->m_zsid, target->m_zoneServerID))
+    CZsvrMgr::GetObj()->fn_00634(target->m_zoneServerID, sizeof(sendPacket), (char*)&sendPacket);
 }
 
 // OFFSET: 0x00412549
