@@ -281,6 +281,11 @@ public:
 
 static_assert(sizeof(CMCPacketHandler) == 0x10, "");
 
+// OFFSET: 0x0041718A
+// FUNCTION: fn_00875
+CMCPacketHandler::~CMCPacketHandler() {
+}
+
 // OFFSET: 0x004171B3
 // FUNCTION: fn_00877
 int CMCPacketHandler::DispatchPacket(short header, int length) {
