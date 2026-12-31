@@ -8,6 +8,7 @@
 #include "RagnarokServer/InterServer/Instant_Map/InstantMapConfiguration.h"
 #include "RagnarokServer/InterServer/Instant_Map/InstantMapIDGenerator.h"
 #include "RagnarokServer/InterServer/Instant_Map/InstantMapPacket.h"
+#include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonMgr.h"
 #include "RagnarokServer/shared/CMemorialDungeonFileLog.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
@@ -21,8 +22,16 @@ public:
     return m_cpSelf;
   }
 
+  void fn_00619(int in_ZSID, int in_MapID, std::string in_MapName, int in_MapType);
   void fn_00622(short length, void* buffer);
   void fn_00632(int in_ZSID, std::string in_MapName);
+};
+
+class CInstantMapCreateResult {
+public:
+  /* 0000 */ std::string m_MapName;
+  /* 0018 */ int m_MapID;
+  /* 001C */ unsigned char m_bSuccess;
 };
 
 // OFFSET: 0x00433935
@@ -125,6 +134,56 @@ void CInstantMap::fn_01735(const unsigned int in_Msg, const unsigned int in_wPar
     }
     default:
       NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 341, "unknown message receive(Msg:0x%X)", in_Msg);
+      break;
+  }
+}
+
+// OFFSET: 0x00433DA9
+// FUNCTION: fn_01736
+void CInstantMap::fn_01736(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+  switch (in_Msg) {
+    case N3MSGID(N3Object::CInstantMap, 0):
+      Sleep(0);
+      break;
+    case N3MSGID(N3Object::CInstantMap, 3): {
+      CMemorialDungeonFileLog::GetObj()->fn_02615("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 222, m_ParentID, 0, "InstantMap create request ZSID(%d) [%s](%d)", m_ZSID, m_MapName.c_str(), m_MapID);
+      fn_01742(m_ZSID, GetMyID(), m_MapName, m_MapID, m_MapType, in_wParam);
+      const unsigned int currentTime = _time32(NULL);
+      InsertTimer(currentTime + CInstantMapConfiguration::GetObj()->GetCreateWaitSecond(), TIMER_CREATE_WAIT);
+      break;
+    }
+    case N3MSGID(N3Object::CInstantMap, 7):
+      BroadcastPlayerEnter(m_MapID, false);
+      BroadcastRemove(m_ZSID, m_MapID, m_MapName);
+      fn_01743(m_ZSID, m_MapID, m_MapName);
+      m_State = STATE_DESTROY;
+      break;
+    case N3MSGID(N3Object::CInstantMap, 4): {
+      CInstantMapCreateResult* result = reinterpret_cast<CInstantMapCreateResult*>(in_wParam);
+      if (m_MapID == result->m_MapID && m_MapName.compare(result->m_MapName) == 0) {
+        DeleteTimer(TIMER_CREATE_WAIT);
+        if (result->m_bSuccess == 1) {
+          CMemorialDungeonFileLog::GetObj()->fn_02615("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 267, m_ParentID, 0, "InstantMap sucess create from zsvr(%d)", m_ZSID);
+          CZsvrMgr::GetObj()->fn_00619(m_ZSID, m_MapID, m_MapName, m_MapType);
+          m_CreateIndex = ++g_memorialDungeonSeq;
+          BroadcastAdd(m_ZSID, m_MapID, m_MapType, m_MapName, true);
+          BroadcastPlayerEnter(m_MapID, true);
+          N3MessageMgr::GetObj()->Post(m_ParentID, N3MSGID(N3Object::CInstantMap, 2), GetMyID(), 0);
+          m_MessageHandler = &CInstantMap::fn_01735;
+          m_State = STATE_RUN;
+        } else {
+          CMemorialDungeonFileLog::GetObj()->fn_02615("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 286, m_ParentID, 0, "InstantMap fail create from zsvr(%d)", m_ZSID);
+          NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 287,
+                                                "\xC1\xB8\xBC\xAD\xB9\xF6(%d)\xB0\xA1 \xC0\xCE\xBD\xBA\xB8\xCA\xBB\xFD\xBC\xBA\xC0\xBB \xBD\xC7\xC6\xD0\xC7\xDF\xB4\xD9.", m_ZSID);
+          m_State = STATE_DESTROYED;
+          N3MessageMgr::GetObj()->Post(m_ParentID, N3MSGID(N3Object::CInstantMap, 1), 0, 0);
+        }
+      }
+      delete result;
+      break;
+    }
+    default:
+      NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 299, "unknown message receive(Msg:0x%X)", in_Msg);
       break;
   }
 }

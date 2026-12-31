@@ -23,6 +23,10 @@ public:
   int GetDestroyWaitSecond() const {
     return m_DestroyWaitSecond;
   }
+  // INLINED
+  int GetCreateWaitSecond() const {
+    return m_CreateWaitSecond;
+  }
 
 private:
   CInstantMapConfiguration();
