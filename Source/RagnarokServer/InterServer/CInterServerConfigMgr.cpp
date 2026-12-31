@@ -18,6 +18,14 @@ struct lcBoolStringResult {
 lcBoolStringResult::lcBoolStringResult(std::pair<bool, const char*>&& right) : first(right.first), second(right.second) {
 }
 
+namespace std {
+// OFFSET: 0x0040852E
+// FUNCTION: fn_00398
+template <>
+inline pair<bool, string> make_pair(bool&& _Val1, string&& _Val2) {
+  return (pair<bool, string>(_STD forward<bool>(_Val1), _STD forward<string>(_Val2)));
+}
+}
 
 // GLOBAL: gl_00193
 CInterServerConfigMgr* CInterServerConfigMgr::m_cpSelf = NULL;
