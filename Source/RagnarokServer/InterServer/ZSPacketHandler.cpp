@@ -1062,7 +1062,7 @@ void list<MakerRankInfo>::_Incsize(const size_type _Count) {
 // OFFSET: 0x0041562D
 // FUNCTION: fn_00795
 template <>
-void list<MakerRankInfo>::_Splice(const_iterator _Where, list<MakerRankInfo>& _Right, const_iterator _First, const_iterator _Last, size_type _Count) {
+inline void list<MakerRankInfo>::_Splice_same(const_iterator _Where, list<MakerRankInfo>& _Right, const_iterator _First, const_iterator _Last, size_type _Count) {
   if (this != addressof(_Right)) {
     _Incsize(_Count);
     _Right._Mysize() -= _Count;
