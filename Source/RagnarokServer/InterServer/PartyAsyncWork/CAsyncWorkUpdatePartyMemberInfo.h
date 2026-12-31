@@ -15,7 +15,7 @@ public:
   virtual ~CAsyncWorkUpdatePartyMemberInfo();
   virtual bool Process();
 
-  void Set(unsigned long groupId, unsigned long characterId, short value002C, short value002E);
+  void Set(unsigned long groupId, unsigned long characterId, int value002C, int value002E);
 };
 
 static_assert(sizeof(CAsyncWorkUpdatePartyMemberInfo) == 0x30, "");

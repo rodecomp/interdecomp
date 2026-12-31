@@ -3176,9 +3176,9 @@ void CZPacketHandler::fn_00727(int length) {
 // OFFSET: 0x00412A8E
 // FUNCTION: fn_00731
 void CZPacketHandler::fn_00731(const PACKET_ZS_00731* packet) {
-  unsigned short length = packet->length;
-  const char* text = packet->text;
+  int length = packet->length;
   int textLength = length - 4;
+  const char* text = packet->text;
   PACKET_ZS_00731* sendPacket = static_cast<PACKET_ZS_00731*>(_malloca(length));
   if (sendPacket != NULL) {
     sendPacket->header = 0x291F;

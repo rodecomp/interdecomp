@@ -40,7 +40,7 @@ CAsyncWorkUpdatePartyMemberInfo::~CAsyncWorkUpdatePartyMemberInfo() {
 
 // OFFSET: 0x0042A347
 // FUNCTION: fn_01400
-void CAsyncWorkUpdatePartyMemberInfo::Set(unsigned long groupId, unsigned long characterId, short value002C, short value002E) {
+void CAsyncWorkUpdatePartyMemberInfo::Set(unsigned long groupId, unsigned long characterId, int value002C, int value002E) {
   this->m_Key = groupId;
   this->m_characterId = characterId;
   this->unknown_002C = value002C;
