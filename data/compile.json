@@ -27,6 +27,7 @@
  ],
  "units": {
   "Source/RagnarokServer/InterServer/CNpcProvideExpInfoMgr.cpp": 0,
+  "Source/RagnarokServer/InterServer/PartyDB.cpp": 0,
   "Source/RagnarokServer/InterServer/ServerManager/CMsvrMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/ZSvr/CZsvrMgr.cpp": 0,
   "Source/RagnarokServer/NetLib/AsyncStream.cpp": 0,
