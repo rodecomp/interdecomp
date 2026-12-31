@@ -10,6 +10,7 @@ public:
   virtual ~CExpParameter();
 
   int GetGuildNextExp(short level);
+  void fn_00919();
 };
 
 static_assert(sizeof(CExpParameter) == 0x0C, "");

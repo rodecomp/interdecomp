@@ -7,9 +7,11 @@
 #include <utility>
 #include <vector>
 
+#include "RagnarokServer/InterServer/ExpParameter.h"
 #include "RagnarokServer/InterServer/IGuildInfo.h"
 #include "RagnarokServer/InterServer/IGuildInfoDB.h"
 #include "RagnarokServer/InterServer/IGuildMgr.h"
+#include "RagnarokServer/InterServer/InterServer.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 #include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
@@ -470,6 +472,21 @@ struct PACKET_ZI_REQ_JOIN_GUILD {
   /* 0002 */ int GDID;
   /* 0006 */ int AID;
   /* 000A */ int GID;
+};
+
+struct PACKET_ZI_GUILD_EXP {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int GDID;
+  /* 0006 */ int GID;
+  /* 000A */ int Exp;
+};
+
+struct PACKET_IZ_GUILD_EXP {
+  /* 0000 */ short PacketType;
+  /* 0002 */ int GDID;
+  /* 0006 */ int GID;
+  /* 000A */ int Exp;
+  /* 000E */ int MaxUserNum;
 };
 
 struct PACKET_ZI_GUILD_SKILL {
@@ -1313,6 +1330,37 @@ void CIGuildInfo::SendSkillInfo(int zsid) {
     packet.GDID = m_GDID;
     fn_00988(zsid, sizeof(packet), &packet);
     fn_00988(zsid, m_skillDataLength, m_skillData);
+  }
+}
+
+// OFFSET: 0x0041ADEA
+// FUNCTION: fn_00974
+void CIGuildInfo::fn_00974(PACKET_ZI_GUILD_EXP* packet) {
+  if (packet->Exp < 0) {
+    return;
+  }
+
+  int level = m_level;
+  if (level >= 50) {
+    return;
+  }
+
+  int exp = AddGuildExp(packet->GID, packet->Exp);
+  int nextExp = g_unknown4e3088.GetGuildNextExp(level);
+  if (exp >= nextExp) {
+    ++m_skillPoint;
+    m_level = level + 1;
+    m_exp = exp - nextExp;
+    g_guildInfoDB.UpdateGuildInfo(this);
+    fn_00972(-1);
+  } else {
+    PACKET_IZ_GUILD_EXP sendPacket;
+    sendPacket.PacketType = 0x296E;
+    sendPacket.Exp = packet->Exp;
+    sendPacket.GDID = packet->GDID;
+    sendPacket.GID = packet->GID;
+    sendPacket.MaxUserNum = m_maxUserNum;
+    fn_00988(-1, sizeof(sendPacket), &sendPacket);
   }
 }
 

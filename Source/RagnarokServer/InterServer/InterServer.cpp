@@ -8,6 +8,7 @@
 #include "RagnarokServer/InterServer/CFullDumpAnalysisHelper.h"
 #include "RagnarokServer/InterServer/CInterServerConfigMgr.h"
 #include "RagnarokServer/InterServer/CIsvrSchedulerIdentity.h"
+#include "RagnarokServer/InterServer/ExpParameter.h"
 #include "RagnarokServer/InterServer/GVar.h"
 #include "RagnarokServer/InterServer/ProcessThread.h"
 #include "RagnarokServer/shared/N3DataTransferMgr.h"
@@ -318,10 +319,6 @@ bool fn_01053();
 bool fn_01712();
 void fn_01057(CIGuildMgr* in_pGuildMgr);
 
-struct CUnknown4e3088 {
-  void fn_00919();
-};
-
 // GLOBAL: gl_00217
 int g_unknown4e2ee0;
 
@@ -329,7 +326,7 @@ int g_unknown4e2ee0;
 int g_unknown4e2ee4;
 
 // GLOBAL: gl_00228
-CUnknown4e3088 g_unknown4e3088;
+CExpParameter g_unknown4e3088;
 
 struct CIGuildMgrInit {
   virtual ~CIGuildMgrInit();
