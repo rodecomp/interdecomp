@@ -119,6 +119,23 @@ void basic_string<char>::reserve(const size_type _Newcap) {
   }
 }
 
+// OFFSET: 0x0041562D
+// FUNCTION: fn_00795
+template <>
+inline void list<pair<int, int> >::_Splice_same(const_iterator _Where, list<pair<int, int> >& _Right, const_iterator _First, const_iterator _Last, size_type _Count) {
+  if (this != addressof(_Right)) {
+    _Incsize(_Count);
+    _Right._Mysize() -= _Count;
+  }
+  _First._Ptr->_Prev->_Next = _Last._Ptr;
+  _Last._Ptr->_Prev->_Next = _Where._Ptr;
+  _Where._Ptr->_Prev->_Next = _First._Ptr;
+  _List_node<pair<int, int>, void*>* _Pnode = _Where._Ptr->_Prev;
+  _Where._Ptr->_Prev = _Last._Ptr->_Prev;
+  _Last._Ptr->_Prev = _First._Ptr->_Prev;
+  _First._Ptr->_Prev = _Pnode;
+}
+
 // OFFSET: 0x0041597D
 // FUNCTION: fn_00803
 template <>
