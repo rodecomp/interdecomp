@@ -37,6 +37,7 @@
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBThread.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBWork.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CInsertNpcProvideExpInfo.cpp": 0,
+  "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CRecycleGlobalDBMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CRequestDBWorkMessage.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CResponseDBWorkMessage.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CUpdateNpcProvideExpInfo.cpp": 0,
