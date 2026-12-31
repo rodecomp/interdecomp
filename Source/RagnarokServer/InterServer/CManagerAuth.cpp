@@ -44,6 +44,25 @@ template <>
 list<CMAAccountPair>::~list() noexcept {
   _Tidy();
 }
+
+typedef _Hash<CMAAccountTraits> CMAAccountHash;
+
+// OFFSET: 0x00406A1F
+// FUNCTION: fn_00323
+template <>
+CMAAccountHash::_Hash(const key_compare& _Parg, const allocator_type& _Al)
+    : _Traitsobj(_Parg), _List(_Al), _Vec(static_cast<_Aliter>(_Al)) {
+  _Max_bucket_size() = _Bucket_size;
+  _Init();
+}
+}
+
+namespace stdext {
+// OFFSET: 0x00406A7D
+// FUNCTION: fn_00324
+template <>
+hash_map<std::string, std::string>::hash_map() : _Mybase(key_compare(), allocator_type()) {
+}
 }
 
 // OFFSET: 0x00406B21
