@@ -28,6 +28,7 @@
  "units": {
   "Source/RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CAddClanMemberADBWork.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CCharacterDBManager.cpp": 0,
+  "Source/RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CUpdateClanMemberADBWork.cpp": 0,
   "Source/RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBManager.cpp": 0,
   "Source/RagnarokServer/InterServer/CIsvrSchedulerIdentity.cpp": 0,
   "Source/RagnarokServer/InterServer/CNpcProvideExpInfoMgr.cpp": 0,
