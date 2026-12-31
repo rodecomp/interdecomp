@@ -148,6 +148,59 @@ void CMAAccountList::clear() noexcept {
   }
 }
 
+template <>
+void CMAAccountHash::_Check_size();
+template <>
+void CMAAccountHash::_Destroy_if_node(_Unchecked_iterator _Plist);
+template <>
+CMAAccountHash::iterator CMAAccountHash::erase(const_iterator _Plist);
+
+// OFFSET: 0x00406A0A
+// FUNCTION: fn_00322
+template <>
+template <>
+CMAAccountHash::iterator CMAAccountHash::erase(CMAAccountHash::iterator _Plist) {
+  return erase(const_iterator{_Plist});
+}
+
+// OFFSET: 0x00406623
+// FUNCTION: fn_00316
+template <>
+template <>
+CMAAccountHash::_Pairib CMAAccountHash::_Insert(CMAAccountPair& _Val, _Unchecked_iterator _Pnode) {
+  size_type _Bucket;
+  _Unchecked_iterator _Where;
+  _TRY_BEGIN
+  _Bucket = _Hashval(CMAAccountTraits::_Kfn(_Val));
+  _Where = _End(_Bucket);
+  while (_Where != _Begin(_Bucket)) {
+    if (!_Traitsobj(CMAAccountTraits::_Kfn(_Val), CMAAccountTraits::_Kfn(*--_Where))) {
+      if (_Multi || (!CMAAccountTraits::_Standard && _Traitsobj(CMAAccountTraits::_Kfn(*_Where), CMAAccountTraits::_Kfn(_Val)))) {
+        ++_Where;
+        break;
+      }
+      _Destroy_if_node(_Pnode);
+      return (_Pairib(_Make_iter(_Where), false));
+    }
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  _Unchecked_iterator _Plist = _Buy_if_not_node(_Val, _Pnode);
+  _Unchecked_iterator _Next = _Plist;
+  if (_Where != ++_Next)
+    _List._Unchecked_splice(_Where, _Plist, _Next);
+  _Insert_bucket(_Plist, _Where, _Bucket);
+  _TRY_BEGIN
+  _Check_size();
+  _CATCH_ALL
+  erase(_Make_iter(_Plist));
+  _RERAISE;
+  _CATCH_END
+  return (_Pairib(_Make_iter(_Plist), true));
+}
+
 // OFFSET: 0x004072BB
 // FUNCTION: fn_00348
 template <>
@@ -211,12 +264,20 @@ list<CMAAccountPair>::~list() noexcept {
 
 typedef _Hash<CMAAccountTraits> CMAAccountHash;
 
-// OFFSET: 0x00406A0A
-// FUNCTION: fn_00322
+// OFFSET: 0x004065D0
+// FUNCTION: fn_00315
 template <>
 template <>
-CMAAccountHash::iterator CMAAccountHash::erase(CMAAccountHash::iterator _Plist) {
-  return erase(const_iterator{_Plist});
+CMAAccountNode* CMAAccountListBuy::_Buynode(CMAAccountNode* _Next, CMAAccountNode* _Prev, CMAAccountPair&& _Val) {
+  CMAAccountNode* _Pnode = this->_Buynode0(_Next, _Prev);
+  _Alnode& _Al = this->_Getal();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Myval), forward<CMAAccountPair>(_Val));
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
 }
 
 // OFFSET: 0x00406851

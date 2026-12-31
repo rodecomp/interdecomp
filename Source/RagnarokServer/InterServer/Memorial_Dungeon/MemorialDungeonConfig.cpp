@@ -28,6 +28,8 @@ template <>
 void InfoList::_Incsize(size_type _Count);
 template <>
 void InfoHash::_Destroy_if_node(InfoHash::_Unchecked_iterator _Plist);
+template <>
+InfoHash::iterator InfoHash::erase(InfoHash::const_iterator _Plist);
 }
 
 namespace std {
@@ -98,6 +100,20 @@ list<InfoPair>::~list() noexcept {
   _Tidy();
 }
 
+// OFFSET: 0x0042055B
+// FUNCTION: fn_01097
+template <>
+BoolInfoPair make_pair(bool&& _Val1, CMemorialDungeonConfig::CInfo&& _Val2) {
+  return (BoolInfoPair(forward<bool>(_Val1), forward<CMemorialDungeonConfig::CInfo>(_Val2)));
+}
+
+// OFFSET: 0x00420179
+// FUNCTION: fn_01087
+template <>
+template <>
+InfoListBuy::_List_buy(const allocator<InfoPair>& _Al) : _Mybase(_Al) {
+}
+
 // OFFSET: 0x00420217
 // FUNCTION: fn_01090
 template <>
@@ -125,6 +141,19 @@ void list<InfoPair>::_Insert(_Unchecked_const_iterator _Where, InfoPair&& _Val) 
   _Incsize(1);
   _Rightnode->_Prev = _Newnode;
   _Leftnode->_Next = _Newnode;
+}
+
+// OFFSET: 0x00421483
+// FUNCTION: fn_01138
+template <>
+void list<CMemorialDungeonConfig::CMap>::_Unchecked_erase(_Unchecked_const_iterator _Where) {
+  _Nodeptr _Pnode = _Where._Ptr;
+
+  _Pnode->_Prev->_Next = _Pnode->_Next;
+  _Pnode->_Next->_Prev = _Pnode->_Prev;
+
+  this->_Freenode(_Pnode);
+  --this->_Mysize();
 }
 
 // OFFSET: 0x00420498
@@ -165,6 +194,14 @@ list<CMemorialDungeonConfig::CMap>::iterator list<CMemorialDungeonConfig::CMap>:
     _Insert_range(_Where._Unwrapped(), _First, _Last, _Iter_cat_t<_Unchecked_const_iterator>());
     return (++_Prev);
   }
+}
+
+// OFFSET: 0x00420502
+// FUNCTION: fn_01095
+template <>
+template <>
+InfoHash::iterator InfoHash::erase(InfoHash::iterator _Plist) {
+  return (erase(const_iterator{_Plist}));
 }
 
 // OFFSET: 0x0042026A
