@@ -5,6 +5,18 @@
 #include <new>
 #include <vector>
 
+namespace std {
+template <>
+void vector<unsigned char>::_Tidy();
+
+// OFFSET: 0x00407934
+// FUNCTION: fn_00362
+template <>
+vector<unsigned char>::~vector() noexcept {
+  _Tidy();
+}
+}
+
 #include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 #include "RagnarokServer/shared/N3DataTransferMgr.h"
 
