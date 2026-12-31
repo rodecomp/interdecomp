@@ -23,7 +23,43 @@ size_t _Traits_find_last_of<char_traits<char> >(const char* in_Haystack, size_t 
   return static_cast<size_t>(-1);
 }
 
+// OFFSET: 0x00428355
+// FUNCTION: fn_01315
+template <>
+constexpr bool _String_bitmap<char>::_Mark(const char* in_First, const char* in_Last) {
+  for (const char* p = in_First; p != in_Last; ++p)
+    _Matches[static_cast<unsigned char>(*p)] = true;
+  return true;
+}
 
+// OFFSET: 0x004278BC
+// FUNCTION: fn_01295
+template <>
+size_t _Traits_find_last_of<char_traits<char> >(const char* in_Haystack, size_t in_HaySize, size_t in_StartAt, const char* in_Needle,
+                                               size_t in_NeedleSize, true_type) noexcept {
+  if (in_NeedleSize != 0 && in_HaySize != 0) {
+    _String_bitmap<char> matches;
+    if (!matches._Mark(in_Needle, in_Needle + in_NeedleSize))
+      return _Traits_find_last_of<char_traits<char> >(in_Haystack, in_HaySize, in_StartAt, in_Needle, in_NeedleSize, false_type());
+    for (const char* matchTry = in_Haystack + _Min_value(in_StartAt, in_HaySize - 1);; --matchTry) {
+      if (matches._Match(*matchTry))
+        return static_cast<size_t>(matchTry - in_Haystack);
+      if (matchTry == in_Haystack)
+        break;
+    }
+  }
+  return static_cast<size_t>(-1);
+}
+
+// OFFSET: 0x004283C1
+// FUNCTION: fn_01319
+template <>
+__declspec(noinline) basic_string<char>::size_type basic_string<char>::find_last_of(const char* in_Ptr, size_type in_Off) const noexcept {
+  return _Traits_find_last_of<char_traits<char> >(_Get_data()._Myptr(), _Get_data()._Mysize, in_Off, in_Ptr,
+                                                  char_traits<char>::length(in_Ptr), true_type());
+}
+
+template basic_string<char>::size_type basic_string<char>::find_last_of(const char*, basic_string<char>::size_type) const noexcept;
 }
 #include <utility>
 #include <map>
