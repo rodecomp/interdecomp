@@ -531,7 +531,7 @@ _Tree<MDMapTraits>::~_Tree() noexcept {
 }
 
 void fn_01481(const int in_ZSID, const unsigned long in_hPartyID, const int in_Code, const std::string in_Name);
-void fn_01488(const int in_RequestZSID, const int in_TargetZSID, const unsigned int in_ID, const std::string in_MemorialDungeonName,
+void fn_01488(const int in_RequestZSID, const int in_TargetZSID, const unsigned long in_ID, const std::string in_MemorialDungeonName,
               const unsigned long in_hPartyID, const std::string in_PartyName, const int in_ZSID, const int in_MemorialDungeonID,
               const int in_Code);
 void SendMemorialDungeonCommand(int in_ServerType, unsigned long in_AID, int in_unknown_0002, int in_unknown_000A);

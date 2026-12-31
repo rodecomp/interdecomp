@@ -491,9 +491,6 @@ void SendMemorialDungeonCommand(int in_ServerType, unsigned long in_AID, int in_
 void SendMemorialDungeonCommand(unsigned long in_AID, int in_unknown_0002, int in_unknown_000A);
 void SendMemorialDungeonChange(int in_ServerType, unsigned long in_PartyID, int in_unknown_000A, int in_unknown_000E);
 void SendMemorialDungeonOrder(int in_ServerType, unsigned long in_PartyID, short in_Order);
-void fn_01545();
-void fn_01550();
-void fn_01120();
 
 // GLOBAL: gl_00060
 CMemorialDungeonMgr* CMemorialDungeonMgr::m_cpSelf = NULL;
@@ -702,9 +699,9 @@ void CMemorialDungeonMgr::Destroy() {
     }
   }
   m_Dungeons.clear();
-  fn_01550();
-  fn_01545();
-  fn_01120();
+  CMemorialDungeonFactorGenerator::DestroyInstance();
+  CMemorialDungeonDBLogMgr::DestroyInstance();
+  CMemorialDungeonConfig::DestroyInstance();
 }
 
 // OFFSET: 0x0042FA5B
