@@ -326,7 +326,7 @@ BOOL CIGuildInfo::DisorganizeGuild(int zsid, int GDID, int AID, int GID) {
 
   for (std::vector<GUILDALLYINFO*>::iterator it = m_guildAllyInfo.begin(); it != m_guildAllyInfo.end(); ++it) {
     if (*it != NULL && (*it)->Relation == 0) {
-      CIGuildMgr::GetObj()->fn_01071((*it)->OpponentGDID, GDID, 0, 1);
+      CIGuildMgr::GetObj()->DeleteRelatedGuild((*it)->OpponentGDID, GDID, 0, 1);
     }
   }
 
@@ -430,4 +430,60 @@ void CIGuildInfo::UpdateNotice(PACKET_ZI_GUILD_NOTICE* packet) {
   fn_00988(-1, sizeof(notice), &notice);
 }
 
-template int CMemoryMgr<GUILDMINFO>::GetAllocSize();
+// OFFSET: 0x0041A2B2
+// FUNCTION: fn_00965
+BOOL CIGuildInfo::LoadMemberInfo(int GDID) {
+  int size = 0;
+  char buffer[8816] = {0};
+  if (!g_guildInfoDB.GetGuildMInfo(GDID, &size, reinterpret_cast<GUILDMINFO*>(buffer))) {
+    return FALSE;
+  }
+
+  unsigned int count = size / sizeof(GUILDMINFO);
+  if (count < 1) {
+    return FALSE;
+  }
+
+  if (count > 76) {
+    count = 76;
+  }
+
+  if (m_GuildMInfoMPool.GetAllocSize() != 0) {
+    NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfo.cpp", 283, "GetMInfo Size Error : %d ",
+                             m_GuildMInfoMPool.GetAllocSize());
+    m_GuildMInfoMPool.Reset();
+  }
+
+  int masterGID = 0;
+  for (int i = 0; i < count; ++i) {
+    GUILDMINFO* info = m_GuildMInfoMPool.Alloc();
+    if (info == NULL) {
+      NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfo.cpp", 297, "m_GuildMInfoMPool Over Size");
+      break;
+    }
+
+    memcpy(info, &buffer[i * sizeof(GUILDMINFO)], sizeof(GUILDMINFO));
+    if (info->MemberExp < 0) {
+      info->MemberExp = 0;
+    }
+    info->headPalette = 0;
+    info->sex = 0;
+    info->head = 0;
+    info->status = 0;
+    AddGuildMInfo(info);
+    if (info->PositionID == 0) {
+      masterGID = info->GID;
+    }
+  }
+
+  if (masterGID != m_masterGID) {
+    if (m_masterGID != 0) {
+      NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfo.cpp", 323,
+                               "Guild : [%d] SetMasterGID [%d] -> [%d]", GDID, m_masterGID, masterGID);
+    }
+    fn_02225(masterGID);
+    g_guildInfoDB.UpdateGuildInfo(this);
+  }
+
+  return TRUE;
+}

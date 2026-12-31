@@ -53,7 +53,7 @@ public:
   void LoadAllyInfo(int GDID);
   void LoadBanishInfo(int GDID);
   void UpdateNotice(PACKET_ZI_GUILD_NOTICE* packet);
-  BOOL fn_00965(int GDID);
+  BOOL LoadMemberInfo(int GDID);
 
   void fn_00679(int unused);
   void fn_00951(int zsid);
