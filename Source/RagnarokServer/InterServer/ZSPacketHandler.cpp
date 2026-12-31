@@ -606,6 +606,28 @@ struct PACKET_ZS_SEND_00786 {
   /* 001E */ int result;
 };
 
+struct PACKET_ZS_00783 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned short length;
+  /* 0004 */ int unknown_0004;
+  /* 0008 */ int unknown_0008;
+  /* 000C */ char unknown_000C[24];
+  /* 0024 */ char unknown_0024[24];
+  /* 003C */ char unknown_003C[24];
+  /* 0054 */ char unknown_0054[1];
+};
+
+struct PACKET_ZS_SEND_00783 {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned short length;
+  /* 0004 */ unsigned long AID;
+  /* 0008 */ int unknown_0008;
+  /* 000C */ int unknown_000C;
+  /* 0010 */ char unknown_0010[24];
+  /* 0028 */ char unknown_0028[24];
+  /* 0040 */ char unknown_0040[1];
+};
+
 struct PACKET_ZS_HEADER {
   /* 0000 */ short header;
 };
@@ -873,6 +895,7 @@ public:
   void fn_00755(const PACKET_ZS_00755* packet);
   void fn_00756(const PACKET_ZS_00756* packet);
   void fn_00757(const PACKET_ZS_00757* packet);
+  void fn_00783(const PACKET_ZS_00783* packet);
   void fn_00759(PACKET_ZS_00759* packet);
   void fn_00761(const PACKET_ZS_00761* packet);
   void fn_00762(const PACKET_ZS_00762* packet);
@@ -1759,4 +1782,55 @@ void CZPacketHandler::fn_00781(const PACKET_ZS_00780* packet) {
     strncpy_s(sendPacket.unknown_001F, sizeof(sendPacket.unknown_001F), packet->unknown_0023, _TRUNCATE);
     CZsvrMgr::GetObj()->fn_00634(zsid, sizeof(sendPacket), reinterpret_cast<const char*>(&sendPacket));
   }
+}
+
+// OFFSET: 0x00414ECA
+// FUNCTION: fn_00783
+void CZPacketHandler::fn_00783(const PACKET_ZS_00783* packet) {
+  char characterName[24] = {};
+  _snprintf_s(characterName, sizeof(characterName), _TRUNCATE, "%s", packet->unknown_0024);
+  unsigned long AID = 0;
+  int zsid = g_userMgr.SearchZoneServerID(characterName, &AID);
+  if (zsid != -1) {
+    int textLength = packet->length - 0x54;
+    int sendLength = textLength + 0x40;
+    PACKET_ZS_SEND_00783* sendPacket = static_cast<PACKET_ZS_SEND_00783*>(_malloca(sendLength));
+    if (sendPacket != NULL) {
+      sendPacket->header = 0x2EE6;
+      sendPacket->length = sendLength;
+      sendPacket->AID = AID;
+      sendPacket->unknown_0008 = packet->unknown_0004;
+      sendPacket->unknown_000C = packet->unknown_0008;
+      memcpy_s(sendPacket->unknown_0010, sizeof(sendPacket->unknown_0010), packet->unknown_000C, sizeof(packet->unknown_000C));
+      memcpy_s(sendPacket->unknown_0028, sizeof(sendPacket->unknown_0028), packet->unknown_003C, sizeof(packet->unknown_003C));
+      memcpy_s(sendPacket->unknown_0040, textLength, packet->unknown_0054, textLength);
+      CZsvrMgr::GetObj()->fn_00634(zsid, sendPacket->length, reinterpret_cast<const char*>(sendPacket));
+      _freea(sendPacket);
+    }
+  } else {
+    PACKET_ZS_SEND_00729 sendPacket;
+    sendPacket.header = 0x2EE8;
+    sendPacket.unknown_0002 = packet->unknown_0004;
+    sendPacket.unknown_0006 = 0;
+    sendPacket.unknown_000A = 1;
+    m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
+  }
+}
+
+// OFFSET: 0x0041573A
+// FUNCTION: fn_00800
+std::string fn_00800(DWORD unknown1) {
+  if (unknown1 == 0) {
+    return "CAsyncStream::NONE";
+  }
+  if (unknown1 == 1) {
+    return "CAsyncStream::ERR_RECVQUEUEOVERFLOW";
+  }
+  if (unknown1 == 2) {
+    return "CAsyncStream::ERR_SENDQUEUEOVERFLOW";
+  }
+  char message[256] = "unknown";
+  FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, unknown1, MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_US), message,
+                 sizeof(message), NULL);
+  return message;
 }
