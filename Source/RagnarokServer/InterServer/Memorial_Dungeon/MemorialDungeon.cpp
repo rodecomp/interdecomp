@@ -28,6 +28,8 @@ typedef _Tmap_traits<string, CMemorialDungeon::CMapInfo, less<string>, allocator
 typedef _Tree_val<_Tree_simple_types<MDMapPair> > MDMapTreeVal;
 
 template <>
+_Tree<MDMapTraits>::~_Tree() noexcept;
+template <>
 template <>
 MDPlayerNode* _Tree_comp_alloc<MDPlayerTraits>::_Buynode(const MDPlayerPair& _Val);
 template <>
@@ -277,6 +279,19 @@ _Tree_iterator<MDMapTreeVal> _Tree<MDMapTraits>::_Insert_at(bool _Addleft, MDMap
   }
   _My_data._Root()->_Color = this->_Black;
   return _Tree_iterator<MDMapTreeVal>(_Newnode, addressof(_My_data));
+}
+
+// OFFSET: 0x0042CB99
+// FUNCTION: fn_01501
+template <>
+map<string, CMemorialDungeon::CMapInfo>::map() : _Mybase(key_compare()) {
+}
+
+// OFFSET: 0x0042D000
+// FUNCTION: fn_01505
+template <>
+_Tree<MDMapTraits>::~_Tree() noexcept {
+  _Tidy();
 }
 }
 
