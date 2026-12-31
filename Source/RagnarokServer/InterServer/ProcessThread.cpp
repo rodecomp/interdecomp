@@ -79,6 +79,25 @@ typedef _Tree_node<StringIntPair, void*> StringIntNode;
 typedef _Tmap_traits<string, int, less<string>, allocator<StringIntPair>, 0> StringIntTraits;
 typedef _Tree_val<_Tree_simple_types<StringIntPair> > StringIntTreeVal;
 
+// OFFSET: 0x0042848B
+// FUNCTION: fn_01322
+template <>
+template <>
+StringIntNode* _Tree_comp_alloc<StringIntTraits>::_Buynode(piecewise_construct_t&& in_Piecewise, tuple<const string&>&& in_Key,
+                                                           tuple<>&& in_Value) {
+  StringIntNode* _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), forward<piecewise_construct_t>(in_Piecewise),
+                            forward<tuple<const string&> >(in_Key), forward<tuple<> >(in_Value));
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
 // OFFSET: 0x00428714
 // FUNCTION: fn_01326
 template <>
