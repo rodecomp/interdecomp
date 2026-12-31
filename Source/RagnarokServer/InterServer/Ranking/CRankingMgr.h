@@ -11,6 +11,10 @@ struct MakerRankInfo {
   /* 001C */ int point;
 
   MakerRankInfo(int in_CharId, std::string in_CharName, int in_Point);
+  MakerRankInfo(const MakerRankInfo&) = default;
+  MakerRankInfo(MakerRankInfo&&) noexcept;
+  MakerRankInfo& operator=(const MakerRankInfo&) = default;
+  MakerRankInfo& operator=(MakerRankInfo&&) noexcept = default;
 
   // INLINED
   bool operator==(const MakerRankInfo& in_Other) const {
@@ -25,6 +29,19 @@ struct MakerRankInfo {
 static_assert(sizeof(MakerRankInfo) == 0x20, "");
 
 namespace std {
+template <>
+struct _Tuple_val<MakerRankInfo> {
+  // INLINED
+  template <class Other>
+  _Tuple_val(Other&& value) : _Val(forward<Other>(value)) {}
+  ~_Tuple_val();
+  /* 0000 */ MakerRankInfo _Val;
+};
+
+typedef list<MakerRankInfo> MakerRankInfoList;
+typedef _List_node<MakerRankInfo, void*> MakerRankInfoNode;
+typedef MakerRankInfoList::iterator MakerRankInfoIter;
+
 template <>
 template <>
 tuple<MakerRankInfo, MakerRankInfo>::tuple(_Exact_args_t, MakerRankInfo&, MakerRankInfo&);

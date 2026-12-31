@@ -17,6 +17,114 @@
 #include "RagnarokServer/shared/NODBCSessionHandler.h"
 
 namespace std {
+// OFFSET: 0x0040F4A1
+// FUNCTION: fn_00668
+_Tuple_val<MakerRankInfo>::~_Tuple_val() {
+}
+
+// OFFSET: 0x0040ED95
+// FUNCTION: fn_00643
+template <>
+inline void _Advance1<MakerRankInfoIter, MakerRankInfoList::difference_type>(MakerRankInfoIter& _Where, MakerRankInfoList::difference_type _Off,
+                                                                        bidirectional_iterator_tag) {
+  for (; 0 < _Off; --_Off) {
+    ++_Where;
+  }
+  for (; _Off < 0; ++_Off) {
+    --_Where;
+  }
+}
+
+// OFFSET: 0x0040F184
+// FUNCTION: fn_00655
+template <>
+inline MakerRankInfoIter next<MakerRankInfoIter>(MakerRankInfoIter _First, _Iter_diff_t<MakerRankInfoIter> _Off) {
+  advance(_First, _Off);
+  return (_First);
+}
+
+// OFFSET: 0x0040EE10
+// FUNCTION: fn_00645
+template <>
+inline MakerRankInfoList::_Unchecked_iterator _Find_unchecked<MakerRankInfoList::_Unchecked_iterator, MakerRankInfo>(
+    const MakerRankInfoList::_Unchecked_iterator _First, const MakerRankInfoList::_Unchecked_iterator _Last, const MakerRankInfo& _Val) {
+  return (_Find_unchecked1(_First, _Last, _Val, false_type{}));
+}
+
+// OFFSET: 0x0040F122
+// FUNCTION: fn_00653
+template <>
+inline MakerRankInfoIter find<MakerRankInfoIter, MakerRankInfo>(MakerRankInfoIter _First, const MakerRankInfoIter _Last, const MakerRankInfo& _Val) {
+  _Adl_verify_range(_First, _Last);
+  _Seek_wrapped(_First, _Find_unchecked(_Get_unwrapped(_First), _Get_unwrapped(_Last), _Val));
+  return (_First);
+}
+
+// OFFSET: 0x0040EDBD
+// FUNCTION: fn_00644
+template <>
+template <>
+inline MakerRankInfoNode* _List_buy<MakerRankInfo, allocator<MakerRankInfo> >::_Buynode<const MakerRankInfo&>(MakerRankInfoNode* _Next,
+                                                                                                     MakerRankInfoNode* _Prev,
+                                                                                                     const MakerRankInfo& _Val) {
+  MakerRankInfoNode* _Pnode = this->_Buynode0(_Next, _Prev);
+  _Alnode& _Al = this->_Getal();
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Al, addressof(_Pnode->_Myval), _Val);
+  _CATCH_ALL
+  _Al.deallocate(_Pnode, 1);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+// OFFSET: 0x0040EE34
+// FUNCTION: fn_00646
+template <>
+template <>
+inline void MakerRankInfoList::_Insert<const MakerRankInfo&>(_Unchecked_const_iterator _Where, const MakerRankInfo& _Val) {
+  const _Nodeptr _Rightnode = _Where._Ptr;
+  const _Nodeptr _Leftnode = _Rightnode->_Prev;
+  const _Nodeptr _Newnode = this->_Buynode(_Rightnode, _Leftnode, _Val);
+  _Incsize(1);
+  _Rightnode->_Prev = _Newnode;
+  _Leftnode->_Next = _Newnode;
+}
+
+// OFFSET: 0x0040F01A
+// FUNCTION: fn_00651
+template <>
+template <>
+inline MakerRankInfoIter MakerRankInfoList::_Sort<less<> >(MakerRankInfoIter _First, MakerRankInfoIter _Last, less<>& _Pred, size_type _Size) {
+  if (_Size < 2)
+    return (_First);
+  MakerRankInfoIter _Mid = next(_First, static_cast<difference_type>(_Size >> 1));
+  _First = _Sort(_First, _Mid, _Pred, _Size >> 1);
+  _Mid = _Sort(_Mid, _Last, _Pred, _Size - (_Size >> 1));
+  MakerRankInfoIter _Newfirst = _First;
+  for (bool _Initial_loop = true;; _Initial_loop = false) {
+    if (_Pred(*_Mid, *_First)) {
+      if (_Initial_loop)
+        _Newfirst = _Mid;
+      splice(_First, *this, _Mid++);
+      if (_Mid == _Last)
+        return (_Newfirst);
+    } else {
+      ++_First;
+      if (_First == _Mid)
+        return (_Newfirst);
+    }
+  }
+}
+
+// OFFSET: 0x0040F1A3
+// FUNCTION: fn_00656
+template <>
+template <>
+inline void MakerRankInfoList::sort<less<> >(less<> _Pred) {
+  _Sort(begin(), end(), _Pred, this->_Mysize());
+}
+
 // OFFSET: 0x00432B06
 // FUNCTION: fn_01694
 template <>
@@ -417,6 +525,10 @@ static_assert(sizeof(PACKET_IZ_RANK_2AB7) == 0x6, "");
 
 // GLOBAL: gl_00132
 CRankingMgr* CRankingMgr::m_cpSelf = NULL;
+
+// OFFSET: 0x0040F2CA
+// FUNCTION: fn_00661
+MakerRankInfo::MakerRankInfo(MakerRankInfo&&) noexcept = default;
 
 // OFFSET: 0x0040F36C
 // FUNCTION: fn_00663
