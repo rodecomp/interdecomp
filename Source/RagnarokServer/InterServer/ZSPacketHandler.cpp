@@ -501,7 +501,8 @@ struct PACKET_ZS_00700 {
   /* 0006 */ unsigned long unknown_0006;
   /* 000A */ int unknown_000A;
   /* 000E */ int unknown_000E;
-  /* 0012 */ short unknown_0012;
+  /* 0012 */ unsigned char itemPickupRule;
+  /* 0013 */ unsigned char itemDivisionRule;
 };
 
 struct PACKET_ZS_00682 {
@@ -2607,22 +2608,22 @@ void CZPacketHandler::fn_00700(int length) {
   m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
   CParty* party = g_partyMgr.SearchParty(packet.GDID);
   if (party != NULL && party->fn_00436() == packet.unknown_0006) {
-    int unknown = 1;
+    PARTY_OPTION option;
+    option.expOption = 1;
     if (packet.unknown_000A == 1) {
-      unknown = packet.unknown_000E;
+      option.expOption = packet.unknown_000E;
     } else if (packet.unknown_000E == 1) {
-      if (party->fn_00444() == 0) {
-        unknown = 2;
-      } else {
+      if (party->fn_00444() != 0) {
         party->fn_00456(1, 0);
+      } else {
+        option.expOption = 2;
       }
     } else {
-      unknown = 0;
+      option.expOption = 0;
     }
-    PARTY_OPTION unknown2;
-    unknown2.expOption = unknown;
-    *reinterpret_cast<short*>(&unknown2.itemRule) = packet.unknown_0012;
-    party->fn_00426(unknown2);
+    option.itemRule.divide = packet.itemDivisionRule;
+    option.itemRule.pickup = packet.itemPickupRule;
+    party->fn_00426(option);
   }
 }
 
@@ -2633,12 +2634,13 @@ void CZPacketHandler::fn_00704(int length) {
   m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
   if (g_partyMgr.fn_00510(packet.unknown_0006) == 0) {
     unsigned long unknown;
+    int result = g_partyMgr.fn_00505(packet.unknown_0002, packet.unknown_0006, &unknown, packet.unknown_000A, packet.unknown_0022, packet.unknown_0023);
     PACKET_ZS_SEND_00704 sendPacket;
-    sendPacket.unknown_0022 = static_cast<unsigned char>(g_partyMgr.fn_00505(packet.unknown_0002, packet.unknown_0006, &unknown, packet.unknown_000A, packet.unknown_0022, packet.unknown_0023));
     sendPacket.header = 0x2921;
     sendPacket.unknown_0002 = packet.unknown_0002;
     sendPacket.unknown_0006 = unknown;
-    memmove(sendPacket.unknown_000A, packet.unknown_000A, 24);
+    sendPacket.unknown_0022 = result;
+    memcpy(sendPacket.unknown_000A, packet.unknown_000A, sizeof(sendPacket.unknown_000A));
     m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
   }
 }
@@ -2767,9 +2769,10 @@ void CZPacketHandler::fn_00683(int length) {
 // OFFSET: 0x004117E0
 // FUNCTION: fn_00703
 void CZPacketHandler::fn_00703(int length) {
-  PACKET_ZS_00703 packet = {};
+  PACKET_ZS_00703 packet;
   m_recvQueue->GetData(sizeof(packet), (char*)&packet);
-  CUserData user = {};
+  CUserData user;
+  memset(&user, 0, sizeof(user));
   user.m_AID = packet.AID;
   user.m_GID = packet.GID;
   user.m_zoneServerID = m_client->m_zsid;
@@ -2779,15 +2782,16 @@ void CZPacketHandler::fn_00703(int length) {
   user.m_level = packet.unknown_0012;
   user.m_head = packet.unknown_000E;
   user.m_headPalette = packet.unknown_0010;
-  memcpy(user.m_accountName, packet.accountName, 24);
-  memcpy(user.m_characterName, packet.characterName, 24);
-  memcpy(user.m_mapName, packet.mapName, 16);
+  memcpy(user.m_mapName, packet.mapName, sizeof(user.m_mapName));
+  memcpy(user.m_accountName, packet.accountName, sizeof(user.m_accountName));
+  memcpy(user.m_characterName, packet.characterName, sizeof(user.m_characterName));
+  user.m_friendCount = 0;
   if (g_userMgr.fn_01335(m_client->fn_00583(), &user) == 0)
     return;
   CUserData* foundUser = g_userMgr.SearchUser(packet.AID, packet.GID);
   if (foundUser != NULL) {
     m_client->fn_00579(std::string(foundUser->m_mapName));
-    CMemorialDungeonMgr::GetObj()->fn_01608(m_client->m_hsid, foundUser->m_GID, foundUser->m_AID, foundUser->m_groupID, std::string(foundUser->m_mapName));
+    CMemorialDungeonMgr::GetObj()->fn_01608(m_client->GetHSID(), foundUser->m_GID, foundUser->m_AID, foundUser->m_groupID, std::string(foundUser->m_mapName));
   }
 }
 
