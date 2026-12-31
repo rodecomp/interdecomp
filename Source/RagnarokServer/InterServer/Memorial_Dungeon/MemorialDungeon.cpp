@@ -13,6 +13,273 @@
 #include "RagnarokServer/shared/MemorialDungeonName.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 
+namespace std {
+typedef pair<const unsigned int, int> MDTimerPair;
+typedef _Tree_node<MDTimerPair, void*> MDTimerNode;
+typedef _Tmap_traits<unsigned int, int, less<unsigned int>, allocator<MDTimerPair>, 1> MDTimerTraits;
+typedef _Tree_val<_Tree_simple_types<MDTimerPair> > MDTimerTreeVal;
+typedef pair<const unsigned long, CMemorialDungeon::CPlayer> MDPlayerPair;
+typedef _Tree_node<MDPlayerPair, void*> MDPlayerNode;
+typedef _Tmap_traits<unsigned long, CMemorialDungeon::CPlayer, less<unsigned long>, allocator<MDPlayerPair>, 0> MDPlayerTraits;
+typedef _Tree_val<_Tree_simple_types<MDPlayerPair> > MDPlayerTreeVal;
+typedef pair<const string, CMemorialDungeon::CMapInfo> MDMapPair;
+typedef _Tree_node<MDMapPair, void*> MDMapNode;
+typedef _Tmap_traits<string, CMemorialDungeon::CMapInfo, less<string>, allocator<MDMapPair>, 0> MDMapTraits;
+typedef _Tree_val<_Tree_simple_types<MDMapPair> > MDMapTreeVal;
+
+template <>
+template <>
+MDPlayerNode* _Tree_comp_alloc<MDPlayerTraits>::_Buynode(const MDPlayerPair& _Val);
+template <>
+template <>
+MDMapNode* _Tree_comp_alloc<MDMapTraits>::_Buynode(const MDMapPair& _Val);
+template <>
+template <>
+_Tree_iterator<MDTimerTreeVal> _Tree<MDTimerTraits>::_Insert_at(bool _Addleft, MDTimerNode* _Wherenode, const MDTimerPair& _Val, _Not_a_node_tag _Node);
+template <>
+template <>
+_Tree_iterator<MDPlayerTreeVal> _Tree<MDPlayerTraits>::_Insert_at(bool _Addleft, MDPlayerNode* _Wherenode, const MDPlayerPair& _Val, _Not_a_node_tag _Node);
+template <>
+template <>
+_Tree_iterator<MDMapTreeVal> _Tree<MDMapTraits>::_Insert_at(bool _Addleft, MDMapNode* _Wherenode, const MDMapPair& _Val, _Not_a_node_tag _Node);
+
+
+// OFFSET: 0x0042C724
+// FUNCTION: fn_01494
+template <>
+template <>
+_Tree_iterator<MDTimerTreeVal> _Tree<MDTimerTraits>::_Insert_at(bool _Addleft, MDTimerNode* _Wherenode, const MDTimerPair& _Val, _Not_a_node_tag _Node) {
+  MDTimerTreeVal& _My_data = this->_Get_data();
+  if (max_size() - 1 <= _My_data._Mysize) {
+    _Destroy_if_node(_Node);
+    _Xlength_error("map/set<T> too long");
+  }
+  MDTimerNode* _Newnode = _Buy_if_not_node(_Node, forward<const MDTimerPair&>(_Val));
+  ++_My_data._Mysize;
+  _Newnode->_Parent = _Wherenode;
+  if (_Wherenode == _My_data._Myhead) {
+    _My_data._Root() = _Newnode;
+    _My_data._Lmost() = _Newnode;
+    _My_data._Rmost() = _Newnode;
+  } else if (_Addleft) {
+    _Wherenode->_Left = _Newnode;
+    if (_Wherenode == _My_data._Lmost()) {
+      _My_data._Lmost() = _Newnode;
+    }
+  } else {
+    _Wherenode->_Right = _Newnode;
+    if (_Wherenode == _My_data._Rmost()) {
+      _My_data._Rmost() = _Newnode;
+    }
+  }
+  for (MDTimerNode* _Pnode = _Newnode; _Pnode->_Parent->_Color == this->_Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      _Wherenode = _Pnode->_Parent->_Parent->_Right;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Lrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      _Wherenode = _Pnode->_Parent->_Parent->_Left;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Rrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+  _My_data._Root()->_Color = this->_Black;
+  return _Tree_iterator<MDTimerTreeVal>(_Newnode, addressof(_My_data));
+}
+
+// OFFSET: 0x0042C50F
+// FUNCTION: fn_01490
+template <>
+template <>
+MDPlayerNode* _Tree_comp_alloc<MDPlayerTraits>::_Buynode(const MDPlayerPair& _Val) {
+  MDPlayerNode* _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), forward<const MDPlayerPair&>(_Val));
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return _Pnode;
+}
+
+// OFFSET: 0x0042C602
+// FUNCTION: fn_01493
+template <>
+template <>
+_Tree_iterator<MDPlayerTreeVal> _Tree<MDPlayerTraits>::_Insert_at(bool _Addleft, MDPlayerNode* _Wherenode, const MDPlayerPair& _Val, _Not_a_node_tag _Node) {
+  MDPlayerTreeVal& _My_data = this->_Get_data();
+  if (max_size() - 1 <= _My_data._Mysize) {
+    _Destroy_if_node(_Node);
+    _Xlength_error("map/set<T> too long");
+  }
+  MDPlayerNode* _Newnode = _Buy_if_not_node(_Node, forward<const MDPlayerPair&>(_Val));
+  ++_My_data._Mysize;
+  _Newnode->_Parent = _Wherenode;
+  if (_Wherenode == _My_data._Myhead) {
+    _My_data._Root() = _Newnode;
+    _My_data._Lmost() = _Newnode;
+    _My_data._Rmost() = _Newnode;
+  } else if (_Addleft) {
+    _Wherenode->_Left = _Newnode;
+    if (_Wherenode == _My_data._Lmost()) {
+      _My_data._Lmost() = _Newnode;
+    }
+  } else {
+    _Wherenode->_Right = _Newnode;
+    if (_Wherenode == _My_data._Rmost()) {
+      _My_data._Rmost() = _Newnode;
+    }
+  }
+  for (MDPlayerNode* _Pnode = _Newnode; _Pnode->_Parent->_Color == this->_Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      _Wherenode = _Pnode->_Parent->_Parent->_Right;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Lrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      _Wherenode = _Pnode->_Parent->_Parent->_Left;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Rrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+  _My_data._Root()->_Color = this->_Black;
+  return _Tree_iterator<MDPlayerTreeVal>(_Newnode, addressof(_My_data));
+}
+
+// OFFSET: 0x0042C5B2
+// FUNCTION: fn_01492
+template <>
+template <>
+MDMapNode* _Tree_comp_alloc<MDMapTraits>::_Buynode(const MDMapPair& _Val) {
+  MDMapNode* _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), forward<const MDMapPair&>(_Val));
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return _Pnode;
+}
+
+// OFFSET: 0x0042C846
+// FUNCTION: fn_01495
+template <>
+template <>
+_Tree_iterator<MDMapTreeVal> _Tree<MDMapTraits>::_Insert_at(bool _Addleft, MDMapNode* _Wherenode, const MDMapPair& _Val, _Not_a_node_tag _Node) {
+  MDMapTreeVal& _My_data = this->_Get_data();
+  if (max_size() - 1 <= _My_data._Mysize) {
+    _Destroy_if_node(_Node);
+    _Xlength_error("map/set<T> too long");
+  }
+  MDMapNode* _Newnode = _Buy_if_not_node(_Node, forward<const MDMapPair&>(_Val));
+  ++_My_data._Mysize;
+  _Newnode->_Parent = _Wherenode;
+  if (_Wherenode == _My_data._Myhead) {
+    _My_data._Root() = _Newnode;
+    _My_data._Lmost() = _Newnode;
+    _My_data._Rmost() = _Newnode;
+  } else if (_Addleft) {
+    _Wherenode->_Left = _Newnode;
+    if (_Wherenode == _My_data._Lmost()) {
+      _My_data._Lmost() = _Newnode;
+    }
+  } else {
+    _Wherenode->_Right = _Newnode;
+    if (_Wherenode == _My_data._Rmost()) {
+      _My_data._Rmost() = _Newnode;
+    }
+  }
+  for (MDMapNode* _Pnode = _Newnode; _Pnode->_Parent->_Color == this->_Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      _Wherenode = _Pnode->_Parent->_Parent->_Right;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Lrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      _Wherenode = _Pnode->_Parent->_Parent->_Left;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Rrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+  _My_data._Root()->_Color = this->_Black;
+  return _Tree_iterator<MDMapTreeVal>(_Newnode, addressof(_My_data));
+}
+}
+
 void fn_01481(const int in_ZSID, const unsigned long in_hPartyID, const int in_Code, const std::string in_Name);
 void SendMemorialDungeonCommand(int in_ServerType, unsigned long in_AID, int in_unknown_0002, int in_unknown_000A);
 void SendMemorialDungeonChange(int in_ServerType, unsigned long in_PartyID, int in_unknown_000A, int in_unknown_000E);
