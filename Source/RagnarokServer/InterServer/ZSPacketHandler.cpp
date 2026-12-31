@@ -33,6 +33,7 @@ void list<pair<int, int> >::splice(list<pair<int, int> >::const_iterator, list<p
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/N3DataTransferMgr.h"
+#include "RagnarokServer/shared/NMemoryHelper.h"
 #include "RagnarokServer/InterServer/CIsvrSchedulerIdentity.h"
 #include "RagnarokServer/InterServer/MClient.h"
 #include "RagnarokServer/InterServer/ServerExpInfoMgr.h"
@@ -960,12 +961,19 @@ struct PACKET_ZS_00750 {
 struct PACKET_ZS_00758 {
   /* 0000 */ short header;
   /* 0002 */ short length;
-  /* 0004 */ char partyName[60];
-  /* 0040 */ unsigned char unknown_0040;
+  /* 0004 */ char partyName[61];
   /* 0041 */ unsigned long partyID;
-  /* 0045 */ int masterGID;
+  /* 0045 */ unsigned long masterGID;
   /* 0049 */ int unknown_0049;
   /* 004D */ char dungeonName[1];
+};
+
+struct PACKET_ZS_SEND_00758 {
+  /* 0000 */ short header;
+  /* 0002 */ short length;
+  /* 0004 */ int unknown_0004;
+  /* 0008 */ unsigned long masterGID;
+  /* 000C */ int result;
 };
 
 struct PACKET_ZS_SEND_00785 {
@@ -3407,32 +3415,39 @@ void CZPacketHandler::fn_00753(const PACKET_ZS_00753* packet) {
 // FUNCTION: fn_00758
 void CZPacketHandler::fn_00758(int length) {
   char buffer[0x400] = {};
-  if (m_recvQueue->GetData(length, buffer) == -1)
+  if (m_recvQueue->GetData(length, buffer) == -1) {
     return;
-  PACKET_ZS_00758* packet = (PACKET_ZS_00758*)buffer;
-  buffer[0x40] = 0;
-  buffer[packet->length] = 0;
+  }
+  PACKET_ZS_00758* packet = reinterpret_cast<PACKET_ZS_00758*>(buffer);
+  unsigned int dungeonNameLength = packet->length - offsetof(PACKET_ZS_00758, dungeonName);
+  packet->partyName[sizeof(packet->partyName) - 1] = 0;
+  packet->dungeonName[dungeonNameLength] = 0;
   CParty* party = g_partyMgr.SearchParty(packet->partyID);
-  if (party != NULL && packet->masterGID == (int)party->fn_00436()) {
-    CMemorialDungeonMgr::GetObj()->fn_01612(m_client->m_hsid, packet->masterGID, packet->unknown_0049, std::string(packet->dungeonName),
-                                           std::string(packet->partyName), packet->partyID, std::string(party->fn_00435()));
+  if (party != NULL && packet->masterGID == party->fn_00436()) {
+    CMemorialDungeonMgr::GetObj()->fn_01612(m_client->GetHSID(), packet->masterGID, packet->unknown_0049, std::string(packet->dungeonName),
+                                            std::string(packet->partyName), packet->partyID, std::string(party->fn_00435()));
   } else {
     CMemorialDungeonFileLog::GetObj()->fn_02615("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zspackethandler.cpp", 0x11C3, 0,
-                                               packet->partyID, "fail Subscription Error PartyID(%d)", packet->partyID);
-    int sendLength = packet->length - 0x4D + 0x10;
-    char* sendBuffer = (char*)_malloca(sendLength);
+                                                packet->partyID, "fail Subscription Error PartyID(%d)", packet->partyID);
+    int sendLength = dungeonNameLength + sizeof(PACKET_ZS_SEND_00758);
+    char* sendBuffer = static_cast<char*>(_malloca(sendLength));
     if (sendBuffer == NULL) {
       NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zspackethandler.cpp", 0x11C8,
-                                           "Stack Memory Buffer is NULL.");
+                                            "Stack Memory Buffer is NULL.");
       return;
     }
-    memset(sendBuffer, 0, sendLength);
-    *(short*)sendBuffer = 0x2A7B;
-    *(short*)(sendBuffer + 2) = (short)sendLength;
-    *(int*)(sendBuffer + 4) = packet->unknown_0049;
-    *(int*)(sendBuffer + 8) = packet->masterGID;
-    *(int*)(sendBuffer + 12) = 0;
-    m_client->fn_00585(sendLength, sendBuffer);
+    NMemoryHelper helper(sendBuffer, sendLength);
+    PACKET_ZS_SEND_00758* sendPacket =
+        reinterpret_cast<PACKET_ZS_SEND_00758*>(reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(sizeof(PACKET_ZS_SEND_00758)));
+    sendPacket->header = 0x2A7B;
+    sendPacket->result = 0;
+    sendPacket->masterGID = packet->masterGID;
+    sendPacket->unknown_0004 = packet->unknown_0049;
+    if (dungeonNameLength > 0) {
+      reinterpret_cast<CZSUnknown681*>(&helper)->fn_00681(dungeonNameLength);
+    }
+    sendPacket->length = static_cast<short>(helper.m_AllocatedSize);
+    m_client->fn_00585(sendPacket->length, reinterpret_cast<char*>(sendPacket));
     _freea(sendBuffer);
   }
 }
