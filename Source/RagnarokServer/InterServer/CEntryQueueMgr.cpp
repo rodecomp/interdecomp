@@ -155,6 +155,74 @@ _Tree_iterator<QueueUserTreeVal> _Tree<EntryQueueUserTraits>::_Insert_at(bool _A
   return (_Tree_iterator<QueueUserTreeVal>(_Newnode, addressof(_My_data)));
 }
 
+// OFFSET: 0x004222BD
+// FUNCTION: fn_01154
+template <>
+template <>
+_Tree_const_iterator<BattleMapTreeVal> _Tree<BattleFieldMapTraits>::_Insert_at(bool _Addleft, BattleMapNode* _Wherenode,
+                                                                               string&& _Val, _Not_a_node_tag _Node) {
+  BattleMapTreeVal& _My_data = this->_Get_data();
+  if (max_size() - 1 <= _My_data._Mysize) {
+    _Destroy_if_node(_Node);
+    _Xlength_error("map/set<T> too long");
+  }
+  BattleMapNode* _Newnode = _Buy_if_not_node(_Node, _STD forward<string>(_Val));
+  ++_My_data._Mysize;
+  _Newnode->_Parent = _Wherenode;
+  if (_Wherenode == _My_data._Myhead) {
+    _My_data._Root() = _Newnode;
+    _My_data._Lmost() = _Newnode;
+    _My_data._Rmost() = _Newnode;
+  } else if (_Addleft) {
+    _Wherenode->_Left = _Newnode;
+    if (_Wherenode == _My_data._Lmost()) {
+      _My_data._Lmost() = _Newnode;
+    }
+  } else {
+    _Wherenode->_Right = _Newnode;
+    if (_Wherenode == _My_data._Rmost()) {
+      _My_data._Rmost() = _Newnode;
+    }
+  }
+  for (BattleMapNode* _Pnode = _Newnode; _Pnode->_Parent->_Color == this->_Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      _Wherenode = _Pnode->_Parent->_Parent->_Right;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Lrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      _Wherenode = _Pnode->_Parent->_Parent->_Left;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Rrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+  _My_data._Root()->_Color = this->_Black;
+  return (_Tree_const_iterator<BattleMapTreeVal>(_Newnode, addressof(_My_data)));
+}
+
 // OFFSET: 0x004223DF
 // FUNCTION: fn_01155
 template <>
@@ -194,6 +262,54 @@ pair<_Tree_iterator<QueueUserTreeVal>, bool> _Tree<EntryQueueUserTraits>::_Inser
   _Destroy_if_node(_Newnode);
   _RERAISE;
   _CATCH_END
+}
+
+// OFFSET: 0x00422497
+// FUNCTION: fn_01156
+template <>
+template <>
+pair<_Tree_const_iterator<BattleMapTreeVal>, bool> _Tree<BattleFieldMapTraits>::_Insert_nohint(bool _Leftish, string&& _Val,
+                                                                                               _Not_a_node_tag _Newnode) {
+  BattleMapTreeVal& _My_data = this->_Get_data();
+  _TRY_BEGIN
+  BattleMapNode* _Wherenode = _My_data._Myhead;
+  BattleMapNode* _Trynode = _Wherenode->_Parent;
+  bool _Addleft = true;
+  while (!_Trynode->_Isnil) {
+    _Wherenode = _Trynode;
+    if (_Leftish) {
+      _Addleft = !_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Trynode), this->_Kfn(_Val));
+    } else {
+      _Addleft = _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Trynode));
+    }
+    _Trynode = _Addleft ? _Trynode->_Left : _Trynode->_Right;
+  }
+  _Tree_const_iterator<BattleMapTreeVal> _Where = _Tree_const_iterator<BattleMapTreeVal>(_Wherenode, addressof(_My_data));
+  if (!_Addleft) {
+  } else if (_Where == begin()) {
+    return (pair<_Tree_const_iterator<BattleMapTreeVal>, bool>(
+        _Insert_at(true, _Wherenode, _STD forward<string>(_Val), _Newnode), true));
+  } else {
+    --_Where;
+  }
+  if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Ptr), this->_Kfn(_Val))) {
+    return (pair<_Tree_const_iterator<BattleMapTreeVal>, bool>(
+        _Insert_at(_Addleft, _Wherenode, _STD forward<string>(_Val), _Newnode), true));
+  } else {
+    _Destroy_if_node(_Newnode);
+    return (pair<_Tree_const_iterator<BattleMapTreeVal>, bool>(_Where, false));
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Newnode);
+  _RERAISE;
+  _CATCH_END
+}
+
+// OFFSET: 0x00422565
+// FUNCTION: fn_01157
+template <>
+QueueUserValue make_pair(unsigned long& _Val1, string& _Val2) {
+  return (QueueUserValue(_STD forward<unsigned long&>(_Val1), _STD forward<string&>(_Val2)));
 }
 
 // OFFSET: 0x00422597
