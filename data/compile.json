@@ -37,6 +37,7 @@
   "Source/RagnarokServer/NetLib/AsyncStream.cpp": 0,
   "Source/RagnarokServer/NetLib/PacketQueue.cpp": 0,
   "Source/RagnarokServer/shared/N2SyncObject.cpp": 0,
+  "Source/RagnarokServer/shared/N3DataTransferMgr.cpp": 0,
   "Source/RagnarokServer/shared/N3MessageMgr.cpp": 0,
   "Source/RagnarokServer/shared/N3MessageQueue.cpp": 0,
   "Source/RagnarokServer/shared/N3ODBCCtrl.cpp": 0,
