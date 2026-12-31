@@ -1,13 +1,15 @@
-#include "RagnarokServer/InterServer/Party.h"
-
+#include <winsock2.h>
+#include <windows.h>
 #include <string.h>
 #include <algorithm>
 
 #include "RagnarokServer/InterServer/AsyncWork/CAsyncWorkMgr.h"
 #include "RagnarokServer/InterServer/CEntryQueueMgr.h"
+#include "RagnarokServer/InterServer/Party.h"
 #include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkUpdateMemberRole.h"
 #include "RagnarokServer/InterServer/PartyMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
+#include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 
 #pragma pack(push, 1)
 struct PACKET_ZS_PARTY_MEMBER {
@@ -79,6 +81,15 @@ struct PACKET_ZS_PARTY_RELAY_VARIABLE {
   /* 0004 */ unsigned long GID;
   /* 0008 */ unsigned long AID;
 };
+
+struct PACKET_IZ_ENTRY_QUEUE_PARTY {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned short length;
+  /* 0004 */ unsigned long AID;
+  /* 0008 */ unsigned long GID;
+  /* 000C */ char queueName[24];
+  /* 0024 */ short entryType;
+};
 #pragma pack(pop)
 
 static_assert(sizeof(PACKET_ZS_PARTY_MEMBER) == 0x55, "");
@@ -87,13 +98,13 @@ static_assert(sizeof(PACKET_ZS_PARTY_LIST) == 0x600, "");
 static_assert(sizeof(PACKET_ZS_PARTY_EXP_OPTION) == 0xE, "");
 static_assert(sizeof(PACKET_ZS_PARTY_CHAT) == 0xC, "");
 static_assert(sizeof(PACKET_ZS_PARTY_MASTER) == 0xE, "");
-
+static_assert(sizeof(PACKET_IZ_ENTRY_QUEUE_PARTY) == 0x26, "");
 
 namespace std {
 // OFFSET: 0x00408C88
 // FUNCTION: fn_00412
 template <>
-vector<char>::vector(size_type _Count, const allocator<char>& _Al) : _Mybase(_Al) {
+vector<unsigned char>::vector(size_type _Count, const allocator<unsigned char>& _Al) : _Mybase(_Al) {
   if (_Buy(_Count)) {
     _TRY_BEGIN
     this->_Mylast() = _Udefault(this->_Myfirst(), _Count);
@@ -106,31 +117,40 @@ vector<char>::vector(size_type _Count, const allocator<char>& _Al) : _Mybase(_Al
 }
 
 struct lcPartyPacketBuffer {
-  /* 0000 */ std::vector<char> m_buffer;
+  /* 0000 */ std::vector<unsigned char> m_buffer;
 
   lcPartyPacketBuffer();
-  ~lcPartyPacketBuffer();
+  // OFFSET: 0x00408E44
+  // FUNCTION: fn_00417
+  ~lcPartyPacketBuffer() {
+  }
+
+  // INLINED
+  PACKET_IZ_ENTRY_QUEUE_PARTY* GetHeader() {
+    return reinterpret_cast<PACKET_IZ_ENTRY_QUEUE_PARTY*>(m_buffer.data());
+  }
+  // INLINED
+  void AddEntry(const ENTRY_QUEUE_MEMBER& entry) {
+    const unsigned char* data = reinterpret_cast<const unsigned char*>(&entry);
+    m_buffer.insert(m_buffer.end(), data, data + sizeof(entry));
+  }
+  // INLINED
+  size_t GetLength() const {
+    return m_buffer.size();
+  }
 };
 
 // OFFSET: 0x00408C46
 // FUNCTION: fn_00411
-lcPartyPacketBuffer::lcPartyPacketBuffer() : m_buffer(0x26) {
-  m_buffer.reserve(0x1D6);
+lcPartyPacketBuffer::lcPartyPacketBuffer() : m_buffer(sizeof(PACKET_IZ_ENTRY_QUEUE_PARTY)) {
+  m_buffer.reserve(sizeof(PACKET_IZ_ENTRY_QUEUE_PARTY) + sizeof(ENTRY_QUEUE_MEMBER) * 12);
 }
 
 // OFFSET: 0x00408D32
 // FUNCTION: fn_00414
-CHARINFO_IN_GROUP::CHARINFO_IN_GROUP(unsigned long AID, unsigned long GID, std::string characterName, short role, short job) {
-  m_AID = AID;
-  m_GID = GID;
-  *reinterpret_cast<short*>(&m_role) = role;
-  m_job = job;
-  strncpy_s(m_characterName, sizeof(m_characterName), characterName.c_str(), _TRUNCATE);
-}
-
-// OFFSET: 0x00408E44
-// FUNCTION: fn_00417
-lcPartyPacketBuffer::~lcPartyPacketBuffer() {
+ENTRY_QUEUE_MEMBER::ENTRY_QUEUE_MEMBER(unsigned long AID, unsigned long GID, std::string characterName, short job, short level)
+    : AID(AID), GID(GID), job(job), level(level) {
+  strncpy_s(this->characterName, sizeof(this->characterName), characterName.c_str(), _TRUNCATE);
 }
 
 // OFFSET: 0x00408CE4
@@ -439,6 +459,35 @@ void CParty::fn_00451(int serverType, int length, void* data) {
       packet->AID = member->m_AID;
       g_userMgr.SendToZoneServer(serverType, packet->AID, length, static_cast<char*>(data));
     }
+  }
+}
+
+// OFFSET: 0x00409A6D
+// FUNCTION: fn_00452
+void CParty::EnterQueue(int zsid, unsigned long AID, unsigned long GID, std::string queueName, short entryType) {
+  lcPartyPacketBuffer packet;
+  packet.GetHeader()->header = 0x2A45;
+  packet.GetHeader()->AID = AID;
+  packet.GetHeader()->GID = GID;
+  strncpy_s(packet.GetHeader()->queueName, sizeof(packet.GetHeader()->queueName), queueName.c_str(), _TRUNCATE);
+  packet.GetHeader()->entryType = entryType;
+
+  for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
+    CHARINFO_IN_GROUP* member = *it;
+    if (member->m_state == 0) {
+      CUserData* user = g_userMgr.SearchUser(member->m_AID, member->m_GID);
+      if (user != NULL) {
+        ENTRY_QUEUE_MEMBER entry(user->m_AID, user->m_GID, user->m_characterName, user->m_job, user->m_level);
+        packet.AddEntry(entry);
+        CEntryQueueMgr::GetObj()->InsertUser(member->m_GID, member->m_AID, queueName);
+      }
+    }
+  }
+
+  size_t length = packet.GetLength();
+  if (length > sizeof(PACKET_IZ_ENTRY_QUEUE_PARTY)) {
+    packet.GetHeader()->length = static_cast<unsigned short>(length);
+    CZsvrMgr::GetObj()->Send(zsid, packet.GetHeader()->length, reinterpret_cast<const char*>(packet.GetHeader()));
   }
 }
 

@@ -17,9 +17,16 @@ struct CHARINFO_IN_GROUP {
   /* 0021 */ unsigned char m_state;
   /* 0022 */ short m_job;
   /* 0024 */ short m_level;
+};
 
-  CHARINFO_IN_GROUP() = default;
-  CHARINFO_IN_GROUP(unsigned long AID, unsigned long GID, std::string characterName, short role, short job);
+struct ENTRY_QUEUE_MEMBER {
+  /* 0000 */ unsigned long AID;
+  /* 0004 */ unsigned long GID;
+  /* 0008 */ char characterName[24];
+  /* 0020 */ short job;
+  /* 0022 */ short level;
+
+  ENTRY_QUEUE_MEMBER(unsigned long AID, unsigned long GID, std::string characterName, short job, short level);
 };
 
 struct PARTY_ITEM_RULE {
@@ -34,6 +41,7 @@ struct PARTY_OPTION {
 #pragma pack(pop)
 
 static_assert(sizeof(CHARINFO_IN_GROUP) == 0x26, "");
+static_assert(sizeof(ENTRY_QUEUE_MEMBER) == 0x24, "");
 static_assert(sizeof(PARTY_OPTION) == 6, "");
 
 class CParty {
@@ -74,6 +82,7 @@ public:
   unsigned long SearchMemberGID(const char* characterName);
   void fn_00450(int serverType, int length, void* data);
   void fn_00451(int serverType, int length, void* data);
+  void EnterQueue(int zsid, unsigned long AID, unsigned long GID, std::string queueName, short entryType);
   void fn_00453(unsigned long partyID);
   void SetPartyName(const char* partyName);
   void SetItemRule(unsigned char itemPickupRule, unsigned char itemDivideRule);
