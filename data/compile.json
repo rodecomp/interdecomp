@@ -53,6 +53,7 @@
   "Source/RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkUpdateMemberRole.cpp": 0,
   "Source/RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkUpdatePartyMemberInfo.cpp": 0,
   "Source/RagnarokServer/InterServer/PartyDB.cpp": 0,
+  "Source/RagnarokServer/InterServer/PartyMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/ProcessThread.cpp": 0,
   "Source/RagnarokServer/InterServer/ServerExpInfoMgr.cpp": 0,
   "Source/RagnarokServer/InterServer/ServerManager/CMsvrAcceptThread.cpp": 0,
