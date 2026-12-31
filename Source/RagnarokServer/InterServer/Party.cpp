@@ -88,6 +88,51 @@ static_assert(sizeof(PACKET_ZS_PARTY_EXP_OPTION) == 0xE, "");
 static_assert(sizeof(PACKET_ZS_PARTY_CHAT) == 0xC, "");
 static_assert(sizeof(PACKET_ZS_PARTY_MASTER) == 0xE, "");
 
+
+namespace std {
+// OFFSET: 0x00408C88
+// FUNCTION: fn_00412
+template <>
+vector<char>::vector(size_type _Count, const allocator<char>& _Al) : _Mybase(_Al) {
+  if (_Buy(_Count)) {
+    _TRY_BEGIN
+    this->_Mylast() = _Udefault(this->_Myfirst(), _Count);
+    _CATCH_ALL
+    _Tidy();
+    _RERAISE;
+    _CATCH_END
+  }
+}
+}
+
+struct lcPartyPacketBuffer {
+  /* 0000 */ std::vector<char> m_buffer;
+
+  lcPartyPacketBuffer();
+  ~lcPartyPacketBuffer();
+};
+
+// OFFSET: 0x00408C46
+// FUNCTION: fn_00411
+lcPartyPacketBuffer::lcPartyPacketBuffer() : m_buffer(0x26) {
+  m_buffer.reserve(0x1D6);
+}
+
+// OFFSET: 0x00408D32
+// FUNCTION: fn_00414
+CHARINFO_IN_GROUP::CHARINFO_IN_GROUP(unsigned long AID, unsigned long GID, std::string characterName, short role, short job) {
+  m_AID = AID;
+  m_GID = GID;
+  *reinterpret_cast<short*>(&m_role) = role;
+  m_job = job;
+  strncpy_s(m_characterName, sizeof(m_characterName), characterName.c_str(), _TRUNCATE);
+}
+
+// OFFSET: 0x00408E44
+// FUNCTION: fn_00417
+lcPartyPacketBuffer::~lcPartyPacketBuffer() {
+}
+
 // OFFSET: 0x00408CE4
 // FUNCTION: fn_00413
 CParty::CParty() {

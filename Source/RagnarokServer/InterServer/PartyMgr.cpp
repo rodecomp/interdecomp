@@ -212,7 +212,7 @@ int CPartyMgr::fn_00501(CParty* party, CUserData* user) {
     return 2;
   }
 
-  CHARINFO_IN_GROUP member = {0};
+  CHARINFO_IN_GROUP member = CHARINFO_IN_GROUP();
   member.m_AID = user->m_AID;
   member.m_GID = user->m_GID;
   member.m_job = user->m_job;

@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <cstddef>
 #include <list>
+#include <string>
 #include <vector>
 
 #include "RagnarokServer/NetLib/MemoryMgr.h"
@@ -16,6 +17,9 @@ struct CHARINFO_IN_GROUP {
   /* 0021 */ unsigned char m_state;
   /* 0022 */ short m_job;
   /* 0024 */ short m_level;
+
+  CHARINFO_IN_GROUP() = default;
+  CHARINFO_IN_GROUP(unsigned long AID, unsigned long GID, std::string characterName, short role, short job);
 };
 
 struct PARTY_ITEM_RULE {

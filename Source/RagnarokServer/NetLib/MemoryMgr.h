@@ -26,6 +26,8 @@ template <class T> class CMemoryMgr {
     // FUNCTION: fn_00860
     // OFFSET: 0x0041EAAB
     // FUNCTION: fn_01043
+    // OFFSET: 0x00408D91
+    // FUNCTION: fn_00415
     lcMemory() : m_pObject(NULL), m_bUsed(false) {
     }
     virtual ~lcMemory();
