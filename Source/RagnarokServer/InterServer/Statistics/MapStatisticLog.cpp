@@ -13,6 +13,19 @@ template <>
 void _Tree<MapStatisticTraits>::_Tidy() {
   erase(begin(), end());
 }
+
+// OFFSET: 0x00434D4F
+// FUNCTION: fn_01773
+template <>
+template <>
+inline _Tree<MapStatisticTraits>::_Tree(const _Tree<MapStatisticTraits>& _Right, _Alnode&& _Al) : _Mybase(_Right.key_comp(), _STD forward<_Alnode>(_Al)) {
+  _TRY_BEGIN
+  _Copy(_Right, _Copy_tag());
+  _CATCH_ALL
+  _Tidy();
+  _RERAISE;
+  _CATCH_END
+}
 }
 
 // OFFSET: 0x00434EDD
