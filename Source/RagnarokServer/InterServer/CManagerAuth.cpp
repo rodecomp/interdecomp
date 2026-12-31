@@ -1,3 +1,15 @@
+#include <xstring>
+
+namespace std {
+// OFFSET: 0x004072F8
+// FUNCTION: fn_00350
+template <>
+inline basic_string<char>& basic_string<char>::append(const basic_string<char>& _Right) {
+  auto& _Right_data = _Right._Get_data();
+  return (append(_Right_data._Myptr(), _Right_data._Mysize));
+}
+}
+
 #include "RagnarokServer/InterServer/CManagerAuth.h"
 #include <windows.h>
 #include <cstddef>
