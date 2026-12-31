@@ -843,6 +843,48 @@ void RxSubVec::resize(size_type _Newsize) {
   }
 }
 
+struct RxUintFill {
+  RxUintVec* _Vec;
+  const unsigned int* _Val;
+};
+
+// OFFSET: 0x004402B7
+// FUNCTION: fn_02301
+template <>
+template <>
+void RxUintVec::_Resize<RxUintFill>(const size_type _Newsize, RxUintFill _Udefault_or_fill) {
+  const size_type _Oldsize = size();
+  const size_type _Oldcapacity = capacity();
+  if (_Newsize > _Oldcapacity) {
+    if (_Newsize > max_size()) {
+      _Xlength();
+    }
+    const size_type _Newcapacity = _Calculate_growth(_Newsize);
+    const pointer _Newvec = this->_Getal().allocate(_Newcapacity);
+    const pointer _Appended_first = _Newvec + _Oldsize;
+    pointer _Appended_last = _Appended_first;
+    _TRY_BEGIN
+    _Appended_last = _Ufill(_Appended_first, _Newsize - _Oldsize, *_Udefault_or_fill._Val);
+    _Umove_if_noexcept(this->_Myfirst(), this->_Mylast(), _Newvec);
+    _CATCH_ALL
+    _Destroy(_Appended_first, _Appended_last);
+    this->_Getal().deallocate(_Newvec, _Newcapacity);
+    _RERAISE;
+    _CATCH_END
+    _Change_array(_Newvec, _Newsize, _Newcapacity);
+  } else if (_Newsize > _Oldsize) {
+    const pointer _Oldlast = this->_Mylast();
+    this->_Mylast() = _Ufill(_Oldlast, _Newsize - _Oldsize, *_Udefault_or_fill._Val);
+    _Orphan_range(_Oldlast, _Oldlast);
+  } else if (_Newsize == _Oldsize) {
+  } else {
+    const pointer _Newlast = this->_Myfirst() + _Newsize;
+    _Orphan_range(_Newlast, this->_Mylast());
+    _Destroy(_Newlast, this->_Mylast());
+    this->_Mylast() = _Newlast;
+  }
+}
+
 // OFFSET: 0x0043FD8D
 // FUNCTION: fn_02295
 template <>
