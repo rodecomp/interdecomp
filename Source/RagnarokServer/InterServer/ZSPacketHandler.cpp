@@ -918,7 +918,7 @@ public:
   void fn_00716(int length);
   void fn_00725(int length);
   void fn_00726(char* packet);
-  void fn_00732(char* packet);
+  void fn_00732(std::vector<char>& packet);
   void fn_00734(const PACKET_ZS_00734* packet);
   void fn_00735(const PACKET_ZS_00735* packet);
   void fn_00736(const PACKET_ZS_00736* packet);
@@ -2098,4 +2098,19 @@ void CZPacketHandler::fn_00757(const PACKET_ZS_00757* packet) {
   sendPacket.unknown_0003 = packet->unknown_0006;
   sendPacket.unknown_0007 = packet->unknown_000A;
   m_client->fn_00585(sizeof(sendPacket), reinterpret_cast<char*>(&sendPacket));
+}
+
+
+
+// OFFSET: 0x00413322
+// FUNCTION: fn_00747
+void CZPacketHandler::fn_00747(const PACKET_ZS_00747* packet) {
+  if (packet->unknown_0006 == 1) {
+    if (m_client->m_unknown0080 < 1) {
+      return;
+    }
+    m_client->m_unknown0080--;
+  } else {
+    m_client->m_unknown0080++;
+  }
 }
