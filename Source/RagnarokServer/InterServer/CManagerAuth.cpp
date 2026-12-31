@@ -26,6 +26,26 @@ double lua_tonumber(lua_State* L, int index);
 
 enum { LUA_GLOBALSINDEX = -10002 };
 
+namespace std {
+typedef pair<const string, string> CMAAccountPair;
+typedef stdext::_Hmap_traits<string, string, stdext::hash_compare<string, less<string> >, allocator<CMAAccountPair>, 0>
+    CMAAccountTraits;
+
+// OFFSET: 0x00406BA8
+// FUNCTION: fn_00329
+template <>
+_List_alloc<_List_base_types<CMAAccountPair, allocator<CMAAccountPair> > >::~_List_alloc() noexcept {
+  _Freeheadnode(_Get_data()._Myhead);
+}
+
+// OFFSET: 0x00406C60
+// FUNCTION: fn_00332
+template <>
+list<CMAAccountPair>::~list() noexcept {
+  _Tidy();
+}
+}
+
 // OFFSET: 0x00406B21
 // FUNCTION: fn_00327
 CManagerAuth::CManagerAuth() {
