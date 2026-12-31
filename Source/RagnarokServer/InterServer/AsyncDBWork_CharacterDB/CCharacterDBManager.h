@@ -68,15 +68,16 @@ public:
     m_Tasks.insert(task);
   }
 
-  // FOLDED: fn_00099
+  // OFFSET: 0x004026A0
+  // FUNCTION: fn_00099
   void Process(T* owner) {
-    typename std::multiset<TaskPtr, TaskPriority>::iterator itor = m_Tasks.begin();
-    if (itor == m_Tasks.end())
+    typename std::multiset<TaskPtr, TaskPriority>::iterator iter = m_Tasks.begin();
+    if (iter == m_Tasks.end())
       return;
 
-    TaskPtr task(*itor);
+    TaskPtr task(*iter);
     if (task->GetExecuteTime() <= timeGetTime()) {
-      m_Tasks.erase(itor);
+      m_Tasks.erase(iter);
       if (!(*task)(owner))
         this->Insert(task);
     }
