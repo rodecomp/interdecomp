@@ -1,19 +1,9 @@
 #include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBThread.h"
 
+#include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CGlobalDBManager.h"
 #include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CRequestDBWorkMessage.h"
 #include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CResponseDBWorkMessage.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
-
-class CGlobalDBManager : public N3Inter, public N3Object {
-private:
-  static CGlobalDBManager* m_cpSelf;
-
-public:
-  // INLINED
-  static CGlobalDBManager* GetObj() {
-    return m_cpSelf;
-  }
-};
 
 // OFFSET: 0x00435FA8
 // FUNCTION: fn_01827

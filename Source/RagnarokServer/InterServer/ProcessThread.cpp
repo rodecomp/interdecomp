@@ -484,7 +484,7 @@ unsigned int CProcessThread::ThreadFunction() {
     CMemorialDungeonMgr::GetObj()->Update();
     CInstantMapMgr::GetObj()->Process();
     CStatisticsMgr::GetObj()->Process();
-    CGlobalDBManager::m_cpSelf->fn_01826();
+    CGlobalDBManager::GetObj()->Process();
     CCharacterDBManager::GetObj()->Process();
     CZsvrMgr::GetObj()->Process();
     CIGuildMgr::GetObj()->Update();

@@ -20,7 +20,7 @@ public:
   bool Begin();
   void Connect();
   void End();
-  void fn_01826();
+  void Process();
 };
 
 extern int g_unknown4e2f20;
