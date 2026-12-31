@@ -1,5 +1,6 @@
 #include <winsock2.h>
 #include <windows.h>
+#include <timeapi.h>
 #include <cstddef>
 #include <map>
 #include <new>
@@ -66,6 +67,17 @@ public:
 
 // GLOBAL: gl_00045
 CZsvrAcceptThread* CZsvrAcceptThread::m_cpSelf = NULL;
+
+// OFFSET: 0x0040C019
+// FUNCTION: fn_00527
+CZsvrAcceptThread::lCSession::lCSession(const SOCKET in_Socket, const unsigned long in_IPAddr)
+    : m_Socket(in_Socket), m_AcceptTime(timeGetTime()), m_IPAddr(in_IPAddr), m_bAuth(false), m_ZSID(0), m_ErrorCnt(0) {
+}
+
+// OFFSET: 0x0040C223
+// FUNCTION: fn_00533
+CZsvrAcceptThread::lCSession::~lCSession() {
+}
 
 // OFFSET: 0x0040C2F7
 // FUNCTION: fn_00538
