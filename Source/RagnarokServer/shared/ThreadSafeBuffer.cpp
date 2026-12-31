@@ -2342,6 +2342,8 @@ void _Tree<RxBufTraits>::_Erase(RxBufNode* _Rootnode);
 template <>
 _Tree<RxBufTraits>::~_Tree() noexcept;
 template <>
+_Tree<RxBufTraits>::iterator _Tree<RxBufTraits>::lower_bound(const int& _Keyval);
+template <>
 lCBuffer& map<int, lCBuffer>::operator[](const int& _Keyval);
 
 // OFFSET: 0x00441760
@@ -2349,6 +2351,13 @@ lCBuffer& map<int, lCBuffer>::operator[](const int& _Keyval);
 template <>
 _Tree<RxBufTraits>::~_Tree() noexcept {
   _Tidy();
+}
+
+// OFFSET: 0x004453C8
+// FUNCTION: fn_02523
+template <>
+_Tree<RxBufTraits>::iterator _Tree<RxBufTraits>::lower_bound(const int& _Keyval) {
+  return (iterator(_Lbound(_Keyval), _STD addressof(this->_Get_data())));
 }
 
 // OFFSET: 0x00441ECB
