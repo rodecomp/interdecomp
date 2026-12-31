@@ -7,7 +7,11 @@
 #include <new>
 #include <string>
 #include <tuple>
+#include <windows.h>
+#include <sql.h>
+#include <sqlext.h>
 
+#include "RagnarokServer/InterServer/PartyDB.h"
 #include "RagnarokServer/InterServer/Ranking/CRankingMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 
@@ -109,6 +113,119 @@ basic_string<char>::iterator basic_string<char>::insert(const const_iterator _Wh
 
 template void basic_string<char>::reserve(const size_type);
 
+typedef pair<const int, MakerRankList> MakerRankListPair;
+typedef _Tree_node<MakerRankListPair, void*> MakerRankListNode;
+typedef _Tree_val<_Tree_simple_types<MakerRankListPair> > MakerRankListTreeVal;
+
+// OFFSET: 0x00432B85
+// FUNCTION: fn_01696
+template <>
+template <>
+_Tree_iterator<MakerRankListTreeVal> _Tree<MakerRankListTraits>::_Insert_at(bool _Addleft, MakerRankListNode* _Wherenode, MakerRankListPair&& _Val,
+                                                          _Not_a_node_tag _Node) {
+  MakerRankListTreeVal& _My_data = this->_Get_data();
+  if (max_size() - 1 <= _My_data._Mysize) {
+    _Destroy_if_node(_Node);
+    _Xlength_error("map/set<T> too long");
+  }
+  MakerRankListNode* _Newnode = _Buy_if_not_node(_Node, _STD forward<MakerRankListPair>(_Val));
+  ++_My_data._Mysize;
+  _Newnode->_Parent = _Wherenode;
+  if (_Wherenode == _My_data._Myhead) {
+    _My_data._Root() = _Newnode;
+    _My_data._Lmost() = _Newnode;
+    _My_data._Rmost() = _Newnode;
+  } else if (_Addleft) {
+    _Wherenode->_Left = _Newnode;
+    if (_Wherenode == _My_data._Lmost()) {
+      _My_data._Lmost() = _Newnode;
+    }
+  } else {
+    _Wherenode->_Right = _Newnode;
+    if (_Wherenode == _My_data._Rmost()) {
+      _My_data._Rmost() = _Newnode;
+    }
+  }
+  for (MakerRankListNode* _Pnode = _Newnode; _Pnode->_Parent->_Color == this->_Red;) {
+    if (_Pnode->_Parent == _Pnode->_Parent->_Parent->_Left) {
+      _Wherenode = _Pnode->_Parent->_Parent->_Right;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Right) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Lrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Rrotate(_Pnode->_Parent->_Parent);
+      }
+    } else {
+      _Wherenode = _Pnode->_Parent->_Parent->_Left;
+      if (_Wherenode->_Color == this->_Red) {
+        _Pnode->_Parent->_Color = this->_Black;
+        _Wherenode->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _Pnode = _Pnode->_Parent->_Parent;
+      } else {
+        if (_Pnode == _Pnode->_Parent->_Left) {
+          _Pnode = _Pnode->_Parent;
+          _My_data._Rrotate(_Pnode);
+        }
+        _Pnode->_Parent->_Color = this->_Black;
+        _Pnode->_Parent->_Parent->_Color = this->_Red;
+        _My_data._Lrotate(_Pnode->_Parent->_Parent);
+      }
+    }
+  }
+  _My_data._Root()->_Color = this->_Black;
+  return (_Tree_iterator<MakerRankListTreeVal>(_Newnode, addressof(_My_data)));
+}
+
+// OFFSET: 0x00432CA7
+// FUNCTION: fn_01697
+template <>
+template <>
+pair<_Tree_iterator<MakerRankListTreeVal>, bool> _Tree<MakerRankListTraits>::_Insert_nohint(bool _Leftish, MakerRankListPair&& _Val,
+                                                                          _Not_a_node_tag _Newnode) {
+  MakerRankListTreeVal& _My_data = this->_Get_data();
+  _TRY_BEGIN
+  MakerRankListNode* _Wherenode = _My_data._Myhead;
+  MakerRankListNode* _Trynode = _Wherenode->_Parent;
+  bool _Addleft = true;
+  while (!_Trynode->_Isnil) {
+    _Wherenode = _Trynode;
+    if (_Leftish) {
+      _Addleft = !_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Trynode), this->_Kfn(_Val));
+    } else {
+      _Addleft = _DEBUG_LT_PRED(this->_Getcomp(), this->_Kfn(_Val), this->_Key(_Trynode));
+    }
+    _Trynode = _Addleft ? _Trynode->_Left : _Trynode->_Right;
+  }
+  _Tree_iterator<MakerRankListTreeVal> _Where = _Tree_iterator<MakerRankListTreeVal>(_Wherenode, addressof(_My_data));
+  if (!_Addleft) {
+  } else if (_Where == begin()) {
+    return (pair<_Tree_iterator<MakerRankListTreeVal>, bool>(
+        _Insert_at(true, _Wherenode, _STD forward<MakerRankListPair>(_Val), _Newnode), true));
+  } else {
+    --_Where;
+  }
+  if (_DEBUG_LT_PRED(this->_Getcomp(), this->_Key(_Where._Ptr), this->_Kfn(_Val))) {
+    return (pair<_Tree_iterator<MakerRankListTreeVal>, bool>(
+        _Insert_at(_Addleft, _Wherenode, _STD forward<MakerRankListPair>(_Val), _Newnode), true));
+  } else {
+    _Destroy_if_node(_Newnode);
+    return (pair<_Tree_iterator<MakerRankListTreeVal>, bool>(_Where, false));
+  }
+  _CATCH_ALL
+  _Destroy_if_node(_Newnode);
+  _RERAISE;
+  _CATCH_END
+}
+
 // OFFSET: 0x00432EA7
 // FUNCTION: fn_01704
 template <>
@@ -173,6 +290,24 @@ static_assert(sizeof(PACKET_IZ_RANK_LIST) == 0x144, "");
 static_assert(sizeof(PACKET_IZ_RANK_2AB6) == 0xA, "");
 static_assert(sizeof(PACKET_IZ_RANK_2AB7) == 0x6, "");
 
+class NODBCSessionHandler {
+public:
+  /* 0004 */ bool m_ready;
+  /* 0008 */ void* m_session;
+  /* 000C */ SQLHSTMT m_statement;
+
+  NODBCSessionHandler(std::string databaseName);
+  virtual ~NODBCSessionHandler();
+
+  SQLRETURN fn_01920(SQLUSMALLINT column, SQLSMALLINT targetType, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
+  SQLRETURN fn_01921(SQLUSMALLINT parameter, SQLSMALLINT inputOutputType, SQLSMALLINT valueType, SQLSMALLINT parameterType, SQLULEN columnSize,
+                     SQLSMALLINT decimalDigits, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
+  SQLRETURN fn_01922(std::string query);
+  SQLRETURN fn_01923();
+  void OutputErrorString(const char* file, int line, const char* message);
+  void Disconnect();
+};
+
 // GLOBAL: gl_00132
 CRankingMgr* CRankingMgr::m_cpSelf = NULL;
 
@@ -233,6 +368,49 @@ void CRankingMgr::DestroyInstance() {
     delete m_cpSelf;
     m_cpSelf = NULL;
   }
+}
+
+// OFFSET: 0x00433337
+// FUNCTION: fn_01714
+bool CRankingMgr::fn_01714(int in_Type, MakerRankList* out_pRankList) {
+  NODBCSessionHandler session(g_characterDSN);
+  SQLLEN indicator = 0;
+  session.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_Type, 0, &indicator);
+
+  SQLRETURN result = session.fn_01922("{call GetTopMakerRank(?)}");
+  if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
+    if (SQL_NO_DATA != result) {
+      session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\ranking\\crankingmgr.cpp", 176, NULL);
+      session.Disconnect();
+    }
+    return false;
+  }
+
+  SQLLEN charNameIndicator = SQL_NTS;
+  int charId = 0;
+  char charName[24] = {0};
+  int type = -1;
+  int point = 0;
+  session.fn_01920(1, SQL_C_SLONG, &charId, 0, &indicator);
+  session.fn_01920(2, SQL_C_CHAR, charName, sizeof(charName), &charNameIndicator);
+  session.fn_01920(3, SQL_C_SLONG, &type, 0, &indicator);
+  session.fn_01920(4, SQL_C_SLONG, &point, 0, &indicator);
+
+  for (int i = 0; i < 10; ++i) {
+    switch (session.fn_01923()) {
+    case SQL_SUCCESS:
+    case SQL_SUCCESS_WITH_INFO:
+      out_pRankList->Update(MakerRankInfo(charId, charName, point));
+      break;
+    case SQL_NO_DATA:
+      return true;
+    default:
+      session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\ranking\\crankingmgr.cpp", 234, NULL);
+      session.Disconnect();
+      return false;
+    }
+  }
+  return true;
 }
 
 // OFFSET: 0x004334EA
