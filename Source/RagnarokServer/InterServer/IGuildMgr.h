@@ -51,7 +51,7 @@ public:
 
   CIGuildInfo* fn_00508(unsigned long GDID);
   void fn_01050(int zsid, unsigned long GDID, void* packet);
-  void fn_01051(unsigned long GDID);
+  BOOL fn_01051(unsigned long GDID);
   void fn_01055(int zsid, int AID, int GID);
   void fn_01057();
   void fn_01061(unsigned long GDID);
@@ -60,7 +60,7 @@ public:
   void fn_01056(CIGuildInfo* guild, BOOL isDelete);
   BOOL fn_01058(unsigned long GDID, void* packet);
   void fn_01059();
-  void fn_01060(unsigned long GDID);
+  BOOL fn_01060(unsigned long GDID);
   BOOL fn_02235(CIGuildInfo* guild);
 };
 

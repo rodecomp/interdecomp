@@ -155,11 +155,12 @@ CMemoryMgr<CIGuildInfo>::~CMemoryMgr() {
 
 // OFFSET: 0x0041EEAE
 // FUNCTION: fn_01051
-void CIGuildMgr::fn_01051(unsigned long GDID) {
+BOOL CIGuildMgr::fn_01051(unsigned long GDID) {
   CIGuildInfo* guild = fn_00508(GDID);
-  if (guild != NULL) {
-    guild->ReloadAllyInfo();
+  if (guild == NULL) {
+    return FALSE;
   }
+  return guild->ReloadAllyInfo();
 }
 
 // OFFSET: 0x0041EECB
@@ -298,11 +299,12 @@ void CIGuildMgr::fn_01059() {
 
 // OFFSET: 0x0041F1BD
 // FUNCTION: fn_01060
-void CIGuildMgr::fn_01060(unsigned long GDID) {
+BOOL CIGuildMgr::fn_01060(unsigned long GDID) {
   CIGuildInfo* guild = fn_00508(GDID);
-  if (guild != NULL) {
-    guild->ReloadGuildInfo();
+  if (guild == NULL) {
+    return FALSE;
   }
+  return guild->ReloadGuildInfo();
 }
 
 // OFFSET: 0x0041F1D7
