@@ -27,6 +27,36 @@ void _Tree_comp_alloc<SchedTraits>::_Freenode0(SchedNode* _Pnode) {
   SchedNode::_Freenode0(_Getal(), _Pnode);
 }
 
+// OFFSET: 0x0040175C
+// FUNCTION: fn_00049
+template <>
+template <>
+SchedNode* _Tree_comp_alloc<SchedTraits>::_Buynode(const SchedTaskPtr& _Val) {
+  SchedNode* _Pnode = _Buynode0();
+  _Pnode->_Color = _Red;
+  _Pnode->_Isnil = false;
+  _TRY_BEGIN
+  _Alnode_traits::construct(_Getal(), addressof(_Pnode->_Myval), _Val);
+  _CATCH_ALL
+  _Freenode0(_Pnode);
+  _RERAISE;
+  _CATCH_END
+  return (_Pnode);
+}
+
+// OFFSET: 0x004017D0
+// FUNCTION: fn_00051
+template <>
+CCharacterDBThread** _Copy_memmove<CCharacterDBThread**, CCharacterDBThread**>(CCharacterDBThread** _First, CCharacterDBThread** _Last,
+                                                                               CCharacterDBThread** _Dest) {
+  const char* const _First_ch = const_cast<const char*>(reinterpret_cast<const volatile char*>(_First));
+  const char* const _Last_ch = const_cast<const char*>(reinterpret_cast<const volatile char*>(_Last));
+  char* const _Dest_ch = const_cast<char*>(reinterpret_cast<volatile char*>(_Dest));
+  const auto _Count = static_cast<size_t>(_Last_ch - _First_ch);
+  _CSTD memmove(_Dest_ch, _First_ch, _Count);
+  return (reinterpret_cast<CCharacterDBThread**>(_Dest_ch + _Count));
+}
+
 // OFFSET: 0x00402948
 // FUNCTION: fn_00112
 template <>
