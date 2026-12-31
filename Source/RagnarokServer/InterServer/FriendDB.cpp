@@ -146,6 +146,9 @@ public:
   void SaveFriend(unsigned long GID, const FriendInfo* friends, int count);
 };
 
+// GLOBAL: gl_00127
+CFriendDB g_friendDB;
+
 // OFFSET: 0x00424AAB
 // FUNCTION: fn_01256
 CFriendDB::CFriendDB() {

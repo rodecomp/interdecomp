@@ -1,7 +1,11 @@
 #include <windows.h>
 #include <cstring>
 
+#include "RagnarokServer/InterServer/CClanMgr.h"
+#include "RagnarokServer/InterServer/IGuildMgr.h"
+#include "RagnarokServer/InterServer/InterServer.h"
 #include "RagnarokServer/InterServer/PartyMgr.h"
+#include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 
 namespace std {
@@ -75,6 +79,18 @@ struct PACKET_IZ_FRIENDS_LIST {
   /* 0004 */ unsigned long AID;
 };
 
+struct PACKET_IZ_ADD_USER {
+  /* 0000 */ short header;
+  /* 0002 */ int unknown_0002;
+  /* 0006 */ unsigned long AID;
+  /* 000A */ unsigned long GID;
+};
+
+struct PACKET_IZ_ADD_USER_FAIL {
+  /* 0000 */ short header;
+  /* 0002 */ unsigned long AID;
+};
+
 struct PACKET_IZ_FRIENDS_STATE {
   /* 0000 */ short header;
   /* 0002 */ unsigned long AID;
@@ -90,6 +106,8 @@ static_assert(sizeof(PACKET_IZ_ACK_ADD_FRIENDS2) == 0x2C, "");
 static_assert(sizeof(PACKET_IZ_DELETE_FRIENDS) == 0x0E, "");
 static_assert(sizeof(PACKET_IZ_FRIENDS_LIST) == 0x08, "");
 static_assert(sizeof(PACKET_IZ_FRIENDS_STATE) == 0x27, "");
+static_assert(sizeof(PACKET_IZ_ADD_USER) == 0x0E, "");
+static_assert(sizeof(PACKET_IZ_ADD_USER_FAIL) == 0x06, "");
 
 class CZsvrMgr {
   static CZsvrMgr* m_cpSelf;
@@ -102,15 +120,9 @@ public:
 
   virtual ~CZsvrMgr();
 
+  void fn_00622(short length, const char* data);
   void fn_00634(int zoneServerId, short length, const char* data);
   void fn_00635(int serverId, int zoneServerId, short length, const char* data);
-};
-
-class CIGuildMgr {
-public:
-  static CIGuildMgr* m_cpSelf;
-
-  void fn_01055(int zoneServerID, unsigned long AID, unsigned long GID);
 };
 
 // OFFSET: 0x0042878A
@@ -136,6 +148,75 @@ BOOL CUserMgr::AddFriend(unsigned long AID, unsigned long GID, const char* chara
   friends[friendCount].AID = AID;
   friends[friendCount].GID = GID;
   ++friendCount;
+  return TRUE;
+}
+
+// OFFSET: 0x00428AC4
+// FUNCTION: fn_01335
+BOOL CUserMgr::fn_01335(int zoneServerID, const CUserData* user) {
+  std::map<unsigned long, CUserData*>::iterator it = m_usersByAID.find(user->m_AID);
+  if (it != m_usersByAID.end()) {
+    PACKET_IZ_ADD_USER_FAIL packet;
+    packet.header = 0x29B1;
+    packet.AID = user->m_AID;
+    CZsvrMgr::GetObj()->fn_00622(sizeof(packet), reinterpret_cast<const char*>(&packet));
+    CUserData* existing = it->second;
+    fn_01339(existing->m_zoneServerID, existing->m_characterName);
+    return FALSE;
+  }
+
+  CUserData* newUser = AllocUser();
+  if (newUser == NULL) {
+    PACKET_IZ_ADD_USER_FAIL packet;
+    packet.header = 0x29B1;
+    packet.AID = user->m_AID;
+    CZsvrMgr::GetObj()->fn_00634(zoneServerID, sizeof(packet), reinterpret_cast<const char*>(&packet));
+    NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\usermgr.cpp", 155,
+                                          "CUserMgr::AddUser() -> AllocUser");
+    return FALSE;
+  }
+
+  memcpy(newUser, user, sizeof(CUserData));
+  m_usersByName[newUser->m_characterName] = newUser;
+  m_usersByAID[newUser->m_AID] = newUser;
+  CIGuildMgr::GetObj()->EnterMember(zoneServerID, newUser->m_GID, newUser->m_AID);
+
+  PACKET_IZ_ADD_USER packet;
+  packet.header = 0x29B2;
+  packet.unknown_0002 = 0;
+  packet.AID = user->m_AID;
+  packet.GID = user->m_GID;
+  CZsvrMgr::GetObj()->fn_00634(zoneServerID, sizeof(packet), reinterpret_cast<const char*>(&packet));
+
+  int userCount = GetUserCount();
+  if (g_maxUserCount < userCount) {
+    g_maxUserCount = userCount;
+  }
+
+  unsigned long partyID = g_partyMgr.fn_00510(user->m_GID);
+  if (partyID != 0) {
+    g_partyMgr.fn_00504(user->m_AID, partyID);
+    CParty* party = g_partyMgr.SearchParty(partyID);
+    if (party != NULL) {
+      party->SendExpOption(newUser->m_AID, party->GetExpOption());
+    }
+    newUser->m_groupID = partyID;
+  }
+
+  CClanMgr::GetObj()->fn_01225(newUser->m_GID);
+
+  newUser->m_friendCount = 0;
+  newUser->m_friendCount = g_friendDB.GetFriendsRebuild(newUser->m_GID, newUser->m_friends);
+  if (newUser->m_friendCount > 0) {
+    SendFriendList(newUser->m_zoneServerID, newUser->m_AID, newUser->m_friends, newUser->m_friendCount);
+    for (int i = 0; i < newUser->m_friendCount; ++i) {
+      CUserData* friendUser = SearchUser(newUser->m_friends[i].AID, newUser->m_friends[i].GID);
+      if (friendUser != NULL) {
+        SendFriendState(newUser->m_zoneServerID, newUser->m_AID, friendUser->m_AID, friendUser->m_GID, 0, friendUser->m_characterName);
+        SendFriendState(friendUser->m_zoneServerID, friendUser->m_AID, newUser->m_AID, newUser->m_GID, 0, newUser->m_characterName);
+      }
+    }
+  }
   return TRUE;
 }
 

@@ -34,6 +34,7 @@ public:
   void UpdateClanMember(int clanID, int AID, int GID, int type);
   void fn_01230(int zoneServerID);
   void SendClanMessage(unsigned long clanID, int GID, const char* message, int length);
+  void fn_01225(int GID);
 
 private:
   void fn_01226(int GID);
@@ -46,7 +47,6 @@ private:
   unsigned short RemoveMember(unsigned long clanID, int GID);
   unsigned short InsertOnlineMember(unsigned long clanID, int AID, int GID);
   unsigned short fn_01223(unsigned long clanID, int AID, int GID);
-  void fn_01225(int GID);
   bool fn_01224();
 };
 
