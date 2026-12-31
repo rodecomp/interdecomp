@@ -14,6 +14,20 @@
 
 namespace std {
 typedef deque<CGuildStorageMgr::lcMessage> GuildStorageQueue;
+typedef tuple<const unsigned int, const unsigned int, const unsigned int, const unsigned int, const unsigned int>
+    GuildStorageResultTail;
+typedef tuple<bool, const unsigned int, const unsigned int, const unsigned int, const unsigned int, const unsigned int>
+    GuildStorageResult;
+
+// OFFSET: 0x00407B62
+// FUNCTION: fn_00372
+template <>
+template <>
+GuildStorageResultTail::tuple(_Exact_args_t, const unsigned int& _Arg0, const unsigned int& _Arg1,
+                              const unsigned int& _Arg2, const unsigned int& _Arg3, const unsigned int& _Arg4)
+    : _Mybase(_Exact_args_t{}, _Arg1, _Arg2, _Arg3, _Arg4), _Myfirst(_Arg0) {
+}
+
 
 // OFFSET: 0x0040828F
 // FUNCTION: fn_00391
