@@ -114,7 +114,7 @@ public:
   std::string fn_01515();
   unsigned long fn_01524(const int in_Type);
   void fn_01516(const unsigned long in_AID, const unsigned long in_GID);
-  void fn_01517(const unsigned long in_AID);
+  void fn_01517(const unsigned long in_AID, const unsigned long in_GID);
   void fn_01518(const unsigned long in_GID, const unsigned long in_AID);
   void fn_01519();
 

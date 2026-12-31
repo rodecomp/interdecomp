@@ -781,6 +781,45 @@ void CMemorialDungeonMgr::fn_01606(const unsigned long in_hPartyID, const unsign
   dungeon->fn_01516(in_AID, in_GID);
 }
 
+
+// OFFSET: 0x0042FCD8
+// FUNCTION: fn_01605
+void CMemorialDungeonMgr::NotifyQueue() {
+  int queue = 1;
+  unsigned long interval = 10000;
+  unsigned long now = timeGetTime();
+  N2DualKeyMap<unsigned long, unsigned long, CMemorialDungeonReservedPlayer>::Iterator itor = m_ReservedPlayers.begin();
+  while (itor != m_ReservedPlayers.end()) {
+    itor->m_Queue = queue;
+    if (queue < 11) {
+      itor->m_ReserveTime = now;
+      SendMemorialDungeonOrder(itor->m_ZSID, itor->m_hPartyID, (short)queue);
+    } else {
+      if (interval < now - itor->m_ReserveTime) {
+        itor->m_ReserveTime = now;
+        SendMemorialDungeonOrder(itor->m_ZSID, itor->m_hPartyID, (short)queue);
+      }
+      interval += 2000;
+    }
+    ++itor;
+    ++queue;
+  }
+}
+
+// OFFSET: 0x0042FEBE
+// FUNCTION: fn_01607
+void CMemorialDungeonMgr::fn_01607(const unsigned long in_AID, const unsigned long in_GID, const std::string in_Name) {
+  int memorialDungeonID = (int)fn_02776(in_Name);
+  if (memorialDungeonID <= 0) {
+    return;
+  }
+
+  N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.find2((unsigned int)memorialDungeonID);
+  if (itor != m_Dungeons.end() && (*itor)->m_State == CMemorialDungeon::STATE_RUN) {
+    (*itor)->fn_01517(in_AID, in_GID);
+  }
+}
+
 // OFFSET: 0x0042FF72
 // FUNCTION: fn_01608
 void CMemorialDungeonMgr::fn_01608(const int in_ZSID, const unsigned long in_AID, const unsigned long in_GID, const unsigned long in_hPartyID,
