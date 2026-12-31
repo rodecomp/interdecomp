@@ -157,6 +157,7 @@ public:
   int GetMemberLevel(DWORD GID);
   void GetMemberInfo(DWORD GID, GUILD_MEMBER_INFO* Info);
   void fn_02225(int masterGID);
+  int fn_02230(int money, int type);
   void SetGuildName(const char* Name);
   void GetOnlineMemberList(std::list<std::pair<int, int>>& memberList);
   // INLINED
