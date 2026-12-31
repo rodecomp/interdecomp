@@ -14,75 +14,7 @@
 #include "RagnarokServer/shared/N3Inter.h"
 #include "RagnarokServer/shared/N3MessageQueue.h"
 #include "RagnarokServer/shared/N3Object.h"
-
-template <class T> class N3SchedulerTask {
-public:
-  /* 0004 */ const unsigned long m_Identity;
-  /* 0008 */ unsigned long m_Time;
-
-  // OFFSET: 0x0040208B
-  // FUNCTION: fn_00076
-  virtual bool operator()(T* owner) {
-    return true;
-  }
-  // OFFSET: 0x00401DDC
-  // FUNCTION: fn_00066
-  virtual ~N3SchedulerTask() {
-  }
-
-  // INLINED
-  N3SchedulerTask(unsigned long identity, unsigned long time) : m_Identity(identity), m_Time(time) {
-  }
-
-  // INLINED
-  unsigned long GetExecuteTime() const {
-    return m_Time;
-  }
-};
-
-template <class T> class N3Scheduler {
-public:
-  typedef std::shared_ptr<N3SchedulerTask<T>> TaskPtr;
-
-  struct TaskPriority {
-    // INLINED
-    bool operator()(const TaskPtr& left, const TaskPtr& right) const {
-      return left->GetExecuteTime() < right->GetExecuteTime();
-    }
-  };
-
-  /* 0004 */ std::multiset<TaskPtr, TaskPriority> m_Tasks;
-
-  // OFFSET: 0x00401D81
-  // FUNCTION: fn_00065
-  virtual ~N3Scheduler() {
-    m_Tasks.clear();
-  }
-
-  // OFFSET: 0x00402489
-  // FUNCTION: fn_00094
-  void Insert(const TaskPtr& task) {
-    if (task.get() == NULL) {
-      return;
-    }
-    m_Tasks.insert(task);
-  }
-
-  // OFFSET: 0x004026A0
-  // FUNCTION: fn_00099
-  void Process(T* owner) {
-    typename std::multiset<TaskPtr, TaskPriority>::iterator iter = m_Tasks.begin();
-    if (iter == m_Tasks.end())
-      return;
-
-    TaskPtr task(*iter);
-    if (task->GetExecuteTime() <= timeGetTime()) {
-      m_Tasks.erase(iter);
-      if (!(*task)(owner))
-        this->Insert(task);
-    }
-  }
-};
+#include "RagnarokServer/shared/N3Scheduler.h"
 
 class CCharacterDBManager : public N3Inter, public N3Object {
 private:

@@ -162,6 +162,7 @@ _Tree_iterator<StringIntTreeVal> _Tree<StringIntTraits>::_Insert_hint(_Tree_cons
 
 class CIGuildInfo;
 
+#include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CCharacterDBManager.h"
 #include "RagnarokServer/InterServer/AsyncWork/CAsyncWorkMgr.h"
 #include "RagnarokServer/InterServer/CNpcProvideExpInfoMgr.h"
 #include "RagnarokServer/InterServer/GuildStorageMgr.h"
@@ -175,12 +176,6 @@ class CIGuildInfo;
 #include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 #include "RagnarokServer/shared/NMessageMgr.h"
 #include "RagnarokServer/shared/NODBCSessionHandler.h"
-
-class CCharacterDBManager {
-public:
-  static CCharacterDBManager* m_cpSelf;
-  void Process();
-};
 
 // INLINED
 inline CAsyncWorkMgr* InstanceCAsyncWorkMgr() {
@@ -490,7 +485,7 @@ unsigned int CProcessThread::ThreadFunction() {
     CInstantMapMgr::GetObj()->Process();
     CStatisticsMgr::GetObj()->Process();
     CGlobalDBManager::m_cpSelf->fn_01826();
-    CCharacterDBManager::m_cpSelf->Process();
+    CCharacterDBManager::GetObj()->Process();
     CZsvrMgr::GetObj()->Process();
     CIGuildMgr::GetObj()->Update();
     CMsvrMgr::GetObj()->Process();

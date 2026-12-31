@@ -484,13 +484,13 @@ public:
   // INLINED
   lcZSVRLivePing() : N3SchedulerTask<CZServer>(1, timeGetTime() + 3000) {
   }
-  virtual bool Execute(CZServer* in_pObject);
+  virtual bool operator()(CZServer* in_pObject);
 
 };
 
 // OFFSET: 0x0040D610
 // FUNCTION: fn_00571
-bool lcZSVRLivePing::Execute(CZServer* in_pObject) {
+bool lcZSVRLivePing::operator()(CZServer* in_pObject) {
   const unsigned long now = timeGetTime();
   if (in_pObject->m_PacketHandler.m_LastRecvTime + 18000 < now) {
     in_pObject->fn_02553("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zserver.cpp", 119, 4, timeGetTime());
@@ -631,7 +631,7 @@ void CZServer::Init(const int in_SID, CAsyncStream* in_pStream) {
   m_LastSendTime = timeGetTime();
   m_Scheduler.Reset();
   lcZSVRLivePing* task = new (std::nothrow) lcZSVRLivePing;
-  m_Scheduler.fn_00094(N3Scheduler<CZServer>::TASK(task));
+  m_Scheduler.Insert(N3Scheduler<CZServer>::TaskPtr(task));
 }
 
 // OFFSET: 0x0040DB56
@@ -663,7 +663,7 @@ int CZServer::fn_00588() {
       }
     }
   }
-  m_Scheduler.fn_00099(this);
+  m_Scheduler.Process(this);
   return m_PacketHandler.OnProcess() == -1 ? -1 : 0;
 }
 

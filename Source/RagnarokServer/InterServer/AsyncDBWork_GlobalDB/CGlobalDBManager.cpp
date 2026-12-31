@@ -15,79 +15,9 @@
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/N3MessageQueue.h"
 #include "RagnarokServer/shared/N3Object.h"
+#include "RagnarokServer/shared/N3Scheduler.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/NOutputTextMgr.h"
-
-template <class T> class N3SchedulerTask {
-public:
-  /* 0004 */ const unsigned long m_Identity;
-  /* 0008 */ unsigned long m_Time;
-
-  // FOLDED: fn_00076
-  virtual bool operator()(T* owner) {
-    return true;
-  }
-  // OFFSET: 0x00435A40
-  // FUNCTION: fn_01810
-  virtual ~N3SchedulerTask() {
-  }
-
-  // INLINED
-  N3SchedulerTask(unsigned long identity, unsigned long time) : m_Identity(identity), m_Time(time) {
-  }
-
-  // INLINED
-  unsigned long GetExecuteTime() const {
-    return m_Time;
-  }
-};
-
-template <class T> class N3Scheduler {
-public:
-  typedef std::shared_ptr<N3SchedulerTask<T>> TaskPtr;
-
-  struct TaskPriority {
-    // INLINED
-    bool operator()(const TaskPtr& left, const TaskPtr& right) const {
-      return left->GetExecuteTime() < right->GetExecuteTime();
-    }
-  };
-
-  /* 0004 */ std::multiset<TaskPtr, TaskPriority> m_Tasks;
-
-  // OFFSET: 0x00435888
-  // FUNCTION: fn_01806
-  N3Scheduler() {
-  }
-
-  // OFFSET: 0x004359E5
-  // FUNCTION: fn_01809
-  virtual ~N3Scheduler() {
-    m_Tasks.clear();
-  }
-
-  // FOLDED: fn_00094
-  void Insert(const TaskPtr& task) {
-    if (task.get() == NULL) {
-      return;
-    }
-    m_Tasks.insert(task);
-  }
-
-  // FOLDED: fn_00099
-  void Process(T* owner) {
-    typename std::multiset<TaskPtr, TaskPriority>::iterator itor = m_Tasks.begin();
-    if (itor == m_Tasks.end())
-      return;
-
-    TaskPtr task(*itor);
-    if (task->GetExecuteTime() <= timeGetTime()) {
-      m_Tasks.erase(itor);
-      if (!(*task)(owner))
-        this->Insert(task);
-    }
-  }
-};
 
 class CGlobalDBManager : public N3Inter, public N3Object {
 private:
