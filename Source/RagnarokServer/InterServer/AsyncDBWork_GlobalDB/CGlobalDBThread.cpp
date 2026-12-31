@@ -4,9 +4,15 @@
 #include "RagnarokServer/InterServer/AsyncDBWork_GlobalDB/CResponseDBWorkMessage.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 
-class CGlobalDBManager : public N3Object {
-public:
+class CGlobalDBManager : public N3Inter, public N3Object {
+private:
   static CGlobalDBManager* m_cpSelf;
+
+public:
+  // INLINED
+  static CGlobalDBManager* GetObj() {
+    return m_cpSelf;
+  }
 };
 
 // OFFSET: 0x00435FA8
@@ -35,11 +41,26 @@ bool CGlobalDBThread::ProcessMessage() {
     case MSG_QUIT:
       return false;
     case MSG_CONNECT:
-      this->fn_01833();
+      this->Connect();
       break;
     }
   }
   return true;
+}
+
+// OFFSET: 0x004361AB
+// FUNCTION: fn_01833
+void CGlobalDBThread::Connect() {
+  if (m_ConnectState != CONNECT_STATE_DISCONNECTED)
+    return;
+
+  if (!m_ODBCCtrl.Connect(m_ConnectStr)) {
+    m_ODBCCtrl.Disconnect();
+    N3MessageMgr::GetObj()->Post(CGlobalDBManager::GetObj()->GetMyID(), N3MSGID(N3Object::GlobalDBMgr, 0), this->GetMyID(), 0);
+  } else {
+    m_ConnectState = CONNECT_STATE_CONNECTED;
+    N3MessageMgr::GetObj()->Post(CGlobalDBManager::GetObj()->GetMyID(), N3MSGID(N3Object::GlobalDBMgr, 2), this->GetMyID(), 0);
+  }
 }
 
 // OFFSET: 0x00436229

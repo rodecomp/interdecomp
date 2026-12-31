@@ -44,7 +44,7 @@ public:
 private:
   virtual unsigned int ThreadFunction();
   bool ProcessMessage();
-  void fn_01833();
+  void Connect();
 };
 
 static_assert(sizeof(CGlobalDBThread) == 0xAC, "");
