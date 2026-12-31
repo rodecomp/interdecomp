@@ -86,7 +86,6 @@ public:
   void fn_00989(int isBroadcastAll);
   void fn_00992(char type, int zsid, int AID, int GID, int GDID, int emblemVersion);
   void fn_00993(int AID, const char* mapName);
-  int fn_02230(int money, int type);
 };
 
 static_assert(sizeof(CIGuildInfo) == 0x3A0, "");

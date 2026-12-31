@@ -2,12 +2,7 @@
 
 #include <string>
 
-struct ErrorLogger;
 struct lua_State;
-
-void fn_00856(ErrorLogger* logger, const char* format, ...);
-
-extern ErrorLogger* g_errorLogger;
 
 class CServerExpInfoMgr {
   static CServerExpInfoMgr* m_cpSelf;

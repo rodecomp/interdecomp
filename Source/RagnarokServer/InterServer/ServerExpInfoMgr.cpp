@@ -5,6 +5,8 @@
 #include <cstdio>
 #include <cstring>
 
+#include "RagnarokServer/InterServer/MServerLog.h"
+
 extern "C" {
 typedef int (*lua_CFunction)(lua_State* L);
 
@@ -34,9 +36,6 @@ public:
 };
 
 void fn_02077(lua_State* L);
-
-// GLOBAL: gl_00058
-ErrorLogger* g_errorLogger = NULL;
 
 // GLOBAL: gl_00088
 const char* g_serverExpInfoFile = "ServerExpInfo.lua";
@@ -153,16 +152,16 @@ bool CServerExpInfoMgr::SetAuthenticate(std::string id, std::string password) {
 // FUNCTION: fn_00905
 bool CServerExpInfoMgr::SetExpInfo(int expRate, int deathRate, int dropRate) {
   if (expRate < this->m_minExpRate || expRate > this->m_maxExpRate) {
-    fn_00856(g_errorLogger, "[EDD] exp restrict : min(%d), max(%d), cur(%d)", this->m_minExpRate, this->m_maxExpRate, expRate);
+    CMServerLog::GetObj()->fn_00856("[EDD] exp restrict : min(%d), max(%d), cur(%d)", this->m_minExpRate, this->m_maxExpRate, expRate);
     return false;
   }
   if (deathRate < this->m_minDeathRate || deathRate > this->m_maxDeathRate) {
-    fn_00856(g_errorLogger, "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\serverexpinfomgr.cpp", 294,
+    CMServerLog::GetObj()->fn_00856("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\serverexpinfomgr.cpp", 294,
              "[EDD] death restrict : min(%d), max(%d), cur(%d)", this->m_minDeathRate, this->m_maxDeathRate, deathRate);
     return false;
   }
   if (dropRate < this->m_minDropRate || dropRate > this->m_maxDropRate) {
-    fn_00856(g_errorLogger, "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\serverexpinfomgr.cpp", 300,
+    CMServerLog::GetObj()->fn_00856("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\serverexpinfomgr.cpp", 300,
              "[EDD] drop restrict : min(%d), max(%d), cur(%d)", this->m_minDropRate, this->m_maxDropRate, dropRate);
     return false;
   }
