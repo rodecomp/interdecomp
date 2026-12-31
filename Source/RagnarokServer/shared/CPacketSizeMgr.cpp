@@ -6,6 +6,13 @@ typedef _Tree_node<PacketSizePair, void*> PacketSizeNode;
 typedef _Tmap_traits<int, CPacketSizeMgr::PacketSize, less<int>, allocator<PacketSizePair>, 0> PacketSizeTraits;
 typedef _Tree_val<_Tree_simple_types<PacketSizePair> > PacketSizeTreeVal;
 
+// OFFSET: 0x00447635
+// FUNCTION: fn_02598
+template <>
+_Tree<PacketSizeTraits>::~_Tree() noexcept {
+  _Tidy();
+}
+
 // OFFSET: 0x004509A7
 // FUNCTION: fn_02606
 template <>
