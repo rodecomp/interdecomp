@@ -2,6 +2,7 @@
 
 #include "RagnarokServer/InterServer/AsyncWork/CAsyncWorkRecycleObjectPoolMgr.h"
 #include "RagnarokServer/shared/NSF_nexus_server_framework/AsyncWork/NAsyncWorkMgr.h"
+#include "RagnarokServer/shared/NSF_nexus_server_framework/AsyncWork/NAsyncWorkPtr.h"
 
 class CAsyncWorkMgr : public NAsyncWorkMgr {
 private:
@@ -19,12 +20,14 @@ private:
   virtual ~CAsyncWorkMgr();
 
   bool fn_01052();
+  void fn_02254(const NAsyncWorkPtr& in_Work);
 
 public:
   // INLINED
   bool isOK() const {
     return m_bOK;
   }
+  void fn_01406();
 };
 
 static_assert(sizeof(CAsyncWorkMgr) == 0x54, "");

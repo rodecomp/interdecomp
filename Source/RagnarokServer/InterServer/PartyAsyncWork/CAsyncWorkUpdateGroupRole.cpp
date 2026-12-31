@@ -1,3 +1,5 @@
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkUpdateGroupRole.h"
+
 #include <string>
 #include <windows.h>
 #include <sql.h>
@@ -26,41 +28,27 @@ public:
   SQLRETURN fn_01922(std::string query);
 };
 
-class NRecycleObject {
-public:
-  /* 0004 */ std::string m_name;
+// GLOBAL: gl_00233
+const char* CAsyncWorkUpdateGroupRole::m_cpWorkName = "UpdateGroupRole";
 
-  virtual void Reset() = 0;
-  virtual ~NRecycleObject();
-};
+// OFFSET: 0x00429E88
+// FUNCTION: fn_01385
+CAsyncWorkUpdateGroupRole::CAsyncWorkUpdateGroupRole() : NAsyncWork(m_cpWorkName) {
+  m_groupId = 0;
+  m_expOption = 0;
+  m_itemPickupRule = 0;
+  m_itemDivideRule = 0;
+}
 
-class NAsyncWork : public NRecycleObject {
-public:
-  /* 0020 */ unsigned long long unknown_0020;
-
-  virtual bool Process();
-};
-
-class CAsyncWorkUpdateGroupRole : public NAsyncWork {
-public:
-  /* 0028 */ unsigned long m_groupId;
-  /* 002C */ unsigned int m_expOption;
-  /* 0030 */ unsigned char m_itemPickupRule;
-  /* 0031 */ unsigned char m_itemDivideRule;
-
-  virtual void Reset();
-  virtual ~CAsyncWorkUpdateGroupRole();
-  virtual bool Process();
-
-  void Set(unsigned long groupId, unsigned char itemPickupRule, unsigned char itemDivideRule, unsigned int expOption);
-};
-
-static_assert(sizeof(CAsyncWorkUpdateGroupRole) == 0x38, "");
+// OFFSET: 0x00429EDF
+// FUNCTION: fn_01386
+CAsyncWorkUpdateGroupRole::~CAsyncWorkUpdateGroupRole() {
+}
 
 // OFFSET: 0x00429F43
 // FUNCTION: fn_01388
 void CAsyncWorkUpdateGroupRole::Set(unsigned long groupId, unsigned char itemPickupRule, unsigned char itemDivideRule, unsigned int expOption) {
-  this->unknown_0020 = groupId;
+  this->m_Key = groupId;
   this->m_groupId = groupId;
   this->m_expOption = expOption;
   this->m_itemPickupRule = itemPickupRule;

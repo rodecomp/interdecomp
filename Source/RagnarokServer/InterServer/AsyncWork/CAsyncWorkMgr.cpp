@@ -2,6 +2,8 @@
 
 #include <new>
 
+#include "RagnarokServer/InterServer/AsyncWork/CAsyncWorkSample.h"
+
 // GLOBAL: gl_00186
 CAsyncWorkMgr* CAsyncWorkMgr::m_cpSelf = NULL;
 
@@ -17,6 +19,17 @@ CAsyncWorkMgr::CAsyncWorkMgr(const unsigned int in_ThreadNum) : NAsyncWorkMgr(in
 // OFFSET: 0x0042A4B4
 // FUNCTION: fn_01404
 CAsyncWorkMgr::~CAsyncWorkMgr() {
+}
+
+// OFFSET: 0x0042A52A
+// FUNCTION: fn_01406
+void CAsyncWorkMgr::fn_01406() {
+  NAsyncWorkPtr work(&m_RecycleObjectPoolMgr, CAsyncWorkSample::m_cpWorkName);
+  CAsyncWorkSample* sample = static_cast<CAsyncWorkSample*>(work.Get());
+  if (sample != NULL) {
+    sample->Set();
+    this->fn_02254(work);
+  }
 }
 
 // OFFSET: 0x0042A58F

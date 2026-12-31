@@ -1,58 +1,11 @@
 #include "RagnarokServer/InterServer/AsyncWork/CAsyncWorkRecycleObjectPoolMgr.h"
 
+#include "RagnarokServer/InterServer/AsyncWork/CAsyncWorkSample.h"
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkDeleteGroup.h"
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkUpdateGroupRole.h"
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkUpdateMemberRole.h"
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkUpdatePartyMemberInfo.h"
 #include "RagnarokServer/shared/NRecycleObjectPool.h"
-
-class CAsyncWorkDeleteGroup : public NAsyncWork {
-private:
-  /* 0028 */ unsigned char unknown_0028[0x20];
-
-public:
-  CAsyncWorkDeleteGroup();
-  virtual void Reset();
-  virtual ~CAsyncWorkDeleteGroup();
-  virtual bool Process();
-};
-
-class CAsyncWorkSample : public NAsyncWork {
-public:
-  CAsyncWorkSample();
-  virtual void Reset();
-  virtual ~CAsyncWorkSample();
-  virtual bool Process();
-};
-
-class CAsyncWorkUpdateGroupRole : public NAsyncWork {
-private:
-  /* 0028 */ unsigned char unknown_0028[0x10];
-
-public:
-  CAsyncWorkUpdateGroupRole();
-  virtual void Reset();
-  virtual ~CAsyncWorkUpdateGroupRole();
-  virtual bool Process();
-};
-
-class CAsyncWorkUpdateMemberRole : public NAsyncWork {
-private:
-  /* 0028 */ unsigned char unknown_0028[0x18];
-
-public:
-  CAsyncWorkUpdateMemberRole();
-  virtual void Reset();
-  virtual ~CAsyncWorkUpdateMemberRole();
-  virtual bool Process();
-};
-
-class CAsyncWorkUpdatePartyMemberInfo : public NAsyncWork {
-private:
-  /* 0028 */ unsigned char unknown_0028[0x8];
-
-public:
-  CAsyncWorkUpdatePartyMemberInfo();
-  virtual void Reset();
-  virtual ~CAsyncWorkUpdatePartyMemberInfo();
-  virtual bool Process();
-};
 
 template class NRecycleObjectPool<CAsyncWorkUpdatePartyMemberInfo>;
 template class NRecycleObjectPool<CAsyncWorkUpdateMemberRole>;

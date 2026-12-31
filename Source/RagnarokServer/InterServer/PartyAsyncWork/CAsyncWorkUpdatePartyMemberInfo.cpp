@@ -1,3 +1,5 @@
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkUpdatePartyMemberInfo.h"
+
 #include <string>
 #include <windows.h>
 #include <sql.h>
@@ -20,40 +22,26 @@ public:
   SQLRETURN fn_01922(std::string query);
 };
 
-class NRecycleObject {
-public:
-  /* 0004 */ std::string m_name;
+// GLOBAL: gl_00235
+const char* CAsyncWorkUpdatePartyMemberInfo::m_cpWorkName = "UpdatePartyMemberInfo";
 
-  virtual void Reset() = 0;
-  virtual ~NRecycleObject();
-};
+// OFFSET: 0x0042A28E
+// FUNCTION: fn_01397
+CAsyncWorkUpdatePartyMemberInfo::CAsyncWorkUpdatePartyMemberInfo() : NAsyncWork(m_cpWorkName) {
+  m_characterId = 0;
+  unknown_002C = 0;
+  unknown_002E = 0;
+}
 
-class NAsyncWork : public NRecycleObject {
-public:
-  /* 0020 */ unsigned long long unknown_0020;
-
-  virtual bool Process();
-};
-
-class CAsyncWorkUpdatePartyMemberInfo : public NAsyncWork {
-public:
-  /* 0028 */ unsigned long m_characterId;
-  /* 002C */ short unknown_002C;
-  /* 002E */ short unknown_002E;
-
-  virtual void Reset();
-  virtual ~CAsyncWorkUpdatePartyMemberInfo();
-  virtual bool Process();
-
-  void Set(unsigned long groupId, unsigned long characterId, short value002C, short value002E);
-};
-
-static_assert(sizeof(CAsyncWorkUpdatePartyMemberInfo) == 0x30, "");
+// OFFSET: 0x0042A2E3
+// FUNCTION: fn_01398
+CAsyncWorkUpdatePartyMemberInfo::~CAsyncWorkUpdatePartyMemberInfo() {
+}
 
 // OFFSET: 0x0042A347
 // FUNCTION: fn_01400
 void CAsyncWorkUpdatePartyMemberInfo::Set(unsigned long groupId, unsigned long characterId, short value002C, short value002E) {
-  this->unknown_0020 = groupId;
+  this->m_Key = groupId;
   this->m_characterId = characterId;
   this->unknown_002C = value002C;
   this->unknown_002E = value002E;

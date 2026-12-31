@@ -1,3 +1,5 @@
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkInsertMember.h"
+
 #include <string>
 #include <windows.h>
 #include <sql.h>
@@ -21,46 +23,19 @@ public:
   SQLRETURN fn_01922(std::string query);
 };
 
-class NRecycleObject {
-public:
-  /* 0004 */ std::string m_name;
+// GLOBAL: gl_00232
+const char* CAsyncWorkInsertMember::m_cpWorkName = "InsertMember";
 
-  virtual void Reset() = 0;
-  virtual ~NRecycleObject();
-};
-
-class NAsyncWork : public NRecycleObject {
-public:
-  /* 0020 */ unsigned long long unknown_0020;
-
-  virtual bool Process();
-};
-
-class CAsyncWorkInsertMember : public NAsyncWork {
-public:
-  /* 0028 */ unsigned long m_characterId;
-  /* 002C */ unsigned long m_accountId;
-  /* 0030 */ unsigned long m_groupId;
-  /* 0034 */ short unknown_0034;
-  /* 0036 */ short unknown_0036;
-  /* 0038 */ char m_characterName[24];
-  /* 0050 */ int unknown_0050;
-
-  virtual void Reset();
-  virtual ~CAsyncWorkInsertMember();
-  virtual bool Process();
-
-  void Set(unsigned long characterId, unsigned long accountId, unsigned long groupId, short value0034, short value0036,
-           const char* characterName, int value0050);
-};
-
-static_assert(sizeof(CAsyncWorkInsertMember) == 0x58, "");
+// OFFSET: 0x00429C1C
+// FUNCTION: fn_01380
+CAsyncWorkInsertMember::~CAsyncWorkInsertMember() {
+}
 
 // OFFSET: 0x00429C80
 // FUNCTION: fn_01382
 void CAsyncWorkInsertMember::Set(unsigned long characterId, unsigned long accountId, unsigned long groupId, short value0034, short value0036,
                                  const char* characterName, int value0050) {
-  this->unknown_0020 = groupId;
+  this->m_Key = groupId;
   this->m_characterId = characterId;
   this->m_accountId = accountId;
   this->m_groupId = groupId;

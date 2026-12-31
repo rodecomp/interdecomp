@@ -1,3 +1,5 @@
+#include "RagnarokServer/InterServer/PartyAsyncWork/CAsyncWorkDeleteMember.h"
+
 #include <string>
 #include <windows.h>
 #include <sql.h>
@@ -20,39 +22,18 @@ public:
   SQLRETURN fn_01922(std::string query);
 };
 
-class NRecycleObject {
-public:
-  /* 0004 */ std::string m_name;
+// GLOBAL: gl_00231
+const char* CAsyncWorkDeleteMember::m_cpWorkName = "DeleteMember";
 
-  virtual void Reset() = 0;
-  virtual ~NRecycleObject();
-};
-
-class NAsyncWork : public NRecycleObject {
-public:
-  /* 0020 */ unsigned long long unknown_0020;
-
-  virtual bool Process();
-};
-
-class CAsyncWorkDeleteMember : public NAsyncWork {
-public:
-  /* 0028 */ unsigned long m_characterId;
-  /* 002C */ char m_targetName[24];
-
-  virtual void Reset();
-  virtual ~CAsyncWorkDeleteMember();
-  virtual bool Process();
-
-  void Set(unsigned long groupId, unsigned long characterId, const char* targetName);
-};
-
-static_assert(sizeof(CAsyncWorkDeleteMember) == 0x48, "");
+// OFFSET: 0x00429A04
+// FUNCTION: fn_01375
+CAsyncWorkDeleteMember::~CAsyncWorkDeleteMember() {
+}
 
 // OFFSET: 0x00429A68
 // FUNCTION: fn_01377
 void CAsyncWorkDeleteMember::Set(unsigned long groupId, unsigned long characterId, const char* targetName) {
-  this->unknown_0020 = groupId;
+  this->m_Key = groupId;
   this->m_characterId = characterId;
   if (targetName != NULL) {
     lstrcpynA(this->m_targetName, targetName, sizeof(this->m_targetName));
