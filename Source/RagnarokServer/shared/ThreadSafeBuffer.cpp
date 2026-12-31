@@ -45,6 +45,13 @@ _Buf<char>::~_Buf() noexcept {
   free(_Chrs);
 }
 
+// OFFSET: 0x00441A9A
+// FUNCTION: fn_02376
+template <>
+_Vb_val<allocator<bool> >::~_Vb_val() noexcept {
+  _Free_proxy();
+}
+
 // OFFSET: 0x004415A0
 // FUNCTION: fn_02360
 template <>
