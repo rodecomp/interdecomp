@@ -36,6 +36,10 @@ public:
   void SendClanMessage(unsigned long clanID, int GID, const char* message, int length);
 
 private:
+  void fn_01226(int GID);
+  static void fn_01227(int clanID, int AID, int GID);
+  static void fn_01228(int AID, int clanID, int GID);
+  void fn_01229(int zoneServerID, int GID);
   static void fn_01231(int clanID, unsigned short onlineCount, unsigned short memberCount);
 
   unsigned short RemoveOnlineMember(unsigned long clanID, int GID);

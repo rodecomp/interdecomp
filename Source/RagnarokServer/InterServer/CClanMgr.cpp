@@ -6,9 +6,27 @@
 #include <tuple>
 #include <vector>
 
+#include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CAddClanMemberADBWork.h"
+#include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CDeleteClanMemberADBWork.h"
+#include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CRequestCharacterDBWorkMessage.h"
+#include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CUpdateClanMemberADBWork.h"
 #include "RagnarokServer/InterServer/CClanMgr.h"
 #include "RagnarokServer/InterServer/UserMgr.h"
 #include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
+
+class CCharacterDBManager {
+private:
+  static CCharacterDBManager* m_cpSelf;
+
+public:
+  // INLINED
+  static CCharacterDBManager* GetObj() {
+    return m_cpSelf;
+  }
+
+  CCharacterDBWorkPtr AllocWork(const std::string& in_Name);
+  void fn_00818(CCharacterDBWorkPtr in_Work);
+};
 
 #pragma pack(push, 1)
 struct PACKET_IZ_CLAN_MEMBER {
@@ -695,4 +713,83 @@ void CClanMgr::fn_01230(int zoneServerID) {
     CZsvrMgr::GetObj()->Send(zoneServerID, sizeof(packet), reinterpret_cast<const char*>(&packet));
     CZsvrMgr::GetObj()->Send(zoneServerID, length, reinterpret_cast<const char*>(clans.data()));
   }
+}
+
+// OFFSET: 0x00424128
+// FUNCTION: fn_01226
+void CClanMgr::fn_01226(int GID) {
+  for (std::map<unsigned long, std::list<std::pair<int, int>>>::iterator clan = m_OnlineClanMembers.begin(); clan != m_OnlineClanMembers.end(); ++clan) {
+    std::list<std::pair<int, int>>& members = clan->second;
+    for (std::list<std::pair<int, int>>::iterator member = members.begin(); member != members.end(); ++member) {
+      if (member->second == GID) {
+        CCharacterDBWorkPtr work = CCharacterDBManager::GetObj()->AllocWork("CUpdateClanMemberADBWork");
+        if (work.Get() != NULL) {
+          static_cast<CUpdateClanMemberADBWork*>(work.Get())->Set(member->first, GID, clan->first, 1);
+          CCharacterDBManager::GetObj()->fn_00818(work);
+        }
+        return;
+      }
+    }
+  }
+}
+
+// OFFSET: 0x00424204
+// FUNCTION: fn_01227
+void CClanMgr::fn_01227(int clanID, int AID, int GID) {
+  CCharacterDBWorkPtr work = CCharacterDBManager::GetObj()->AllocWork("CAddClanMemberADBWork");
+  if (work.Get() != NULL) {
+    static_cast<CAddClanMemberADBWork*>(work.Get())->Set(AID, GID, clanID);
+    CCharacterDBManager::GetObj()->fn_00818(work);
+  }
+}
+
+// OFFSET: 0x004242A0
+// FUNCTION: fn_01228
+void CClanMgr::fn_01228(int AID, int clanID, int GID) {
+  CCharacterDBWorkPtr work = CCharacterDBManager::GetObj()->AllocWork("CDeleteClanMemberADBWork");
+  if (work.Get() != NULL) {
+    static_cast<CDeleteClanMemberADBWork*>(work.Get())->Set(AID, GID, clanID);
+    CCharacterDBManager::GetObj()->fn_00818(work);
+  }
+}
+
+// OFFSET: 0x0042433C
+// FUNCTION: fn_01229
+void CClanMgr::fn_01229(int zoneServerID, int GID) {
+  for (std::map<unsigned long, std::list<std::pair<int, int>>>::iterator clan = m_ClanMembers.begin(); clan != m_ClanMembers.end(); ++clan) {
+    std::list<std::pair<int, int>>& members = clan->second;
+    for (std::list<std::pair<int, int>>::iterator member = members.begin(); member != members.end(); ++member) {
+      if (member->second == GID) {
+        PACKET_IZ_CLAN_MEMBER packet;
+        packet.m_PacketType = 0x2AAB;
+        packet.m_ClanID = clan->first;
+        packet.m_GID = member->second;
+        CZsvrMgr::GetObj()->Send(zoneServerID, sizeof(packet), reinterpret_cast<const char*>(&packet));
+      }
+    }
+  }
+}
+
+#pragma pack(push, 1)
+
+
+struct PACKET_IZ_CLAN_COUNT_UPDATE {
+  /* 0000 */ short m_PacketType;
+  /* 0002 */ int m_ClanID;
+  /* 0006 */ unsigned short m_OnlineCount;
+  /* 0008 */ unsigned short m_MemberCount;
+};
+#pragma pack(pop)
+
+static_assert(sizeof(PACKET_IZ_CLAN_COUNT_UPDATE) == 0xA, "");
+
+// OFFSET: 0x004244B0
+// FUNCTION: fn_01231
+void CClanMgr::fn_01231(int clanID, unsigned short onlineCount, unsigned short memberCount) {
+  PACKET_IZ_CLAN_COUNT_UPDATE packet;
+  packet.m_PacketType = 0x2AA4;
+  packet.m_ClanID = clanID;
+  packet.m_OnlineCount = onlineCount;
+  packet.m_MemberCount = memberCount;
+  CZsvrMgr::GetObj()->SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
 }

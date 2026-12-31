@@ -674,3 +674,8 @@ void CCharacterDBManager::End() {
 CCharacterDBWorkPtr CCharacterDBManager::AllocWork(const std::string& in_Name) {
   return CCharacterDBWorkPtr(m_RecycleMgr.Alloc(in_Name), &m_RecycleMgr);
 }
+
+// FOLDED: fn_00818
+void CCharacterDBManager::fn_00818(CCharacterDBWorkPtr in_Work) {
+  m_Request.Push(in_Work);
+}
