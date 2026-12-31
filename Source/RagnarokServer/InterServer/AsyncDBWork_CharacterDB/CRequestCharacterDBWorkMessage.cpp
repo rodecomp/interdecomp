@@ -2,6 +2,30 @@
 
 #include "RagnarokServer/shared/N3SyncObject.h"
 
+namespace std {
+// OFFSET: 0x0040545A
+// FUNCTION: fn_00255
+template <>
+_List_alloc<_List_base_types<int, allocator<int> > >::~_List_alloc() noexcept {
+  _Freeheadnode(_Get_data()._Myhead);
+}
+
+
+// OFFSET: 0x004054D6
+// FUNCTION: fn_00257
+template <>
+list<int>::~list() noexcept {
+  _Tidy();
+}
+
+// OFFSET: 0x00405525
+// FUNCTION: fn_00258
+template <>
+list<CCharacterDBWorkPtr>::~list() noexcept {
+  _Tidy();
+}
+}
+
 // OFFSET: 0x004053F4
 // FUNCTION: fn_00254
 CRequestCharacterDBWorkMessage::CRequestCharacterDBWorkMessage() : m_WaitCnt(0), m_hSemaphore(NULL), m_bOK(false) {
