@@ -28,6 +28,8 @@ vector<bool>& vector<bool>::operator=(const vector& _Right);
 template <>
 vector<sub_match<const char*> >::~vector() noexcept;
 template <>
+vector<unsigned int>::~vector() noexcept;
+template <>
 void _Node_class<char, regex_traits<char> >::_Tidy(_Sequence<char>* _Head);
 template <>
 bool _Cmp_icase<regex_traits<char> >::operator()(char _E1, char _E2);
@@ -167,6 +169,13 @@ vector<unsigned int>::vector(size_type _Count, const unsigned int& _Val, const a
     _RERAISE;
     _CATCH_END
   }
+}
+
+// OFFSET: 0x00441808
+// FUNCTION: fn_02367
+template <>
+vector<unsigned int>::~vector() noexcept {
+  _Tidy();
 }
 
 // OFFSET: 0x00440C40
