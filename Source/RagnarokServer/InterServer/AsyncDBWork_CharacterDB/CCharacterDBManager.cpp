@@ -7,6 +7,294 @@
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/NOutputTextMgr.h"
 
+namespace std {
+typedef shared_ptr<N3SchedulerTask<CCharacterDBManager> > SchedTaskPtr;
+typedef _Tree_node<SchedTaskPtr, void*> SchedNode;
+typedef _Tset_traits<SchedTaskPtr, N3Scheduler<CCharacterDBManager>::TaskPriority, allocator<SchedTaskPtr>, true> SchedTraits;
+typedef _Tree_val<_Tree_simple_types<SchedTaskPtr> > SchedTreeVal;
+
+// OFFSET: 0x00402E08
+// FUNCTION: fn_00126
+template <>
+void allocator<SchedNode>::deallocate(SchedNode* _Ptr, size_t _Count) {
+  _Deallocate<8, 0>(_Ptr, _Count * sizeof(SchedNode));
+}
+
+// OFFSET: 0x00402C0C
+// FUNCTION: fn_00115
+template <>
+void _Tree_comp_alloc<SchedTraits>::_Freenode0(SchedNode* _Pnode) {
+  SchedNode::_Freenode0(_Getal(), _Pnode);
+}
+
+// OFFSET: 0x00402948
+// FUNCTION: fn_00112
+template <>
+void _Tree<SchedTraits>::_Erase(SchedNode* _Rootnode) {
+  for (SchedNode* _Pnode = _Rootnode; !_Pnode->_Isnil; _Rootnode = _Pnode) {
+    _Erase(_Pnode->_Right);
+    _Pnode = _Pnode->_Left;
+    _Alnode& _Al = this->_Getal();
+    _Alnode_traits::destroy(_Al, addressof(_Rootnode->_Myval));
+    SchedNode::_Freenode0(_Al, _Rootnode);
+  }
+}
+
+// OFFSET: 0x0040298A
+// FUNCTION: fn_00113
+template <>
+SchedNode* SchedTreeVal::_Extract(_Tree_const_iterator<SchedTreeVal> _Where) {
+    _Nodeptr _Erasednode = _Where._Ptr;
+    ++_Where;
+
+    _Nodeptr _Fixnode;
+    _Nodeptr _Fixnodeparent;
+    _Nodeptr _Pnode = _Erasednode;
+
+    if (_Pnode->_Left->_Isnil)
+      {
+      _Fixnode = _Pnode->_Right;
+      }
+    else if (_Pnode->_Right->_Isnil)
+      {
+      _Fixnode = _Pnode->_Left;
+      }
+    else
+      {
+      _Pnode = _Where._Ptr;
+      _Fixnode = _Pnode->_Right;
+      }
+
+    if (_Pnode == _Erasednode)
+      {
+      _Fixnodeparent = _Erasednode->_Parent;
+      if (!_Fixnode->_Isnil)
+        _Fixnode->_Parent = _Fixnodeparent;
+
+      if (_Root() == _Erasednode)
+        {
+        _Root() = _Fixnode;
+        }
+      else if (_Fixnodeparent->_Left == _Erasednode)
+        {
+        _Fixnodeparent->_Left = _Fixnode;
+        }
+      else
+        {
+        _Fixnodeparent->_Right = _Fixnode;
+        }
+
+      if (_Lmost() == _Erasednode)
+        {
+        _Lmost() = _Fixnode->_Isnil
+          ? _Fixnodeparent
+          : _Min(_Fixnode);
+        }
+
+      if (_Rmost() == _Erasednode)
+        {
+        _Rmost() = _Fixnode->_Isnil
+          ? _Fixnodeparent
+          : _Max(_Fixnode);
+        }
+      }
+    else
+      {
+      _Erasednode->_Left->_Parent = _Pnode;
+      _Pnode->_Left = _Erasednode->_Left;
+
+      if (_Pnode == _Erasednode->_Right)
+        {
+        _Fixnodeparent = _Pnode;
+        }
+      else
+        {
+        _Fixnodeparent = _Pnode->_Parent;
+        if (!_Fixnode->_Isnil)
+          {
+          _Fixnode->_Parent = _Fixnodeparent;
+          }
+
+        _Fixnodeparent->_Left = _Fixnode;
+        _Pnode->_Right = _Erasednode->_Right;
+        _Erasednode->_Right->_Parent = _Pnode;
+        }
+
+      if (_Root() == _Erasednode)
+        {
+        _Root() = _Pnode;
+        }
+      else if (_Erasednode->_Parent->_Left == _Erasednode)
+        {
+        _Erasednode->_Parent->_Left = _Pnode;
+        }
+      else
+        {
+        _Erasednode->_Parent->_Right = _Pnode;
+        }
+
+      _Pnode->_Parent = _Erasednode->_Parent;
+      _STD swap(_Pnode->_Color, _Erasednode->_Color);
+      }
+
+    if (_Erasednode->_Color == this->_Black)
+      {
+      for (; _Fixnode != _Root()
+        && _Fixnode->_Color == this->_Black;
+        _Fixnodeparent = _Fixnode->_Parent)
+        if (_Fixnode == _Fixnodeparent->_Left)
+          {
+          _Pnode = _Fixnodeparent->_Right;
+          if (_Pnode->_Color == this->_Red)
+            {
+            _Pnode->_Color = this->_Black;
+            _Fixnodeparent->_Color = this->_Red;
+            _Lrotate(_Fixnodeparent);
+            _Pnode = _Fixnodeparent->_Right;
+            }
+
+          if (_Pnode->_Isnil)
+            _Fixnode = _Fixnodeparent;
+          else if (_Pnode->_Left->_Color == this->_Black
+            && _Pnode->_Right->_Color == this->_Black)
+            {
+            _Pnode->_Color = this->_Red;
+            _Fixnode = _Fixnodeparent;
+            }
+          else
+            {
+            if (_Pnode->_Right->_Color == this->_Black)
+              {
+              _Pnode->_Left->_Color = this->_Black;
+              _Pnode->_Color = this->_Red;
+              _Rrotate(_Pnode);
+              _Pnode = _Fixnodeparent->_Right;
+              }
+
+            _Pnode->_Color = _Fixnodeparent->_Color;
+            _Fixnodeparent->_Color = this->_Black;
+            _Pnode->_Right->_Color = this->_Black;
+            _Lrotate(_Fixnodeparent);
+            break;
+            }
+          }
+        else
+          {
+          _Pnode = _Fixnodeparent->_Left;
+          if (_Pnode->_Color == this->_Red)
+            {
+            _Pnode->_Color = this->_Black;
+            _Fixnodeparent->_Color = this->_Red;
+            _Rrotate(_Fixnodeparent);
+            _Pnode = _Fixnodeparent->_Left;
+            }
+
+          if (_Pnode->_Isnil)
+            _Fixnode = _Fixnodeparent;
+          else if (_Pnode->_Right->_Color == this->_Black
+            && _Pnode->_Left->_Color == this->_Black)
+            {
+            _Pnode->_Color = this->_Red;
+            _Fixnode = _Fixnodeparent;
+            }
+          else
+            {
+            if (_Pnode->_Left->_Color == this->_Black)
+              {
+              _Pnode->_Right->_Color = this->_Black;
+              _Pnode->_Color = this->_Red;
+              _Lrotate(_Pnode);
+              _Pnode = _Fixnodeparent->_Left;
+              }
+
+            _Pnode->_Color = _Fixnodeparent->_Color;
+            _Fixnodeparent->_Color = this->_Black;
+            _Pnode->_Left->_Color = this->_Black;
+            _Rrotate(_Fixnodeparent);
+            break;
+            }
+          }
+
+      _Fixnode->_Color = this->_Black;
+      }
+
+    if (0 < _Mysize)
+      --_Mysize;
+
+    return (_Erasednode);
+}
+
+// OFFSET: 0x00402D6F
+// FUNCTION: fn_00123
+template <>
+void _Tree<SchedTraits>::clear() noexcept {
+  SchedTreeVal& _My_data = this->_Get_data();
+  SchedNode* _Head = _My_data._Myhead;
+  _Erase(_My_data._Root());
+  _My_data._Root() = _Head;
+  _My_data._Lmost() = _Head;
+  _My_data._Rmost() = _Head;
+  _My_data._Mysize = 0;
+}
+
+// OFFSET: 0x00402E6B
+// FUNCTION: fn_00128
+template <>
+_Tree<SchedTraits>::iterator _Tree<SchedTraits>::erase(const_iterator _Where) {
+  auto& _My_data = this->_Get_data();
+  const_iterator _Successor = _Where;
+  ++_Successor;
+  SchedNode* _Erasednode = _My_data._Extract(_Where);
+  _Alnode& _Al = this->_Getal();
+  _Alnode_traits::destroy(_Al, addressof(_Erasednode->_Myval));
+  SchedNode::_Freenode0(_Al, _Erasednode);
+  return iterator(_Successor._Ptr, addressof(_My_data));
+}
+
+// OFFSET: 0x00402E1E
+// FUNCTION: fn_00127
+template <>
+_Tree<SchedTraits>::iterator _Tree<SchedTraits>::erase(const_iterator _First, const_iterator _Last) {
+  if (_First == begin() && _Last == end()) {
+    clear();
+    return begin();
+  }
+  while (_First != _Last) {
+    erase(_First++);
+  }
+  return iterator(_First._Ptr, addressof(this->_Get_data()));
+}
+
+// OFFSET: 0x00402D4E
+// FUNCTION: fn_00122
+template <>
+allocator<CCharacterDBThread*>::pointer allocator<CCharacterDBThread*>::allocate(const size_type _Count) {
+  return (static_cast<pointer>(_Allocate<_New_alignof<value_type>>(_Get_size_of_n<sizeof(value_type)>(_Count))));
+}
+
+// OFFSET: 0x00402DF0
+// FUNCTION: fn_00125
+template <>
+void allocator<CCharacterDBThread*>::deallocate(CCharacterDBThread** _Ptr, size_t _Count) {
+  _Deallocate<8, 0>(_Ptr, _Count * sizeof(CCharacterDBThread*));
+}
+
+// OFFSET: 0x00402CC5
+// FUNCTION: fn_00119
+template <>
+void vector<CCharacterDBThread*>::_Tidy() {
+  this->_Orphan_all();
+  if (this->_Myfirst() != pointer()) {
+    _Destroy(this->_Myfirst(), this->_Mylast());
+    this->_Getal().deallocate(this->_Myfirst(), capacity());
+    this->_Myfirst() = pointer();
+    this->_Mylast() = pointer();
+    this->_Myend() = pointer();
+  }
+}
+
+}
+
 // GLOBAL: gl_00229
 CCharacterDBManager* CCharacterDBManager::m_cpSelf = NULL;
 
