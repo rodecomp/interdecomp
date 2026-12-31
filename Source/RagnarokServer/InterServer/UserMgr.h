@@ -134,7 +134,7 @@ public:
   void SendDeleteFriend(int zoneServerID, unsigned long AID, unsigned long friendAID, unsigned long friendGID);
   void SendFriendList(int zoneServerID, unsigned long AID, const FriendInfo* friends, int friendCount);
   void SendFriendState(int zoneServerID, unsigned long AID, unsigned long friendAID, unsigned long friendGID, unsigned char state, const char* friendName);
-  void SendToZoneServer(int serverID, unsigned long AID, short length, const char* data);
+  void SendToZoneServer(int serverID, unsigned long AID, int length, const char* data);
   void SendToZoneServer(unsigned long AID, short length, const char* data);
 };
 
