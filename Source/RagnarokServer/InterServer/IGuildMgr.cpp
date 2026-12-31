@@ -255,6 +255,33 @@ void CIGuildMgr::fn_01057() {
 }
 
 
+// OFFSET: 0x0041F0D6
+// FUNCTION: fn_01058
+bool CIGuildMgr::fn_01058(unsigned long GDID, void* packet) {
+  int isNew = 0;
+  CIGuildInfo* guild = fn_00508(GDID);
+  if (guild == NULL) {
+    if (AddGuild(GDID) == NULL) {
+      PACKET_IZ_GUILD_NAME* namePacket = (PACKET_IZ_GUILD_NAME*)packet;
+      namePacket->GDID = 0;
+      namePacket->PacketType = 0x2B02;
+      return false;
+    }
+    isNew = 1;
+  }
+
+  PACKET_IZ_GUILD_NAME* namePacket = (PACKET_IZ_GUILD_NAME*)packet;
+  namePacket->PacketType = 0x2B02;
+  namePacket->GDID = GDID;
+  strcpy(namePacket->guildName, guild->m_guildName);
+  namePacket->level = (unsigned char)guild->m_level;
+  namePacket->exp = guild->m_exp;
+  if (isNew == 1) {
+    fn_01056(guild, 0);
+  }
+  return true;
+}
+
 // OFFSET: 0x0041F15D
 // FUNCTION: fn_01059
 void CIGuildMgr::fn_01059() {
