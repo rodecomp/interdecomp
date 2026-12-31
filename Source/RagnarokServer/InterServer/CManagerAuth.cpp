@@ -144,6 +144,13 @@ CMAAccountHash::iterator CMAAccountHash::erase(const_iterator _Plist) {
 }
 
 
+// OFFSET: 0x0040725B
+// FUNCTION: fn_00345
+template <>
+void CMAAccountHash::_Destroy_if_node(_Unchecked_iterator _Plist) {
+  _List.erase(_Make_iter(_Plist));
+}
+
 // OFFSET: 0x00406BA8
 // FUNCTION: fn_00329
 template <>
