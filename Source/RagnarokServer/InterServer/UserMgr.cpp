@@ -30,6 +30,16 @@ UserNameNode* _Tree<UserNameTraits>::_Lbound(const string& _Keyval) const {
   }
   return (_Wherenode);
 }
+
+typedef _Tmap_traits<unsigned long, CUserData*, less<unsigned long>, allocator<pair<const unsigned long, CUserData*> >, 0> UserAIDTraits;
+
+// OFFSET: 0x004295A1
+// FUNCTION: fn_01360
+template <>
+_Tree<UserAIDTraits>::iterator _Tree<UserAIDTraits>::find(const unsigned long& _Keyval) {
+  iterator _Where = lower_bound(_Keyval);
+  return (_Where == end() || _DEBUG_LT_PRED(this->_Getcomp(), _Keyval, this->_Key(_Where._Ptr)) ? end() : _Where);
+}
 }
 
 #pragma pack(push, 1)
