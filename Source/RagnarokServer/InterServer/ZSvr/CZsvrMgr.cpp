@@ -5,6 +5,7 @@
 #include <tuple>
 #include <vector>
 
+#include "RagnarokServer/InterServer/MClient.h"
 #include "RagnarokServer/InterServer/ServerExpInfoMgr.h"
 #include "RagnarokServer/InterServer/ZSvr/CZsvrAcceptHandler.h"
 #include "RagnarokServer/shared/N3DataTransferMgr.h"
@@ -15,18 +16,6 @@
 #include "RagnarokServer/shared/NOutputTextMgr.h"
 
 const char* fn_02420(const NIPAddr& in_IPAddr);
-
-class CMClient {
-public:
-  int fn_00844();
-
-private:
-  char unknown_0000[0x78];
-};
-
-// GLOBAL: gl_00153
-CMClient g_mClient;
-
 
 // GLOBAL: gl_00003
 CZsvrMgr* CZsvrMgr::m_cpSelf = NULL;

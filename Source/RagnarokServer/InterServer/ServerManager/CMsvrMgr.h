@@ -1,6 +1,7 @@
 #pragma once
 
-#include "RagnarokServer/InterServer/CMClientMgr.h"
+#include "RagnarokServer/NetLib/AsyncStream.h"
+#include "RagnarokServer/InterServer/MClientMgr.h"
 #include "RagnarokServer/shared/N3Inter.h"
 #include "RagnarokServer/shared/N3MessageQueue.h"
 #include "RagnarokServer/shared/N3Object.h"

@@ -4,7 +4,7 @@
 #include "RagnarokServer/shared/Client.h"
 
 class CMClient : public CClient {
-private:
+public:
   /* 0028 */ CMCPacketHandler m_packetHandler;
   /* 0038 */ unsigned long m_lastPacketTime;
   /* 003C */ int m_state;
@@ -13,7 +13,6 @@ private:
   /* 0070 */ int m_clientId;
   /* 0074 */ unsigned long m_ipAddr;
 
-public:
   CMClient();
   virtual ~CMClient();
 

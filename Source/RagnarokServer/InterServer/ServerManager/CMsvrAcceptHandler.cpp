@@ -56,15 +56,15 @@ BOOL CMsvrAcceptHandler::OnAccept(SOCKET socket, unsigned long ipAddr) {
   if (stream == NULL)
     return FALSE;
 
-  CMClient* client = CMsvrMgr::GetObj()->fn_00868();
+  CMClient* client = CMsvrMgr::GetObj()->Alloc();
   if (client == NULL) {
     m_streamMPool.Free(stream);
     return FALSE;
   }
 
-  stream->Init(&client->m_packetHandler);
-  client->fn_00845(stream, ipAddr);
-  int clientId = CMsvrMgr::GetObj()->fn_00867(client);
+  stream->Init(reinterpret_cast<CAsyncStreamHandler*>(&client->m_packetHandler));
+  client->Init(stream, ipAddr);
+  int clientId = CMsvrMgr::GetObj()->Add(client);
   if (!stream->Open(socket)) {
     CMsvrMgr::GetObj()->Disconnect(clientId);
     return FALSE;

@@ -1,26 +1,10 @@
 #pragma once
 
+#include "RagnarokServer/NetLib/PacketHandler.h"
+
 class CMClient;
-class CPacketQueue;
 struct PACKET_MI_REQ_EDIT_EXP;
 struct PACKET_MI_REQ_EDIT_EXP2;
-
-class CPacketHandler {
-public:
-  /* 0004 */ CPacketQueue* m_recvQueue;
-
-  CPacketHandler();
-
-  virtual int OnProcess() = 0;
-  virtual int OnRecvHook(int length, char* data) = 0;
-  virtual void OnRecvOverflow(int length) = 0;
-  virtual void OnRecv(int length) = 0;
-  virtual void OnClose();
-  virtual void OnCloseByReason(int reason);
-  virtual void SetLastError(int error) = 0;
-  virtual void AddSendBytes(int length) = 0;
-  virtual void SetQueue(CPacketQueue* queue) = 0;
-};
 
 class CMCPacketHandler : public CPacketHandler {
 public:
@@ -29,12 +13,7 @@ public:
 
   CMCPacketHandler();
   virtual int OnProcess();
-  virtual int OnRecvHook(int length, char* data);
-  virtual void OnRecvOverflow(int length);
-  virtual void OnRecv(int length);
   virtual void OnClose();
-  virtual void SetLastError(int error);
-  virtual void AddSendBytes(int length);
   virtual void SetQueue(CPacketQueue* queue);
   virtual ~CMCPacketHandler();
 

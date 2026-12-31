@@ -251,9 +251,6 @@ typedef std::tuple<bool, std::string, std::string, int> ProcessResult;
 
 ProcessResult InitializeProcess();
 
-// GLOBAL: gl_00056
-const char* g_globalDSN = "global";
-
 class CProcessThread : public N2Thread {
 private:
   static CProcessThread* m_cpSelf;

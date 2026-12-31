@@ -59,7 +59,7 @@ void CMsvrMgr::Disconnect(int clientId) {
     CMClient* client = it->second;
     client->m_stream->Close("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvrmgr.cpp", 154, false);
     CMsvrAcceptHandler::GetObj()->Free(client->m_stream);
-    fn_00869(client);
+    Free(client);
     m_clients.erase(it);
   }
 }
@@ -93,7 +93,7 @@ void CMsvrMgr::Process() {
   std::map<int, CMClient*>::iterator it = m_clients.begin();
   while (it != m_clients.end()) {
     CMClient* client = it->second;
-    if (client->fn_00847() == -1 && client->m_count < 4) {
+    if (client->Process() == -1 && client->m_count < 4) {
       ++it;
       continue;
     }
@@ -103,7 +103,7 @@ void CMsvrMgr::Process() {
                                           fn_02420(NIPAddr(client->m_ipAddr)));
     client->m_stream->Close("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvrmgr.cpp", 109, false);
     CMsvrAcceptHandler::GetObj()->Free(client->m_stream);
-    fn_00869(client);
+    Free(client);
     it = m_clients.erase(it);
   }
   g_msvrClientCount = m_clients.size();

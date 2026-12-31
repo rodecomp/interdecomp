@@ -10,6 +10,7 @@
 #include <set>
 #include <string>
 
+#include "RagnarokServer/NetLib/PacketHandler.h"
 #include "RagnarokServer/NetLib/PacketQueue.h"
 #include "RagnarokServer/shared/Client.h"
 
@@ -103,22 +104,6 @@ template <class T> void N3Scheduler<T>::Remove(const int in_ID) {
 template <class T> void N3Scheduler<T>::Reset() {
   m_Tasks.clear();
 }
-
-class CPacketHandler {
-public:
-  /* 0004 */ CPacketQueue* m_recvQueue;
-
-  CPacketHandler();
-  virtual int OnProcess() = 0;
-  virtual int OnRecvHook(int length, char* data) = 0;
-  virtual void OnRecvOverflow(int length) = 0;
-  virtual void OnRecv(int length) = 0;
-  virtual void OnClose();
-  virtual void OnCloseByReason(int reason);
-  virtual void SetLastError(int error) = 0;
-  virtual void AddSendBytes(int length) = 0;
-  virtual void SetQueue(CPacketQueue* queue) = 0;
-};
 
 class CZSPacketHandler : public CPacketHandler {
 public:

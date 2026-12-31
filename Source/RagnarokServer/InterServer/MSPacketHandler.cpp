@@ -37,6 +37,7 @@ template class vector<char>;
 #include "RagnarokServer/shared/NIPAddr.h"
 #include "RagnarokServer/InterServer/CManagerAuth.h"
 #include "RagnarokServer/InterServer/IGuildMgr.h"
+#include "RagnarokServer/InterServer/MClient.h"
 #include "RagnarokServer/InterServer/MServerLog.h"
 #include "RagnarokServer/InterServer/ServerExpInfoMgr.h"
 #include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
@@ -184,22 +185,6 @@ static_assert(sizeof(PACKET_IM_EXP_INFO) == 0x12, "");
 static_assert(sizeof(PACKET_IM_GUILD_RESULT) == 0x03, "");
 static_assert(sizeof(PACKET_MI_SHOTDOWN) == 0x1E, "");
 
-class CMClient : public CClient {
-public:
-  /* 0028 */ char unknown_0028[0x18];
-  /* 0040 */ char m_id[24];
-  /* 0058 */ char m_password[24];
-  /* 0070 */ int unknown_0070;
-  /* 0074 */ unsigned long m_ipAddr;
-
-  int fn_00842(char* id, char* password);
-  const char* fn_00843();
-  int fn_00844();
-  int fn_00846();
-  void fn_00848(unsigned long time);
-  void fn_00850(int state);
-};
-
 // GLOBAL: gl_00082
 CServerExpInfoMgr* CServerExpInfoMgr::m_cpSelf = NULL;
 
@@ -211,32 +196,6 @@ CErrorLog g_killAllLog;
 
 // GLOBAL: gl_00085
 CPacketSizeMgr g_packetSizeMgr;
-
-class CMCPacketHandler : public CPacketHandler {
-public:
-  /* 0008 */ short m_oldHeader;
-  /* 000C */ CMClient* m_client;
-
-  virtual int OnRecvHook(int length, char* data);
-  virtual void OnClose();
-  virtual ~CMCPacketHandler();
-
-  int DispatchPacket(short header, int length);
-  void fn_00880(int length);
-  void fn_00881(int length);
-  void fn_00882(int length);
-  void fn_00883(int length);
-  void OnReqServerState(int length);
-  void fn_00885(int length);
-  void fn_00886(const char* data);
-  void fn_00887(const PACKET_MI_REQ_EDIT_EXP2* packet);
-  void fn_00888(const PACKET_MI_REQ_EDIT_EXP* packet);
-  virtual int OnProcess();
-  void SendControlFail(int errorCode, bool addError);
-  void fn_00891(CMClient* client);
-};
-
-static_assert(sizeof(CMCPacketHandler) == 0x10, "");
 
 // OFFSET: 0x0041718A
 // FUNCTION: fn_00875
@@ -307,15 +266,26 @@ int CPacketHandler::OnRecvHook(int length, char* data) {
   return 0;
 }
 
-// FOLDED: fn_01916
-int CMCPacketHandler::OnRecvHook(int length, char* data) {
-  return 0;
+// FOLDED: fn_00679
+void CPacketHandler::OnRecvOverflow(int length) {
+}
+
+// FOLDED: fn_00679
+void CPacketHandler::OnRecv(int length) {
 }
 
 // OFFSET: 0x00417375
 // FUNCTION: fn_00878
 void CPacketHandler::OnCloseByReason(int reason) {
   this->OnClose();
+}
+
+// FOLDED: fn_00679
+void CPacketHandler::SetLastError(int error) {
+}
+
+// FOLDED: fn_00679
+void CPacketHandler::AddSendBytes(int length) {
 }
 
 // OFFSET: 0x0041737D
