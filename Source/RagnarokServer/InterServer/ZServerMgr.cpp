@@ -28,9 +28,10 @@ void CZServerMgr::AddInstantMap(int zsid, const int mapID, const std::string map
   N2SyncObject sync(m_cs);
 
   std::map<int, CZServer*>::iterator it = m_zsvrs.find(zsid);
-  if (it != m_zsvrs.end()) {
-    it->second->AddInstantMap(mapID, mapName, type);
+  if (it == m_zsvrs.end()) {
+    return;
   }
+  it->second->AddInstantMap(mapID, mapName, type);
 }
 
 // OFFSET: 0x0040E5AB
