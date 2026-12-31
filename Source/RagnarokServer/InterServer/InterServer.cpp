@@ -9,6 +9,7 @@
 #include "RagnarokServer/InterServer/CInterServerConfigMgr.h"
 #include "RagnarokServer/InterServer/CIsvrSchedulerIdentity.h"
 #include "RagnarokServer/InterServer/ExpParameter.h"
+#include "RagnarokServer/InterServer/FriendDB.h"
 #include "RagnarokServer/InterServer/GVar.h"
 #include "RagnarokServer/InterServer/ProcessThread.h"
 #include "RagnarokServer/shared/N3DataTransferMgr.h"
@@ -99,6 +100,9 @@ const char* g_interServerConfigFile = ".\\Inter.inf";
 
 // GLOBAL: gl_00126
 int g_maxUserCount;
+
+// GLOBAL: gl_00127
+CFriendDB g_friendDB;
 
 // GLOBAL: gl_00125
 CIGuildInfoDB g_guildInfoDB;

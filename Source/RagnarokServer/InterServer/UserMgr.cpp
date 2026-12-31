@@ -2,6 +2,7 @@
 #include <cstring>
 
 #include "RagnarokServer/InterServer/CClanMgr.h"
+#include "RagnarokServer/InterServer/FriendDB.h"
 #include "RagnarokServer/InterServer/IGuildMgr.h"
 #include "RagnarokServer/InterServer/InterServer.h"
 #include "RagnarokServer/InterServer/PartyMgr.h"
@@ -43,6 +44,16 @@ template <>
 _Tree<UserAIDTraits>::iterator _Tree<UserAIDTraits>::find(const unsigned long& _Keyval) {
   iterator _Where = lower_bound(_Keyval);
   return (_Where == end() || _DEBUG_LT_PRED(this->_Getcomp(), _Keyval, this->_Key(_Where._Ptr)) ? end() : _Where);
+}
+
+// OFFSET: 0x004051F4
+// FUNCTION: fn_00246
+template <>
+void deque<CUserData*>::push_back(CUserData* const& _Val) {
+  this->_Orphan_all();
+  _PUSH_BACK_BEGIN;
+  _Alty_traits::construct(this->_Getal(), _Unfancy(this->_Map()[_Block] + _Newoff % _DEQUESIZ), _Val);
+  _PUSH_BACK_END;
 }
 }
 
@@ -135,6 +146,41 @@ CUserMgr::CUserMgr() : CRecycleObjMgr<CUserData>(100) {
 CUserMgr::~CUserMgr() {
 }
 
+// OFFSET: 0x00428928
+// FUNCTION: fn_01333
+void CUserMgr::fn_01333(unsigned long AID, unsigned long GID, unsigned long friendAID, unsigned long friendGID) {
+  CUserData* user = SearchUser(AID, GID);
+  if (user == NULL) {
+    return;
+  }
+  CUserData* friendUser = SearchUser(friendAID, friendGID);
+  if (friendUser == NULL) {
+    return;
+  }
+
+  if (g_userMgr.fn_01345(AID, GID, friendGID) == true) {
+    SendAddFriendResult(user->m_zoneServerID, AID, 6, friendAID, friendGID, friendUser->m_characterName);
+    return;
+  }
+  if (user->m_friendCount >= CUserData::MAX_FRIENDS) {
+    SendAddFriendResult(user->m_zoneServerID, AID, 2, friendAID, friendGID, friendUser->m_characterName);
+    SendAddFriendResult(friendUser->m_zoneServerID, friendAID, 3, AID, GID, user->m_characterName);
+    return;
+  }
+  if (friendUser->m_friendCount >= CUserData::MAX_FRIENDS) {
+    SendAddFriendResult(user->m_zoneServerID, AID, 3, friendAID, friendGID, friendUser->m_characterName);
+    SendAddFriendResult(friendUser->m_zoneServerID, friendAID, 2, AID, GID, user->m_characterName);
+    return;
+  }
+
+  AddFriend(friendAID, friendGID, friendUser->m_characterName, user->m_friends, user->m_friendCount);
+  g_friendDB.InsertFriend(GID, friendGID, friendAID);
+  AddFriend(AID, GID, user->m_characterName, friendUser->m_friends, friendUser->m_friendCount);
+  g_friendDB.InsertFriend(friendGID, GID, AID);
+  SendAddFriendResult(user->m_zoneServerID, AID, 0, friendAID, friendGID, friendUser->m_characterName, user->m_friendCount);
+  SendAddFriendResult(friendUser->m_zoneServerID, friendAID, 0, AID, GID, user->m_characterName, friendUser->m_friendCount);
+}
+
 // OFFSET: 0x00428A92
 // FUNCTION: fn_01334
 BOOL CUserMgr::AddFriend(unsigned long AID, unsigned long GID, const char* characterName, FriendInfo* friends, int& friendCount) {
@@ -224,6 +270,36 @@ BOOL CUserMgr::fn_01335(int zoneServerID, const CUserData* user) {
 // FUNCTION: fn_04770
 CUserData* CUserMgr::AllocUser() {
   return Alloc();
+}
+
+// OFFSET: 0x00428D99
+// FUNCTION: fn_01337
+void CUserMgr::fn_01337(unsigned long AID, unsigned long friendAID, unsigned long friendGID) {
+  CUserData* user = SearchUser(AID, 0);
+  CUserData* friendUser = SearchUser(friendAID, friendGID);
+  if (user == NULL) {
+    return;
+  }
+
+  g_friendDB.DeleteFriend(user->m_GID, friendGID);
+  DeleteFriend(friendAID, friendGID, user->m_friends, user->m_friendCount);
+  SendDeleteFriend(user->m_zoneServerID, user->m_AID, friendAID, friendGID);
+
+  if (g_friendDB.DeleteFriend(friendGID, user->m_GID) == 0) {
+    FriendInfo friends[CUserData::MAX_FRIENDS];
+    memset(friends, 0, sizeof(friends));
+    int friendCount = g_friendDB.GetFriends(friendGID, friends);
+    if (friendCount > CUserData::MAX_FRIENDS) {
+      friendCount = CUserData::MAX_FRIENDS;
+    }
+    DeleteFriend(user->m_AID, user->m_GID, friends, friendCount);
+    g_friendDB.SaveFriend(friendGID, friends, friendCount);
+  }
+
+  if (friendUser != NULL) {
+    DeleteFriend(user->m_AID, user->m_GID, friendUser->m_friends, friendUser->m_friendCount);
+    SendDeleteFriend(friendUser->m_zoneServerID, friendAID, user->m_AID, user->m_GID);
+  }
 }
 
 // OFFSET: 0x00428EFC

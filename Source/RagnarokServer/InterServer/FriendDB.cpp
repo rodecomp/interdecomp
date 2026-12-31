@@ -4,6 +4,7 @@
 #include <cstring>
 #include <set>
 #include <string>
+#include "RagnarokServer/InterServer/FriendDB.h"
 #include "RagnarokServer/InterServer/PartyDB.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 
@@ -116,38 +117,15 @@ public:
   void fn_02260();
 };
 
-struct FriendInfo {
-  /* 0000 */ unsigned long AID;
-  /* 0004 */ unsigned long GID;
-};
-
 struct FriendRecord {
   /* 0000 */ unsigned long AID;
   /* 0004 */ unsigned long GID;
   /* 0008 */ char unknown_0008[24];
 };
 
-static_assert(sizeof(FriendInfo) == 8, "");
 static_assert(sizeof(FriendRecord) == 0x20, "");
 
 enum { MAX_FRIENDS_LIST = 40 };
-
-class CFriendDB {
-public:
-  CFriendDB();
-  virtual ~CFriendDB();
-
-  bool InsertFriend(unsigned long GID, unsigned long friendGID, unsigned long friendAID);
-  int DeleteFriend(unsigned long GID, unsigned long friendGID);
-  void DeleteFriends(unsigned long GID);
-  int GetFriends(unsigned long GID, FriendInfo* friends);
-  int GetFriendsRebuild(unsigned long GID, FriendInfo* friends);
-  int MigrateFriends(unsigned long GID, FriendInfo* friends);
-  void SaveFriend(unsigned long GID, const FriendInfo* friends, int count);
-};
-
-// GLOBAL: gl_00127
-CFriendDB g_friendDB;
 
 // OFFSET: 0x00424AAB
 // FUNCTION: fn_01256

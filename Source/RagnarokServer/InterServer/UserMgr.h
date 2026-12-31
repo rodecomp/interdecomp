@@ -8,12 +8,7 @@
 #include <set>
 #include <string>
 
-struct FriendInfo {
-  /* 0000 */ unsigned long AID;
-  /* 0004 */ unsigned long GID;
-};
-
-static_assert(sizeof(FriendInfo) == 8, "");
+#include "RagnarokServer/InterServer/FriendDB.h"
 
 #pragma pack(push, 1)
 class CUserData {
