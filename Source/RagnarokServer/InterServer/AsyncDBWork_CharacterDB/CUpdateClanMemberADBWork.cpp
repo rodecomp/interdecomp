@@ -6,12 +6,18 @@
 #include "RagnarokServer/InterServer/AsyncDBWork_CharacterDB/CUpdateClanMemberADBWork.h"
 #include "RagnarokServer/InterServer/CClanMgr.h"
 #include "RagnarokServer/shared/N3ODBCHandler.h"
+#include "RagnarokServer/shared/TimeValue.h"
 
 // OFFSET: 0x0040137B
 // FUNCTION: fn_00030
 CUpdateClanMemberADBWork::CUpdateClanMemberADBWork() : m_AID(0), m_GID(0), m_clanID(0), m_type(0) {
   this->SetName("CUpdateClanMemberADBWork");
   this->Reset();
+}
+
+// OFFSET: 0x004015AA
+// FUNCTION: fn_00038
+TimeValue::~TimeValue() {
 }
 
 // OFFSET: 0x004015AB
