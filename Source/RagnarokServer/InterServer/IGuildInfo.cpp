@@ -660,7 +660,7 @@ CIGuildInfo::~CIGuildInfo() {
 
 // OFFSET: 0x0041984A
 // FUNCTION: fn_00951
-void CIGuildInfo::fn_00951(unsigned long zsid) {
+void CIGuildInfo::AddZServerUser(unsigned long zsid) {
   if (m_isBroadcastAll == 1) {
     return;
   }
@@ -675,13 +675,13 @@ void CIGuildInfo::fn_00951(unsigned long zsid) {
     info.zsid = zsid;
     info.userCount = 1;
     m_zServers.insert(std::pair<const unsigned long, ZServerInfo>(zsid, info));
-    fn_00972(zsid);
+    SendGuildInfo(zsid);
   }
 }
 
 // OFFSET: 0x004198BF
 // FUNCTION: fn_00952
-BOOL CIGuildInfo::fn_00952(unsigned long GDID) {
+BOOL CIGuildInfo::LoadGuildInfo(unsigned long GDID) {
   GUILDINFO info;
   BOOL result = g_guildInfoDB.GetGuildInfo(GDID, &info);
   if (info.Level >= 50) {
@@ -695,11 +695,11 @@ BOOL CIGuildInfo::fn_00952(unsigned long GDID) {
   LoadAllyInfo(GDID);
   LoadBanishInfo(GDID);
   if (result) {
-    result = fn_00966(GDID);
+    result = LoadPositionInfo(GDID);
   }
 
   if (GetGuildWarEnabled(0) && result) {
-    fn_00971(FALSE);
+    LoadSkillInfo(FALSE);
   }
 
   return result;
@@ -737,7 +737,7 @@ void CIGuildInfo::BanMember(PACKET_ZI_REQ_BAN_GUILD* packet) {
       }
 
       if (!g_guildInfoDB.DeleteGuildMInfo(packet->GID)) {
-        fn_00967("Guild Ban DB Failed\n", 591, "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfo.cpp");
+        GuildErrorLog("Guild Ban DB Failed\n", 591, "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfo.cpp");
         return;
       }
 
@@ -752,7 +752,7 @@ void CIGuildInfo::BanMember(PACKET_ZI_REQ_BAN_GUILD* packet) {
       }
     }
 
-    fn_00993(packet->AID, "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0");
+    UpdateMemberMap(packet->AID, "\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0");
 
     PACKET_IZ_ACK_BAN_GUILD ack;
     ack.PacketType = 0x2EF7;
@@ -760,11 +760,11 @@ void CIGuildInfo::BanMember(PACKET_ZI_REQ_BAN_GUILD* packet) {
     ack.GDID = packet->GDID;
     ack.GID = packet->GID;
     memcpy(ack.Reason, packet->Reason, sizeof(ack.Reason));
-    fn_00988(-1, sizeof(ack), &ack);
+    SendPacket(-1, sizeof(ack), &ack);
 
     CUserData* user = g_userMgr.SearchUser(packet->AID, packet->GID);
     if (user != NULL) {
-      fn_00984(user->m_zoneServerID);
+      RemoveZServerUser(user->m_zoneServerID);
     }
 
     m_GuildMInfoMPool.Free(member);
@@ -795,11 +795,11 @@ BOOL CIGuildInfo::UpdateMemberStatus(int zsid, unsigned long AID, int GID, int s
   CGuild::UpdateMemberStatus(status, GID, user->m_job, user->m_level, user->m_sex, user->m_head, user->m_headPalette, 0);
 
   if (status == 1) {
-    fn_00951(zsid);
-    fn_00988(-1, sizeof(packet), &packet);
+    AddZServerUser(zsid);
+    SendPacket(-1, sizeof(packet), &packet);
   } else {
-    fn_00988(-1, sizeof(packet), &packet);
-    fn_00984(zsid);
+    SendPacket(-1, sizeof(packet), &packet);
+    RemoveZServerUser(zsid);
   }
 
   return TRUE;
@@ -852,7 +852,7 @@ BOOL CIGuildInfo::LeaveMember(int zsid, PACKET_ZI_REQ_LEAVE_GUILD* packet) {
 
       char mapName[16];
       strcpy(mapName, "");
-      fn_00993(packet->AID, mapName);
+      UpdateMemberMap(packet->AID, mapName);
 
       PACKET_IZ_ACK_LEAVE_GUILD ack;
       ack.PacketType = 0x2EF8;
@@ -860,8 +860,8 @@ BOOL CIGuildInfo::LeaveMember(int zsid, PACKET_ZI_REQ_LEAVE_GUILD* packet) {
       ack.GDID = m_GDID;
       ack.GID = packet->GID;
       memcpy(ack.Reason, packet->Reason, sizeof(ack.Reason));
-      fn_00988(-1, sizeof(ack), &ack);
-      fn_00984(zsid);
+      SendPacket(-1, sizeof(ack), &ack);
+      RemoveZServerUser(zsid);
 
       m_GuildMInfoMPool.Free(*it);
       m_guildMInfo.erase(it);
@@ -882,7 +882,7 @@ BOOL CIGuildInfo::DeleteRelatedGuild(int GDID, int opponentGDID, int relation) {
   packet.PacketType = 0x2969;
   packet.OpponentGDID = opponentGDID;
   packet.Relation = relation;
-  fn_00988(-1, sizeof(packet), &packet);
+  SendPacket(-1, sizeof(packet), &packet);
   return TRUE;
 }
 
@@ -896,12 +896,12 @@ BOOL CIGuildInfo::DisorganizeGuild(int zsid, int GDID, int AID, int GID) {
     packet.GID = GID;
     packet.PacketType = 0x294B;
     packet.result = 2;
-    fn_00988(zsid, sizeof(packet), &packet);
+    SendPacket(zsid, sizeof(packet), &packet);
     return FALSE;
   }
 
   DeleteMember(GID);
-  fn_00992(1, zsid, AID, GID, 0, 0);
+  UpdateCharGDID(1, zsid, AID, GID, 0, 0);
 
   if (!g_guildInfoDB.DeleteGuildAllyInfo(GDID)) {
     return FALSE;
@@ -937,7 +937,7 @@ BOOL CIGuildInfo::DisorganizeGuild(int zsid, int GDID, int AID, int GID) {
   packet.GID = GID;
   packet.PacketType = 0x294B;
   packet.result = 0;
-  fn_00988(zsid, sizeof(packet), &packet);
+  SendPacket(zsid, sizeof(packet), &packet);
   return TRUE;
 }
 
@@ -1028,7 +1028,7 @@ void CIGuildInfo::UpdateNotice(PACKET_ZI_GUILD_NOTICE* packet) {
   memcpy(notice.Notice, packet->Notice, sizeof(notice.Notice));
   memcpy(notice.Subject, packet->Subject, sizeof(notice.Subject));
   notice.PacketType = 0x2960;
-  fn_00988(-1, sizeof(notice), &notice);
+  SendPacket(-1, sizeof(notice), &notice);
 }
 
 // OFFSET: 0x0041A2B2
@@ -1091,7 +1091,7 @@ BOOL CIGuildInfo::LoadMemberInfo(int GDID) {
 
 // OFFSET: 0x0041A46B
 // FUNCTION: fn_00966
-BOOL CIGuildInfo::fn_00966(int GDID) {
+BOOL CIGuildInfo::LoadPositionInfo(int GDID) {
   int size = 0;
   char buffer[3072] = {0};
   if (g_guildInfoDB.GetGuildMPosition(GDID, &size, reinterpret_cast<GUILDMPOSITION*>(buffer))) {
@@ -1115,7 +1115,7 @@ BOOL CIGuildInfo::fn_00966(int GDID) {
 
 // OFFSET: 0x0041A54B
 // FUNCTION: fn_00967
-void CIGuildInfo::fn_00967(const char* message, int line, const char* file) {
+void CIGuildInfo::GuildErrorLog(const char* message, int line, const char* file) {
   if (message != NULL) {
     FILE* fp = fopen("GuildError.txt", "a");
     if (fp != NULL) {
@@ -1169,7 +1169,7 @@ void CIGuildInfo::AckJoinGuild(int zsid, int GID, int AID, char answer) {
     packet.PacketType = 0x2954;
     packet.Answer = 1;
     packet.AID = inviterAID;
-    fn_00988(zsid, sizeof(packet), &packet);
+    SendPacket(zsid, sizeof(packet), &packet);
     return;
   }
 
@@ -1180,7 +1180,7 @@ void CIGuildInfo::AckJoinGuild(int zsid, int GID, int AID, char answer) {
     packet.PacketType = 0x2954;
     packet.Answer = 1;
     packet.AID = inviterAID;
-    fn_00988(zsid, sizeof(packet), &packet);
+    SendPacket(zsid, sizeof(packet), &packet);
     return;
   }
 
@@ -1189,7 +1189,7 @@ void CIGuildInfo::AckJoinGuild(int zsid, int GID, int AID, char answer) {
     packet.PacketType = 0x2954;
     packet.Answer = 0;
     packet.AID = inviterAID;
-    fn_00988(zsid, sizeof(packet), &packet);
+    SendPacket(zsid, sizeof(packet), &packet);
     return;
   }
 
@@ -1199,7 +1199,7 @@ void CIGuildInfo::AckJoinGuild(int zsid, int GID, int AID, char answer) {
     packet.PacketType = 0x2954;
     packet.Answer = 3;
     packet.AID = AID;
-    fn_00988(zsid, sizeof(packet), &packet);
+    SendPacket(zsid, sizeof(packet), &packet);
     return;
   }
 
@@ -1226,9 +1226,9 @@ void CIGuildInfo::AckJoinGuild(int zsid, int GID, int AID, char answer) {
   memberPacket.GDID = m_GDID;
   memberPacket.PacketType = 0x2967;
   memberPacket.Info = *member;
-  fn_00988(-1, sizeof(memberPacket), &memberPacket);
+  SendPacket(-1, sizeof(memberPacket), &memberPacket);
   UpdateMemberStatus(zsid, AID, GID, 1);
-  fn_00992(0, zsid, AID, GID, m_GDID, m_emblemVersion);
+  UpdateCharGDID(0, zsid, AID, GID, m_GDID, m_emblemVersion);
 
   PACKET_IZ_ACK_JOIN_GUILD ack;
   ack.PacketType = 0x2954;
@@ -1236,12 +1236,12 @@ void CIGuildInfo::AckJoinGuild(int zsid, int GID, int AID, char answer) {
   ack.InviterAID = inviterAID;
   ack.GDID = m_GDID;
   ack.AID = AID;
-  fn_00988(zsid, sizeof(ack), &ack);
+  SendPacket(zsid, sizeof(ack), &ack);
 }
 
 // OFFSET: 0x0041A983
 // FUNCTION: fn_00972
-void CIGuildInfo::fn_00972(int zsid) {
+void CIGuildInfo::SendGuildInfo(int zsid) {
   PACKET_IZ_GUILDINFO infoPacket;
   infoPacket.PacketType = 0x2956;
   infoPacket.GDID = m_GDID;
@@ -1264,14 +1264,14 @@ void CIGuildInfo::fn_00972(int zsid) {
   infoPacket.info.LastMasterChangeTime = m_lastMasterChangeTime;
   infoPacket.info.Point = m_point;
   strcpy(infoPacket.info.Desc, m_desc);
-  fn_00988(zsid, sizeof(infoPacket), &infoPacket);
+  SendPacket(zsid, sizeof(infoPacket), &infoPacket);
 
   PACKET_IZ_GUILD_NOTICE notice;
   notice.PacketType = 0x2960;
   notice.GDID = m_GDID;
   memcpy(notice.Notice, m_guildNotice.Notice, sizeof(notice.Notice));
   memcpy(notice.Subject, m_guildNotice.Subject, sizeof(notice.Subject));
-  fn_00988(zsid, sizeof(notice), &notice);
+  SendPacket(zsid, sizeof(notice), &notice);
 
   char members[MAXGUILD_MINFO * sizeof(GUILDMINFO)];
   int size = 0;
@@ -1290,8 +1290,8 @@ void CIGuildInfo::fn_00972(int zsid) {
   memberPacket.PacketType = 0x2957;
   memberPacket.PacketLength = size + sizeof(memberPacket);
   memberPacket.GDID = m_GDID;
-  fn_00988(zsid, sizeof(memberPacket), &memberPacket);
-  fn_00988(zsid, size, members);
+  SendPacket(zsid, sizeof(memberPacket), &memberPacket);
+  SendPacket(zsid, size, members);
 
   char buffer[10240];
   size = 0;
@@ -1304,8 +1304,8 @@ void CIGuildInfo::fn_00972(int zsid) {
   allyPacket.PacketType = 0x2958;
   allyPacket.PacketLength = size + sizeof(allyPacket);
   allyPacket.GDID = m_GDID;
-  fn_00988(zsid, sizeof(allyPacket), &allyPacket);
-  fn_00988(zsid, size, buffer);
+  SendPacket(zsid, sizeof(allyPacket), &allyPacket);
+  SendPacket(zsid, size, buffer);
 
   size = 0;
   for (std::vector<GUILDBANISHINFO*>::iterator it = m_guildBanishInfo.begin(); it != m_guildBanishInfo.end(); ++it) {
@@ -1317,8 +1317,8 @@ void CIGuildInfo::fn_00972(int zsid) {
   banishPacket.PacketType = 0x2959;
   banishPacket.PacketLength = size + sizeof(banishPacket);
   banishPacket.GDID = m_GDID;
-  fn_00988(zsid, sizeof(banishPacket), &banishPacket);
-  fn_00988(zsid, size, buffer);
+  SendPacket(zsid, sizeof(banishPacket), &banishPacket);
+  SendPacket(zsid, size, buffer);
 
   size = 0;
   for (std::vector<GUILDMPOSITION*>::iterator it = m_guildMPosition.begin(); it != m_guildMPosition.end(); ++it) {
@@ -1330,8 +1330,8 @@ void CIGuildInfo::fn_00972(int zsid) {
   positionPacket.GDID = m_GDID;
   positionPacket.PacketLength = size + sizeof(positionPacket);
   positionPacket.PacketType = 0x295A;
-  fn_00988(zsid, sizeof(positionPacket), &positionPacket);
-  fn_00988(zsid, size, buffer);
+  SendPacket(zsid, sizeof(positionPacket), &positionPacket);
+  SendPacket(zsid, size, buffer);
 
   SendSkillInfo(zsid);
 }
@@ -1346,14 +1346,14 @@ void CIGuildInfo::SendSkillInfo(int zsid) {
     packet.PacketType = 0x2984;
     packet.SkillPoint = m_skillPoint;
     packet.GDID = m_GDID;
-    fn_00988(zsid, sizeof(packet), &packet);
-    fn_00988(zsid, m_skillDataLength, m_skillData);
+    SendPacket(zsid, sizeof(packet), &packet);
+    SendPacket(zsid, m_skillDataLength, m_skillData);
   }
 }
 
 // OFFSET: 0x0041ADEA
 // FUNCTION: fn_00974
-void CIGuildInfo::fn_00974(PACKET_ZI_GUILD_EXP* packet) {
+void CIGuildInfo::OnAddExp(PACKET_ZI_GUILD_EXP* packet) {
   if (packet->Exp < 0) {
     return;
   }
@@ -1370,7 +1370,7 @@ void CIGuildInfo::fn_00974(PACKET_ZI_GUILD_EXP* packet) {
     ++m_skillPoint;
     m_exp = exp - nextExp;
     g_guildInfoDB.UpdateGuildInfo(this);
-    fn_00972(-1);
+    SendGuildInfo(-1);
   } else {
     PACKET_IZ_GUILD_EXP sendPacket;
     sendPacket.PacketType = 0x296E;
@@ -1378,7 +1378,7 @@ void CIGuildInfo::fn_00974(PACKET_ZI_GUILD_EXP* packet) {
     sendPacket.GDID = packet->GDID;
     sendPacket.GID = packet->GID;
     sendPacket.MaxUserNum = m_maxUserNum;
-    fn_00988(-1, sizeof(sendPacket), &sendPacket);
+    SendPacket(-1, sizeof(sendPacket), &sendPacket);
   }
 }
 
@@ -1389,7 +1389,7 @@ void CIGuildInfo::UpdateSkillInfo(PACKET_ZI_GUILD_SKILL* packet) {
     memcpy(m_skillData, packet->Data, packet->PacketLength - 12);
     m_skillDataLength = packet->PacketLength - 12;
     m_skillPoint = packet->SkillPoint;
-    fn_00987();
+    SaveSkillInfo();
     SendSkillInfo(-1);
   }
 }
@@ -1402,7 +1402,7 @@ void CIGuildInfo::AddJoinRequest(PACKET_ZI_REQ_JOIN_GUILD* packet) {
 
 // OFFSET: 0x0041AF0B
 // FUNCTION: fn_00977
-void CIGuildInfo::fn_00977(unsigned long now) {
+void CIGuildInfo::Process(unsigned long now) {
   if (!m_isActive) {
     return;
   }
@@ -1488,12 +1488,12 @@ void CIGuildInfo::ChangeMemberPosition(PACKET_ZI_REQ_CHANGE_MEMBERPOS* packet, u
       UpdateMemberChangePos(master.GID, master.PositionID);
       memcpy(&ack->Data[sizeof(member)], &master, sizeof(master));
       ack->PacketLength += sizeof(master);
-      fn_00988(-1, ack->PacketLength, buffer);
+      SendPacket(-1, ack->PacketLength, buffer);
 
       m_lastMasterChangeTime = _time32(NULL);
       fn_02225(member.GID);
       g_guildInfoDB.UpdateGuildInfo(this);
-      fn_00972(-1);
+      SendGuildInfo(-1);
       return;
     }
 
@@ -1514,7 +1514,7 @@ void CIGuildInfo::ChangeMemberPosition(PACKET_ZI_REQ_CHANGE_MEMBERPOS* packet, u
     memcpy(&ack->Data[i * sizeof(member)], &member, sizeof(member));
   }
 
-  fn_00988(-1, ack->PacketLength, buffer);
+  SendPacket(-1, ack->PacketLength, buffer);
 }
 
 // OFFSET: 0x0041B2CE
@@ -1584,7 +1584,7 @@ void CIGuildInfo::ChangePositionInfo(PACKET_ZI_REQ_CHANGE_POSITIONINFO* packet, 
   ack->PacketLength = size + 12;
   ack->PacketType = 0x294D;
   memcpy(ack->Data, packet->Positions, size);
-  fn_00988(-1, ack->PacketLength, buffer);
+  SendPacket(-1, ack->PacketLength, buffer);
 }
 
 // OFFSET: 0x0041B567
@@ -1597,11 +1597,11 @@ void CIGuildInfo::ChangeMoney(PACKET_ZI_CHANGE_GUILD_MONEY* packet) {
     int money = m_money - packet->Money;
     m_money = money;
     moneyPacket.Money = money;
-    fn_00988(-1, sizeof(moneyPacket), &moneyPacket);
+    SendPacket(-1, sizeof(moneyPacket), &moneyPacket);
     return;
   }
 
-  int result = fn_02230(packet->Money, packet->Type);
+  int result = UpdateMoney(packet->Money, packet->Type);
 
   PACKET_IZ_ACK_CHANGE_GUILD_MONEY ack;
   ack.PacketType = 0x2977;
@@ -1620,13 +1620,13 @@ void CIGuildInfo::ChangeMoney(PACKET_ZI_CHANGE_GUILD_MONEY* packet) {
     moneyPacket.GDID = packet->GDID;
     moneyPacket.PacketType = 0x2979;
     moneyPacket.Money = m_money;
-    fn_00988(-1, sizeof(moneyPacket), &moneyPacket);
+    SendPacket(-1, sizeof(moneyPacket), &moneyPacket);
   }
 }
 
 // OFFSET: 0x0041B646
 // FUNCTION: fn_00981
-int CIGuildInfo::fn_00981() {
+int CIGuildInfo::RefreshGuildInfo() {
   GUILDINFO info;
   int result = g_guildInfoDB.GetGuildInfo(m_GDID, &info);
   if (info.Level >= 50) {
@@ -1658,7 +1658,7 @@ BOOL CIGuildInfo::ReloadAllyInfo() {
     }
   }
 
-  fn_00972(-1);
+  SendGuildInfo(-1);
   return TRUE;
 }
 
@@ -1674,13 +1674,13 @@ BOOL CIGuildInfo::ReloadGuildInfo() {
     SetGuildInfo(&info);
   }
 
-  fn_00972(-1);
+  SendGuildInfo(-1);
   return TRUE;
 }
 
 // OFFSET: 0x0041B7F0
 // FUNCTION: fn_00984
-void CIGuildInfo::fn_00984(unsigned long zsid) {
+void CIGuildInfo::RemoveZServerUser(unsigned long zsid) {
   if (m_isBroadcastAll == 1) {
     return;
   }
@@ -1706,7 +1706,7 @@ void CIGuildInfo::DeleteZServer(unsigned long zsid) {
 
 // OFFSET: 0x0041B8FD
 // FUNCTION: fn_00988
-void CIGuildInfo::fn_00988(int zsid, short length, void* buffer) {
+void CIGuildInfo::SendPacket(int zsid, short length, void* buffer) {
   if (m_isBroadcastAll == 1) {
     CZsvrMgr::GetObj()->SendAll(length, static_cast<const char*>(buffer));
     return;
@@ -1723,9 +1723,9 @@ void CIGuildInfo::fn_00988(int zsid, short length, void* buffer) {
 
 // OFFSET: 0x0041B96D
 // FUNCTION: fn_00989
-void CIGuildInfo::fn_00989(int isBroadcastAll) {
+void CIGuildInfo::SetBroadcastAll(int isBroadcastAll) {
   m_isBroadcastAll = isBroadcastAll;
-  fn_00972(-1);
+  SendGuildInfo(-1);
 }
 
 // OFFSET: 0x0041B984
@@ -1753,7 +1753,7 @@ int CompareMemberPosition(const void* left, const void* right) {
 
 // OFFSET: 0x0041BA08
 // FUNCTION: fn_00992
-void CIGuildInfo::fn_00992(char type, int zsid, int AID, int GID, int GDID, int emblemVersion) {
+void CIGuildInfo::UpdateCharGDID(char type, int zsid, int AID, int GID, int GDID, int emblemVersion) {
   PACKET_IZ_UPDATE_GDID packet;
   packet.PacketType = 0x295D;
   packet.Type = type;
@@ -1791,28 +1791,28 @@ void CIGuildInfo::fn_00992(char type, int zsid, int AID, int GID, int GDID, int 
     packet.GuildName[0] = '\0';
   }
 
-  fn_00988(zsid, sizeof(packet), &packet);
+  SendPacket(zsid, sizeof(packet), &packet);
 }
 
 // OFFSET: 0x0041BADF
 // FUNCTION: fn_00993
-void CIGuildInfo::fn_00993(int AID, const char* mapName) {
+void CIGuildInfo::UpdateMemberMap(int AID, const char* mapName) {
   PACKET_IZ_GUILD_MEMBER_MAP_CHANGE packet;
   packet.PacketType = 0x2991;
   packet.AID = AID;
   packet.GDID = m_GDID;
   memcpy(packet.MapName, mapName, sizeof(packet.MapName));
-  fn_00988(-1, sizeof(packet), &packet);
+  SendPacket(-1, sizeof(packet), &packet);
 }
 
 // OFFSET: 0x0040F6F4
 // FUNCTION: fn_00679
-void CIGuildInfo::fn_00679(int unused) {
+void CIGuildInfo::OutGuildInfo(int unused) {
 }
 
 // OFFSET: 0x0041A884
 // FUNCTION: fn_00971
-BOOL CIGuildInfo::fn_00971(BOOL isBroadcast) {
+BOOL CIGuildInfo::LoadSkillInfo(BOOL isBroadcast) {
   m_skillDataLength = g_guildSkillDB.GetGuildSkill(m_GDID, m_skillData, &m_skillPoint);
   if (m_skillDataLength != 0 && m_skillDataLength != sizeof(g_guildSkillTable)) {
     int length = 5 * sizeof(GUILD_SKILL);
@@ -1821,7 +1821,7 @@ BOOL CIGuildInfo::fn_00971(BOOL isBroadcast) {
       length += sizeof(GUILD_SKILL);
     }
     m_skillDataLength = length;
-    fn_00987();
+    SaveSkillInfo();
   }
 
   if (m_skillDataLength == 0) {
@@ -1833,7 +1833,7 @@ BOOL CIGuildInfo::fn_00971(BOOL isBroadcast) {
       length += sizeof(GUILD_SKILL);
     }
     m_skillDataLength = length;
-    fn_00987();
+    SaveSkillInfo();
   }
 
   int level = 0;
@@ -1847,7 +1847,7 @@ BOOL CIGuildInfo::fn_00971(BOOL isBroadcast) {
 
 // OFFSET: 0x0041B8C6
 // FUNCTION: fn_00987
-void CIGuildInfo::fn_00987() {
+void CIGuildInfo::SaveSkillInfo() {
   if (m_GDID > 0 && m_skillPoint < 100) {
     unknown_0384 = g_guildSkillDB.UpdateGuildSkill(m_GDID, m_skillData, m_skillDataLength, m_skillPoint);
   }

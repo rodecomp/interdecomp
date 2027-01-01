@@ -24,7 +24,7 @@ void CAsyncWorkSample::Set() {
 
 // OFFSET: 0x0042B757
 // FUNCTION: fn_01452
-void CAsyncWorkSample::fn_00038() {
+void CAsyncWorkSample::OnComplete() {
   ::Sleep(0);
 }
 

@@ -26,7 +26,7 @@ public:
   bool isOK() const {
     return m_bOK;
   }
-  void fn_00856(const char* format, ...);
+  void WriteFmt(const char* format, ...);
 };
 
 static_assert(sizeof(CMServerLog) == 0x124, "");

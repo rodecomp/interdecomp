@@ -111,18 +111,18 @@ public:
     return m_RequestZSID;
   }
   std::string GetName();
-  std::string fn_01280();
-  std::string fn_01515();
-  unsigned long fn_01524(const int in_Type);
-  void fn_01516(const unsigned long in_AID, const unsigned long in_GID);
-  void fn_01517(const unsigned long in_AID, const unsigned long in_GID);
-  void fn_01518(const unsigned long in_GID, const unsigned long in_AID);
-  void fn_01519();
+  std::string GetMemorialDungeonName();
+  std::string GetPartyName();
+  unsigned long GetTimerTime(const int in_Type);
+  void PlayerEnter(const unsigned long in_AID, const unsigned long in_GID);
+  void PlayerLeave(const unsigned long in_AID, const unsigned long in_GID);
+  void PlayerKick(const unsigned long in_GID, const unsigned long in_AID);
+  void Process();
 
 private:
-  void fn_01520(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
-  void fn_01521(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
-  void fn_01522(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
+  void ProcessCreate(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
+  void ProcessDestroy(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
+  void ProcessRun(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
   void InsertTimer(const unsigned int in_Time, const int in_Type);
   void ProcessTimer();
 };

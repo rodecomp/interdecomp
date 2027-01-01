@@ -572,7 +572,7 @@ CClanMgr::~CClanMgr() {
 // OFFSET: 0x004239E4
 // FUNCTION: fn_01214
 void CClanMgr::AddClanMember(int clanID, int AID, int GID) {
-  unsigned short memberCount = fn_01223(clanID, AID, GID);
+  unsigned short memberCount = InsertMember(clanID, AID, GID);
   unsigned short onlineCount = InsertOnlineMember(clanID, AID, GID);
 
   PACKET_IZ_CLAN_MEMBER packet;
@@ -581,7 +581,7 @@ void CClanMgr::AddClanMember(int clanID, int AID, int GID) {
   packet.m_GID = GID;
   int zoneServerID = g_userMgr.SearchZoneServerID(GID, AID);
   CZsvrMgr::GetObj()->Send(zoneServerID, sizeof(packet), reinterpret_cast<const char*>(&packet));
-  fn_01231(clanID, onlineCount, memberCount);
+  SendConnectInfo(clanID, onlineCount, memberCount);
 }
 
 // OFFSET: 0x00423A6C
@@ -596,7 +596,7 @@ void CClanMgr::DeleteClanMember(int AID, int clanID, int GID) {
   packet.m_GID = GID;
   int zoneServerID = g_userMgr.SearchZoneServerID(GID, AID);
   CZsvrMgr::GetObj()->Send(zoneServerID, sizeof(packet), reinterpret_cast<const char*>(&packet));
-  fn_01231(clanID, onlineCount, memberCount);
+  SendConnectInfo(clanID, onlineCount, memberCount);
 }
 
 // OFFSET: 0x00423AEE
@@ -605,10 +605,10 @@ void CClanMgr::UpdateClanMember(int clanID, int AID, int GID, int type) {
   std::map<unsigned long, std::list<std::pair<int, int>>>& clans = m_ClanMembers;
   if (type == 0) {
     unsigned short onlineCount = InsertOnlineMember(clanID, AID, GID);
-    fn_01231(clanID, onlineCount, clans[clanID].size());
+    SendConnectInfo(clanID, onlineCount, clans[clanID].size());
   } else if (type == 1) {
     unsigned short onlineCount = RemoveOnlineMember(clanID, GID);
-    fn_01231(clanID, onlineCount, clans[clanID].size());
+    SendConnectInfo(clanID, onlineCount, clans[clanID].size());
   }
 }
 
@@ -640,7 +640,7 @@ bool CClanMgr::CreateInstance() {
   m_cpSelf = new (std::nothrow) CClanMgr();
   if (m_cpSelf == NULL)
     return false;
-  if (m_cpSelf->isOK() && m_cpSelf->fn_01224())
+  if (m_cpSelf->isOK() && m_cpSelf->LoadFromDB())
     return true;
 
   delete m_cpSelf;
@@ -714,7 +714,7 @@ unsigned short CClanMgr::InsertOnlineMember(unsigned long clanID, int AID, int G
 
 // OFFSET: 0x004243C4
 // FUNCTION: fn_01230
-void CClanMgr::fn_01230(int zoneServerID) {
+void CClanMgr::SendConnectInfoAll(int zoneServerID) {
   std::vector<ClanInfo> clans;
   for (std::map<unsigned long, std::list<std::pair<int, int>>>::iterator clan = m_ClanMembers.begin(); clan != m_ClanMembers.end(); ++clan) {
     ClanInfo info = {0};
@@ -742,7 +742,7 @@ void CClanMgr::fn_01230(int zoneServerID) {
 
 // OFFSET: 0x00424128
 // FUNCTION: fn_01226
-void CClanMgr::fn_01226(int GID) {
+void CClanMgr::LogoutMember(int GID) {
   for (std::map<unsigned long, std::list<std::pair<int, int>>>::iterator itor = m_OnlineClanMembers.begin(); itor != m_OnlineClanMembers.end(); ++itor) {
     std::pair<const unsigned long, std::list<std::pair<int, int>>>& clan = *itor;
     for (const std::pair<int, int>& member : clan.second) {
@@ -750,7 +750,7 @@ void CClanMgr::fn_01226(int GID) {
         CCharacterDBWorkPtr work = CCharacterDBManager::GetObj()->AllocWork("CUpdateClanMemberADBWork");
         if (work.Get() != NULL) {
           static_cast<CUpdateClanMemberADBWork*>(work.Get())->Set(member.first, GID, clan.first, 1);
-          CCharacterDBManager::GetObj()->fn_00818(work);
+          CCharacterDBManager::GetObj()->RequestWork(work);
         }
         return;
       }
@@ -760,27 +760,27 @@ void CClanMgr::fn_01226(int GID) {
 
 // OFFSET: 0x00424204
 // FUNCTION: fn_01227
-void CClanMgr::fn_01227(int clanID, int AID, int GID) {
+void CClanMgr::ReqJoinClan(int clanID, int AID, int GID) {
   CCharacterDBWorkPtr work = CCharacterDBManager::GetObj()->AllocWork("CAddClanMemberADBWork");
   if (work.Get() != NULL) {
     static_cast<CAddClanMemberADBWork*>(work.Get())->Set(AID, GID, clanID);
-    CCharacterDBManager::GetObj()->fn_00818(work);
+    CCharacterDBManager::GetObj()->RequestWork(work);
   }
 }
 
 // OFFSET: 0x004242A0
 // FUNCTION: fn_01228
-void CClanMgr::fn_01228(int AID, int clanID, int GID) {
+void CClanMgr::ReqLeaveClan(int AID, int clanID, int GID) {
   CCharacterDBWorkPtr work = CCharacterDBManager::GetObj()->AllocWork("CDeleteClanMemberADBWork");
   if (work.Get() != NULL) {
     static_cast<CDeleteClanMemberADBWork*>(work.Get())->Set(AID, GID, clanID);
-    CCharacterDBManager::GetObj()->fn_00818(work);
+    CCharacterDBManager::GetObj()->RequestWork(work);
   }
 }
 
 // OFFSET: 0x0042433C
 // FUNCTION: fn_01229
-void CClanMgr::fn_01229(int zoneServerID, int GID) {
+void CClanMgr::ReqUserClanInfo(int zoneServerID, int GID) {
   for (std::map<unsigned long, std::list<std::pair<int, int>>>::iterator clan = m_ClanMembers.begin(); clan != m_ClanMembers.end(); ++clan) {
     std::list<std::pair<int, int>>& members = clan->second;
     for (std::list<std::pair<int, int>>::iterator member = members.begin(); member != members.end(); ++member) {
@@ -810,7 +810,7 @@ static_assert(sizeof(PACKET_IZ_CLAN_COUNT_UPDATE) == 0xA, "");
 
 // OFFSET: 0x004244B0
 // FUNCTION: fn_01231
-void CClanMgr::fn_01231(int clanID, unsigned short onlineCount, unsigned short memberCount) {
+void CClanMgr::SendConnectInfo(int clanID, unsigned short onlineCount, unsigned short memberCount) {
   PACKET_IZ_CLAN_COUNT_UPDATE packet;
   packet.m_PacketType = 0x2AA4;
   packet.m_ClanID = clanID;
@@ -820,7 +820,7 @@ void CClanMgr::fn_01231(int clanID, unsigned short onlineCount, unsigned short m
 }
 // OFFSET: 0x00423E43
 // FUNCTION: fn_01223
-unsigned short CClanMgr::fn_01223(unsigned long clanID, int AID, int GID) {
+unsigned short CClanMgr::InsertMember(unsigned long clanID, int AID, int GID) {
   std::map<unsigned long, std::list<std::pair<int, int>>>::iterator clan = m_ClanMembers.find(clanID);
   if (clan != m_ClanMembers.end()) {
     std::list<std::pair<int, int>>& members = clan->second;
@@ -834,7 +834,7 @@ unsigned short CClanMgr::fn_01223(unsigned long clanID, int AID, int GID) {
 
 // OFFSET: 0x00423ED3
 // FUNCTION: fn_01224
-bool CClanMgr::fn_01224() {
+bool CClanMgr::LoadFromDB() {
   NODBCSessionHandler handler(g_characterDSN);
   std::string query = "{call usp_get_ClanMemberInfo}";
   bool success = false;
@@ -868,7 +868,7 @@ bool CClanMgr::fn_01224() {
 
 // OFFSET: 0x0042404B
 // FUNCTION: fn_01225
-void CClanMgr::fn_01225(int GID) {
+void CClanMgr::LoginMember(int GID) {
   for (std::map<unsigned long, std::list<std::pair<int, int>>>::iterator clan = m_ClanMembers.begin(); clan != m_ClanMembers.end(); ++clan) {
     std::list<std::pair<int, int>>& members = clan->second;
     for (std::list<std::pair<int, int>>::iterator member = members.begin(); member != members.end(); ++member) {
@@ -877,7 +877,7 @@ void CClanMgr::fn_01225(int GID) {
         const auto clanID = clan->first;
         if (work.Get() != NULL) {
           static_cast<CUpdateClanMemberADBWork*>(work.Get())->Set(member->first, GID, clanID, 0);
-          CCharacterDBManager::GetObj()->fn_00818(work);
+          CCharacterDBManager::GetObj()->RequestWork(work);
         }
         return;
       }

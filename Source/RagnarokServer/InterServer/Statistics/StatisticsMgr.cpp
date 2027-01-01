@@ -39,12 +39,12 @@ bool CStatisticsMgr::Init() {
 
   SYSTEMTIME localTime;
   GetLocalTime(&localTime);
-  m_ReportTime.fn_02627(localTime.wYear, localTime.wMonth, localTime.wDay, localTime.wHour);
-  m_ReportTime.fn_02626(0, 0, m_ReportMinute);
+  m_ReportTime.SetTime(localTime.wYear, localTime.wMonth, localTime.wDay, localTime.wHour);
+  m_ReportTime.AddTime(0, 0, m_ReportMinute);
 
   long currentTime = _time32(NULL);
   while (currentTime >= m_ReportTime.m_time)
-    m_ReportTime.fn_02626(0, 0, m_ReportMinute);
+    m_ReportTime.AddTime(0, 0, m_ReportMinute);
   return true;
 }
 
@@ -86,7 +86,7 @@ void CStatisticsMgr::DestroyInstance() {
 void CStatisticsMgr::Process() {
   long currentTime = _time32(NULL);
   if (currentTime >= m_ReportTime.m_time) {
-    m_ReportTime.fn_02626(0, 0, m_ReportMinute);
+    m_ReportTime.AddTime(0, 0, m_ReportMinute);
     CZsvrMgr::GetObj()->WriteZSvrStatistic(m_ReportTime.m_time);
     CZsvrMgr::GetObj()->WriteMapStatistic(m_ReportTime.m_time);
   }

@@ -18,7 +18,7 @@ public:
   bool isOK() const {
     return m_bOK;
   }
-  void fn_02615(const char* in_pSourceFileName, int in_SourceLineNum, int in_Type, unsigned long in_hPartyID, const char* in_pFmt, ...);
+  void WriteLog(const char* in_pSourceFileName, int in_SourceLineNum, int in_Type, unsigned long in_hPartyID, const char* in_pFmt, ...);
 
 private:
   CMemorialDungeonFileLog();

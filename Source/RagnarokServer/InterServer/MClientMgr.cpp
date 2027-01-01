@@ -35,7 +35,7 @@ int CMClientMgr::Add(CMClient* client) {
   ::EnterCriticalSection(&m_CS);
   ++m_lastClientId;
   m_clients[m_lastClientId] = client;
-  client->fn_00849(m_lastClientId);
+  client->SetClientID(m_lastClientId);
   ::LeaveCriticalSection(&m_CS);
   return m_lastClientId;
 }

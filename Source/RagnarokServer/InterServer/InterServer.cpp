@@ -44,6 +44,7 @@ inline basic_string<char> operator+(basic_string<char>&& _Left, const char* cons
 #include "RagnarokServer/shared/CMapInfoMgr.h"
 #include "RagnarokServer/shared/CMemorialDungeonFileLog.h"
 #include "RagnarokServer/shared/CProgrammerSupportLog.h"
+#include "RagnarokServer/shared/CServerInfoMgr.h"
 #include "RagnarokServer/shared/N2IDGenerator36.h"
 #include "RagnarokServer/shared/N2System/N2SystemMgr.h"
 #include "RagnarokServer/shared/N3DataTransferMgr.h"
@@ -88,12 +89,12 @@ public:
   int GetWidth() const {
     return m_width;
   }
-  void fn_01321(HWND hParent, HINSTANCE hInstance, int x, int y, int width, int height, const char* text);
+  void OnCreate(HWND hParent, HINSTANCE hInstance, int x, int y, int width, int height, const char* text);
 };
 
 static_assert(sizeof(CButton) == 0x18, "");
 
-void fn_02644(void (*in_pOutput)(const char*));
+void ServerIdentity(void (*in_pOutput)(const char*));
 
 void WriteServerIdentity(const char* in_pText);
 
@@ -104,7 +105,7 @@ CButton::CButton(int id) : m_hWnd(NULL), m_id(id), m_x(0), m_y(0), m_width(0), m
 
 // OFFSET: 0x0042843E
 // FUNCTION: fn_01321
-void CButton::fn_01321(HWND hParent, HINSTANCE hInstance, int x, int y, int width, int height, const char* text) {
+void CButton::OnCreate(HWND hParent, HINSTANCE hInstance, int x, int y, int width, int height, const char* text) {
   m_x = x;
   m_y = y;
   m_width = width;
@@ -161,7 +162,7 @@ void CheckServerIdentity() {
                                         "========== server identity check start ...");
   NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\interserver.cpp", 1091,
                                         "build version : %s", "Mar 23 2020 16:25:42");
-  fn_02644(WriteServerIdentity);
+  ServerIdentity(WriteServerIdentity);
   NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\interserver.cpp", 1095,
                                         "========== server identity check end ...");
 
@@ -227,8 +228,8 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
   case WM_CREATE: {
     int x = LOWORD(GetDialogBaseUnits());
     int y = HIWORD(GetDialogBaseUnits());
-    g_criticalLogButton.fn_01321(hWnd, reinterpret_cast<LPCREATESTRUCTA>(lParam)->hInstance, x + 400, y, 160, 21, "critical log");
-    g_traceLogButton.fn_01321(hWnd, reinterpret_cast<LPCREATESTRUCTA>(lParam)->hInstance, x + 400, y + 22, 160, 21, "trace log");
+    g_criticalLogButton.OnCreate(hWnd, reinterpret_cast<LPCREATESTRUCTA>(lParam)->hInstance, x + 400, y, 160, 21, "critical log");
+    g_traceLogButton.OnCreate(hWnd, reinterpret_cast<LPCREATESTRUCTA>(lParam)->hInstance, x + 400, y + 22, 160, 21, "trace log");
     break;
   }
   case WM_COMMAND:
@@ -273,7 +274,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
       int GDID = GetPrivateProfileIntA("DEBUG", "OUTGUILDINFO", 0, g_interServerConfigFile);
       if (GDID == 0)
         return 0;
-      CIGuildMgr::GetObj()->fn_01073(GDID);
+      CIGuildMgr::GetObj()->OutGuildInfo(GDID);
     }
     break;
   }
@@ -300,56 +301,40 @@ PairBoolString::PairBoolString(std::pair<bool, const char*>&& in_Right) : first(
 
 // OFFSET: 0x00425570
 // FUNCTION: fn_01269
-PairBoolString fn_01269(const bool& in_First, const std::string& in_Second) {
+PairBoolString MakePairBoolString(const bool& in_First, const std::string& in_Second) {
   return PairBoolString(in_First, in_Second);
 }
 
 
-void fn_00855();
-void fn_01713();
-void fn_00381();
-void fn_00337();
-void fn_01054();
-void fn_02744();
-void fn_01221();
-void fn_02575();
-void fn_01176();
-void fn_02539();
-void fn_02720();
-void fn_00365();
-void fn_02685();
-void fn_02614();
-void fn_02683();
-void fn_00405();
 
 // OFFSET: 0x00425617
 // FUNCTION: fn_01272
 void DestroyManagers() {
-  fn_00855();
-  fn_01713();
-  fn_00381();
-  fn_00337();
-  fn_01054();
-  fn_02744();
-  fn_01221();
+  CMServerLog::DestroyInstance();
+  CRankingMgr::DestroyInstance();
+  CGuildStorageMgr::DestroyInstance();
+  CManagerAuth::DestroyInstance();
+  CIGuildMgr::DestroyInstance();
+  N2SystemMgr::DestroyInstance();
+  CClanMgr::DestroyInstance();
   WSACleanup();
-  fn_02575();
-  fn_01176();
-  fn_02539();
+  CMapInfoMgr::DestroyInstance();
+  CEntryQueueMgr::DestroyInstance();
+  CServerInfoMgr::DestroyInstance();
   NODBCSessionMgr::GetObj()->End();
-  fn_02720();
+  NODBCSessionMgr::DestroyInstance();
   NOutputTextMgr::DestroyInstance();
   CMsvrMgr::DestroyInstance();
-  fn_00365();
+  CCommandBroadcaster::DestroyInstance();
   CZsvrMgr::DestroyInstance();
-  fn_02685();
+  N2IDGenerator36::DestroyInstance();
   N3DataTransferMgr::DestroyInstance();
   N3MessageMgr::DestroyInstance();
   CIsvrSchedulerIdentity::DestroyInstance();
-  fn_02614();
-  fn_02683();
+  CMemorialDungeonFileLog::DestroyInstance();
+  CProgrammerSupportLog::DestroyInstance();
   CGVar::DestroyInstance();
-  fn_00405();
+  CInterServerConfigMgr::DestroyInstance();
   CFullDumpAnalysisHelper::DestroyInstance();
 }
 
@@ -384,7 +369,7 @@ BOOL DB_Init_FileDsn() {
     return FALSE;
   }
   if (GetGuildWarEnabled(0))
-    CIGuildMgr::GetObj()->fn_01057();
+    CIGuildMgr::GetObj()->LoadAgitGuild();
   g_partyMgr.Init(g_unknown4e2ee0);
   return TRUE;
 }
@@ -423,12 +408,12 @@ public:
   bool Begin();
   // OFFSET: 0x004257B6
   // FUNCTION: fn_01276
-  NIPAddr fn_01276() {
+  NIPAddr GetIPAddr() {
     return NIPAddr(m_IPAddr);
   }
   // OFFSET: 0x0042585C
   // FUNCTION: fn_01279
-  int fn_01279() {
+  int GetPort() {
     return m_Port;
   }
 };
@@ -542,7 +527,7 @@ int g_packetLog;
 
 // OFFSET: 0x00425D18
 // FUNCTION: fn_01286
-PairBoolString fn_01286() {
+PairBoolString Startup() {
   if (!CFullDumpAnalysisHelper::CreateInstance())
     return std::make_pair(false, "CFullDumpAnalysisHelper::CreateInstance()");
   if (!CInterServerConfigMgr::CreateInstance())
@@ -578,19 +563,19 @@ PairBoolString fn_01286() {
         CInterServerConfigMgr::GetObj()->GetGlobalInfoPwd() + std::string(";");
     std::pair<bool, std::string> globalResult = NODBCSessionMgr::GetObj()->InsertSession(g_globalDSN, globalDSN, 10);
     if (!globalResult.first)
-      return fn_01269(false, globalResult.second);
+      return MakePairBoolString(false, globalResult.second);
 
     std::string characterDSN = std::string("FILEDSN=.\\") + std::string("character.dsn") + std::string(";PWD=") +
         CInterServerConfigMgr::GetObj()->GetCharacterPwd() + std::string(";");
     std::pair<bool, std::string> characterResult = NODBCSessionMgr::GetObj()->InsertSession(g_characterDSN, characterDSN, 10);
     if (!characterResult.first)
-      return fn_01269(false, characterResult.second);
+      return MakePairBoolString(false, characterResult.second);
 
     std::string scriptDSN = std::string("FILEDSN=.\\") + std::string("script.dsn") + std::string(";PWD=") +
         CInterServerConfigMgr::GetObj()->GetScriptPwd() + std::string(";");
     std::pair<bool, std::string> scriptResult = NODBCSessionMgr::GetObj()->InsertSession(g_scriptDSN, scriptDSN, 2);
     if (!scriptResult.first)
-      return fn_01269(false, scriptResult.second);
+      return MakePairBoolString(false, scriptResult.second);
 
     if (!CServerInfoMgr::CreateInstance())
       return std::make_pair(false, "CServerInfoMgr::CreateInstance()");
@@ -685,7 +670,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
   if (!InitWindow(hInstance, nCmdShow))
     return 0;
 
-  PairBoolString startup = fn_01286();
+  PairBoolString startup = Startup();
   if (!startup.first) {
     MessageBoxA(NULL, startup.second.c_str(), "Startup()", MB_OK);
     return 0;
@@ -767,11 +752,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
       mgrPort = CServerInfoMgr::GetObj()->GetServerPort(CServerInfoMgr::GetObj()->m_LocalServerInfo.m_SID);
     }
 
-    if (mgrIPAddr.GetIPAddr() == CZsvrAcceptThread::GetObj()->fn_01276().GetIPAddr() && mgrPort == CZsvrAcceptThread::GetObj()->fn_01279()) {
+    if (mgrIPAddr.GetIPAddr() == CZsvrAcceptThread::GetObj()->GetIPAddr().GetIPAddr() && mgrPort == CZsvrAcceptThread::GetObj()->GetPort()) {
       char buffer[1024];
       memset(buffer, 0, sizeof(buffer));
       _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "duplicate accept ip/port found\nZSVR %s(%d)\nMGR %s(%d)",
-                  fn_02420(CZsvrAcceptThread::GetObj()->fn_01276()), CZsvrAcceptThread::GetObj()->fn_01279(), fn_02420(mgrIPAddr), mgrPort);
+                  NIPAddapter(CZsvrAcceptThread::GetObj()->GetIPAddr()), CZsvrAcceptThread::GetObj()->GetPort(), NIPAddapter(mgrIPAddr), mgrPort);
       MessageBoxA(NULL, buffer, "MGR Accept Thread", MB_OK);
       ExitProcess(0);
       return 0;
@@ -786,7 +771,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     MessageBoxA(NULL, "Start() Error", "N2DBLogMgr", MB_OK);
     return 0;
   }
-  if (!fn_01308()->Begin()) {
+  if (!InstanceCProcessThread()->Begin()) {
     MessageBoxA(NULL, "Start() Error", "ProcessThread", MB_OK);
     return 0;
   }
@@ -821,9 +806,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
   CMsvrAcceptThread::GetObj()->End();
   CMsvrAcceptThread::DestroyInstance();
   CMsvrAcceptHandler::DestroyInstance();
-  fn_01308()->End();
+  InstanceCProcessThread()->End();
   N2DBLogMgr::GetObj()->Stop();
-  CIGuildMgr::GetObj()->fn_01059();
+  CIGuildMgr::GetObj()->GuildInfoAllUpdate();
   CStatisticsMgr::DestroyInstance();
   CProcessThread::DestroyInstance();
   CMemorialDungeonMgr::DestroyInstance();

@@ -34,9 +34,9 @@ public:
   bool isOK() const {
     return m_bOK;
   }
-  int fn_00338(std::string id);
+  int GetRight(std::string id);
   bool InsertAdministratorInfo(std::string id, std::string password);
-  bool fn_00340(std::string id, std::string password);
+  bool IsAdministrator(std::string id, std::string password);
   bool SetFunctionalAccount(unsigned int right, std::string id);
 
 private:

@@ -2779,7 +2779,7 @@ char* ThreadSafeBuffer::GetBuffer() {
 
 // OFFSET: 0x00442558
 // FUNCTION: fn_02418
-const char* fn_02418(const char* in_pFmt, ...) {
+const char* GetFormatString(const char* in_pFmt, ...) {
   // GLOBAL: gl_00161
   static ThreadSafeBuffer formatBuffer;
 
@@ -2792,14 +2792,14 @@ const char* fn_02418(const char* in_pFmt, ...) {
 
 // OFFSET: 0x004425E9
 // FUNCTION: fn_02419
-std::string fn_02419(std::string in_ConnectStr) {
+std::string MaskODBCConnectionPassword(std::string in_ConnectStr) {
   std::regex pattern("PWD=.*?;");
   return std::regex_replace(in_ConnectStr, pattern, std::string("PWD=XXX;"));
 }
 
 // OFFSET: 0x0044266A
 // FUNCTION: fn_02420
-const char* fn_02420(const NIPAddr& in_IPAddr) {
+const char* NIPAddapter(const NIPAddr& in_IPAddr) {
   // GLOBAL: gl_00162
   static ThreadSafeBuffer buffer;
 

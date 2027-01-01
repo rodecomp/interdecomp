@@ -9,8 +9,8 @@
 #include "RagnarokServer/shared/NIPAddr.h"
 #include "RagnarokServer/shared/NODBCSessionHandler.h"
 
-const char* fn_02420(const NIPAddr& in_IPAddr);
-unsigned long fn_04719(int in_Type);
+const char* NIPAddapter(const NIPAddr& in_IPAddr);
+unsigned long GetLocalIPAddr(int in_Type);
 
 // GLOBAL: gl_00056
 const char* g_globalDSN = "global";
@@ -87,7 +87,7 @@ int CServerInfoMgr::GetDestinationSID(const int in_SID, const int in_Target) {
 // OFFSET: 0x0044590C
 // FUNCTION: fn_02541
 unsigned long CServerInfoMgr::GetLocalIPAddr(const int in_Type) {
-  return fn_04719(in_Type);
+  return ::GetLocalIPAddr(in_Type);
 }
 
 // OFFSET: 0x0044591C
@@ -156,7 +156,7 @@ std::set<unsigned long> CServerInfoMgr::GetZoneServerIPAddrs(const bool in_bIncl
 // FUNCTION: fn_02548
 bool CServerInfoMgr::Init(const int in_Type, const int in_SID) {
   m_LocalServerInfo.m_IP = GetLocalIPAddr(0);
-  m_LocalServerInfo.m_IPStr = fn_02420(NIPAddr(m_LocalServerInfo.m_IP));
+  m_LocalServerInfo.m_IPStr = NIPAddapter(NIPAddr(m_LocalServerInfo.m_IP));
 
   NODBCSessionHandler handler(g_globalDSN);
   SQLRETURN ret = handler.ExecDirect("{call GetServerInfo2}");
@@ -212,13 +212,13 @@ bool CServerInfoMgr::Init(const int in_Type, const int in_SID) {
     info->m_SID = row.SID;
     info->m_Type = row.Type;
     info->m_IP = NIPAddr(row.IP).m_IPAddr;
-    info->m_IPStr = fn_02420(NIPAddr(row.IP));
+    info->m_IPStr = NIPAddapter(NIPAddr(row.IP));
     info->m_Port = row.Port;
     info->m_DestinationOneSID = row.DestinationOneSID;
     info->m_DestinationTwoSID = row.DestinationTwoSID;
     _snprintf_s(info->m_Name, sizeof(info->m_Name), _TRUNCATE, "%s", row.Name);
     info->m_PrivateIP = NIPAddr(row.PrivateIP).m_IPAddr;
-    info->m_PrivateIPStr = fn_02420(NIPAddr(row.PrivateIP));
+    info->m_PrivateIPStr = NIPAddapter(NIPAddr(row.PrivateIP));
     info->m_PrivatePort = row.PrivatePort;
     m_ServerInfoMap[row.SID] = info;
 

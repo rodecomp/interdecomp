@@ -251,7 +251,7 @@ void CInstantMapMgr::SendInstantMapList(const int in_ZSID, const unsigned int& i
   for (CONTAINERITOR itor = m_Container.begin(); itor != m_Container.end(); ++itor) {
     CInstantMap* cpInstantMap = itor->second;
     if (cpInstantMap->isRun() && cpInstantMap->GetCreateIndex() != 0 && in_CreateIndex > cpInstantMap->GetCreateIndex())
-      fn_01741(in_ZSID, cpInstantMap->GetZSID(), cpInstantMap->GetMapID(), cpInstantMap->GetMapType(), cpInstantMap->GetMapName(), true);
+      SendPacket_IZ_INSTANTMAP_ADD3(in_ZSID, cpInstantMap->GetZSID(), cpInstantMap->GetMapID(), cpInstantMap->GetMapType(), cpInstantMap->GetMapName(), true);
   }
 }
 

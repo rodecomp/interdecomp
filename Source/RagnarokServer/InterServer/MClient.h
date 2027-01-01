@@ -23,12 +23,12 @@ public:
 
   void Init(CAsyncStream* stream, unsigned long ipAddr);
   int Process();
-  int fn_00842(char* id, char* password);
-  const char* fn_00843();
-  int fn_00844();
-  int fn_00846();
-  void fn_00848(unsigned long time);
-  void fn_00849(int clientId);
+  int Authenticate(char* id, char* password);
+  const char* GetID();
+  int GetClientID();
+  int GetState();
+  void SetLastPacketTime(unsigned long time);
+  void SetClientID(int clientId);
   void fn_00850(int state);
 };
 

@@ -49,7 +49,7 @@ void N2DBLogRequestQueue::Destroy() {
 
 // OFFSET: 0x00456350
 // FUNCTION: fn_02803
-N2DBLog* N2DBLogRequestQueue::fn_02803() {
+N2DBLog* N2DBLogRequestQueue::Pop() {
   N2SyncObject sync(m_CS);
 
   if (m_Queue.empty())

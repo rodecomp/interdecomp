@@ -39,8 +39,8 @@ public:
   ~CServerExpInfoMgr();
 
   bool SetExpInfo(int expRate, int deathRate, int dropRate);
-  void fn_00897(int expRate, int deathRate, int dropRate);
-  bool fn_00900(std::string id, std::string password);
+  void CreateExpInfoFile(int expRate, int deathRate, int dropRate);
+  bool IsAuthenticate(std::string id, std::string password);
   bool Init();
   bool LoadScript();
   bool SetAuthenticate(std::string id, std::string password);

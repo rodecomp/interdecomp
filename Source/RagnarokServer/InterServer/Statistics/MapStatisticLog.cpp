@@ -106,7 +106,7 @@ bool CMAPStatisticLog::Process(N2ODBCCtrl& in_ODBCCtrl) {
   int count = 0;
   SQLLEN indicator = 0;
   SQLLEN mapNameIndicator = SQL_NTS;
-  SQL_TIMESTAMP_STRUCT timestamp = TimeValue(m_time).fn_02625();
+  SQL_TIMESTAMP_STRUCT timestamp = TimeValue(m_time);
   SQLLEN timeIndicator = sizeof(timestamp);
   handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_TYPE_TIMESTAMP, SQL_TYPE_TIMESTAMP, 22, 0, &timestamp, sizeof(timestamp), &timeIndicator);
   handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(mapName), 0, mapName, 0, &mapNameIndicator);

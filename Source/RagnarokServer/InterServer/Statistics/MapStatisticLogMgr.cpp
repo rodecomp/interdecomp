@@ -26,7 +26,7 @@ CMAPStatisticLogMgr::~CMAPStatisticLogMgr() {
 
 // OFFSET: 0x00435189
 // FUNCTION: fn_01785
-void CMAPStatisticLogMgr::fn_01785(long time, int value000C, const std::map<std::string, int>& value0010) {
+void CMAPStatisticLogMgr::Add(long time, int value000C, const std::map<std::string, int>& value0010) {
   if (!m_bReport)
     return;
 

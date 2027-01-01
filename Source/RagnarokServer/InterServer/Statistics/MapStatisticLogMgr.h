@@ -21,7 +21,7 @@ public:
   bool isOK() const {
     return m_bOK;
   }
-  void fn_01785(long time, int value000C, const std::map<std::string, int>& value0010);
+  void Add(long time, int value000C, const std::map<std::string, int>& value0010);
 
 private:
   CMAPStatisticLogMgr();

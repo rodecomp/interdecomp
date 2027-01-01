@@ -277,7 +277,7 @@ void CProcessThread::DestroyInstance() {
 
 // OFFSET: 0x00427C84
 // FUNCTION: fn_01308
-CProcessThread* fn_01308() {
+CProcessThread* InstanceCProcessThread() {
   return CProcessThread::GetObj();
 }
 // OFFSET: 0x00427C8A
@@ -450,7 +450,7 @@ unsigned int CProcessThread::ThreadFunction() {
   int count = 0;
   while (!m_bQuit) {
     DWORD startTime = timeGetTime();
-    CFullDumpAnalysisHelper::GetObj()->fn_00304();
+    CFullDumpAnalysisHelper::GetObj()->Process();
     CMemorialDungeonMgr::GetObj()->Update();
     CInstantMapMgr::GetObj()->Process();
     CStatisticsMgr::GetObj()->Process();
@@ -524,6 +524,6 @@ ProcessResult InitializeProcess() {
     return ProcessResult(false, "CAsyncWorkMgr::CreateInstance()", "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 149);
   if (!InstanceCAsyncWorkMgr()->Start())
     return ProcessResult(false, "InstanceCAsyncWorkMgr()->Start()", "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 150);
-  InstanceCAsyncWorkMgr()->fn_01406();
+  InstanceCAsyncWorkMgr()->RequestSample();
   return ProcessResult(true, "", "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\processthread.cpp", 166);
 }

@@ -57,7 +57,7 @@ public:
   void Connect();
   void Process();
   CCharacterDBWorkPtr AllocWork(const std::string& in_Name);
-  void fn_00818(CCharacterDBWorkPtr in_Work);
+  void RequestWork(CCharacterDBWorkPtr in_Work);
 
 private:
   bool Init();

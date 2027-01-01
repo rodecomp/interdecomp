@@ -29,7 +29,7 @@ public:
   void SetProcessThreadID(const unsigned long in_ThreadID) {
     m_ProcessThreadID = in_ThreadID;
   }
-  void fn_00304();
+  void Process();
 };
 
 static_assert(sizeof(CFullDumpAnalysisHelper) == 0x48, "");

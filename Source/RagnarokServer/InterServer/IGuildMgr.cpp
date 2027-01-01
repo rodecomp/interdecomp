@@ -132,7 +132,7 @@ CMemoryMgr<CIGuildInfo>::~CMemoryMgr() {
 // FUNCTION: fn_01042
 CIGuildMgr::CIGuildMgr() : m_bOK(false) {
   m_lastUpdateTime = timeGetTime();
-  if (fn_01052()) {
+  if (Create()) {
     m_bOK = true;
   }
 }
@@ -145,7 +145,7 @@ CIGuildMgr::~CIGuildMgr() {
 }
 
 // FOLDED: fn_00508
-CIGuildInfo* CIGuildMgr::fn_00508(unsigned long GDID) {
+CIGuildInfo* CIGuildMgr::SearchGuild(unsigned long GDID) {
   std::map<DWORD, CGuild*>::iterator it = m_guildInfo.find(GDID);
   if (it != m_guildInfo.end()) {
     return static_cast<CIGuildInfo*>(it->second);
@@ -156,14 +156,14 @@ CIGuildInfo* CIGuildMgr::fn_00508(unsigned long GDID) {
 
 // OFFSET: 0x0041ECC4
 // FUNCTION: fn_01050
-void CIGuildMgr::fn_01050(int zsid, unsigned long GDID, void* packet) {
+void CIGuildMgr::AllyGuild(int zsid, unsigned long GDID, void* packet) {
   PACKET_ZI_GUILD_RELATION* request = static_cast<PACKET_ZI_GUILD_RELATION*>(packet);
   if (GDID == request->opponentGDID) {
     return;
   }
 
-  CIGuildInfo* guild = fn_00508(GDID);
-  CIGuildInfo* opponentGuild = fn_00508(request->opponentGDID);
+  CIGuildInfo* guild = SearchGuild(GDID);
+  CIGuildInfo* opponentGuild = SearchGuild(request->opponentGDID);
   if (guild == NULL || opponentGuild == NULL) {
     return;
   }
@@ -227,20 +227,20 @@ void CIGuildMgr::fn_01050(int zsid, unsigned long GDID, void* packet) {
   allyPacket.ally = *ally;
   allyPacket.unknown_0006 = request->unknown_000A;
   allyPacket.result = 2;
-  guild->fn_00988(-1, sizeof(allyPacket), &allyPacket);
+  guild->SendPacket(-1, sizeof(allyPacket), &allyPacket);
 
   allyPacket.GDID = request->opponentGDID;
   allyPacket.PacketType = 0x2963;
   allyPacket.ally = *opponentAlly;
   allyPacket.unknown_0006 = request->unknown_0012;
   allyPacket.result = 2;
-  opponentGuild->fn_00988(-1, sizeof(allyPacket), &allyPacket);
+  opponentGuild->SendPacket(-1, sizeof(allyPacket), &allyPacket);
 }
 
 // OFFSET: 0x0041EEAE
 // FUNCTION: fn_01051
-BOOL CIGuildMgr::fn_01051(unsigned long GDID) {
-  CIGuildInfo* guild = fn_00508(GDID);
+BOOL CIGuildMgr::AllyGuildInit(unsigned long GDID) {
+  CIGuildInfo* guild = SearchGuild(GDID);
   if (guild == NULL) {
     return FALSE;
   }
@@ -279,13 +279,13 @@ void CIGuildMgr::DestroyInstance() {
 
 // OFFSET: 0x0041EF4D
 // FUNCTION: fn_01055
-void CIGuildMgr::fn_01055(int zsid, int AID, int GID) {
+void CIGuildMgr::ExitMember(int zsid, int AID, int GID) {
   unsigned long GDID = g_guildInfoDB.GetGuildId(GID);
   if (GDID == 0) {
     return;
   }
 
-  CIGuildInfo* guild = fn_00508(GDID);
+  CIGuildInfo* guild = SearchGuild(GDID);
   if (guild == NULL) {
     return;
   }
@@ -297,13 +297,13 @@ void CIGuildMgr::fn_01055(int zsid, int AID, int GID) {
   g_guildInfoDB.UpdateGuildMember(GDID, GID, 0, memberExp, memberLevel, memberJob);
   if (guild->GetGuildMemberOnline() == 0) {
     g_guildInfoDB.UpdateGuildInfo(guild);
-    fn_01056(guild, 0);
+    FreeGuild(guild, 0);
   }
 }
 
 // OFFSET: 0x0041EFFA
 // FUNCTION: fn_01056
-void CIGuildMgr::fn_01056(CIGuildInfo* guild, BOOL isDelete) {
+void CIGuildMgr::FreeGuild(CIGuildInfo* guild, BOOL isDelete) {
   unsigned long GDID = guild->m_GDID;
   std::set<unsigned long>::iterator it = m_agitGuilds.find(GDID);
   if (it != m_agitGuilds.end()) {
@@ -328,12 +328,12 @@ void CIGuildMgr::fn_01056(CIGuildInfo* guild, BOOL isDelete) {
 
 // OFFSET: 0x0041F087
 // FUNCTION: fn_01057
-void CIGuildMgr::fn_01057() {
+void CIGuildMgr::LoadAgitGuild() {
   if (g_guildInfoDB.GetGuildAgit(m_agitGuilds)) {
     for (std::set<unsigned long>::iterator it = m_agitGuilds.begin(); it != m_agitGuilds.end(); ++it) {
       CIGuildInfo* guild = AddGuild(*it);
       if (guild != NULL) {
-        guild->fn_00972(-1);
+        guild->SendGuildInfo(-1);
       }
     }
   }
@@ -342,9 +342,9 @@ void CIGuildMgr::fn_01057() {
 
 // OFFSET: 0x0041F0D6
 // FUNCTION: fn_01058
-BOOL CIGuildMgr::fn_01058(unsigned long GDID, void* packet) {
+BOOL CIGuildMgr::GetGuildInfo(unsigned long GDID, void* packet) {
   int isNew = 0;
-  CIGuildInfo* guild = fn_00508(GDID);
+  CIGuildInfo* guild = SearchGuild(GDID);
   if (guild == NULL) {
     if (AddGuild(GDID) == NULL) {
       PACKET_IZ_GUILD_NAME* namePacket = (PACKET_IZ_GUILD_NAME*)packet;
@@ -362,14 +362,14 @@ BOOL CIGuildMgr::fn_01058(unsigned long GDID, void* packet) {
   namePacket->level = (unsigned char)guild->m_level;
   namePacket->exp = guild->m_exp;
   if (isNew == 1) {
-    fn_01056(guild, 0);
+    FreeGuild(guild, 0);
   }
   return TRUE;
 }
 
 // OFFSET: 0x0041F15D
 // FUNCTION: fn_01059
-void CIGuildMgr::fn_01059() {
+void CIGuildMgr::GuildInfoAllUpdate() {
   while (!m_inactiveGuilds.empty()) {
     unsigned long GDID = m_inactiveGuilds.front();
     m_inactiveGuilds.pop_front();
@@ -383,8 +383,8 @@ void CIGuildMgr::fn_01059() {
 
 // OFFSET: 0x0041F1BD
 // FUNCTION: fn_01060
-BOOL CIGuildMgr::fn_01060(unsigned long GDID) {
-  CIGuildInfo* guild = fn_00508(GDID);
+BOOL CIGuildMgr::GuildInfoInit(unsigned long GDID) {
+  CIGuildInfo* guild = SearchGuild(GDID);
   if (guild == NULL) {
     return FALSE;
   }
@@ -393,8 +393,8 @@ BOOL CIGuildMgr::fn_01060(unsigned long GDID) {
 
 // OFFSET: 0x0041F1D7
 // FUNCTION: fn_01061
-void CIGuildMgr::fn_01061(unsigned long GDID) {
-  CIGuildInfo* guild = fn_00508(GDID);
+void CIGuildMgr::GuildInfoUpdate(unsigned long GDID) {
+  CIGuildInfo* guild = SearchGuild(GDID);
   if (guild != NULL) {
     g_guildInfoDB.UpdateGuildInfo(guild);
   }
@@ -402,10 +402,10 @@ void CIGuildMgr::fn_01061(unsigned long GDID) {
 
 // OFFSET: 0x0041F1F5
 // FUNCTION: fn_01062
-void CIGuildMgr::fn_01062(int GDID, void* packet) {
+void CIGuildMgr::HostileGuild(int GDID, void* packet) {
   PACKET_ZI_GUILD_RELATION* request = static_cast<PACKET_ZI_GUILD_RELATION*>(packet);
-  CIGuildInfo* guild = fn_00508(GDID);
-  CIGuildInfo* opponentGuild = fn_00508(request->opponentGDID);
+  CIGuildInfo* guild = SearchGuild(GDID);
+  CIGuildInfo* opponentGuild = SearchGuild(request->opponentGDID);
   if (guild == NULL) {
     guild = AddGuild(GDID);
     if (guild == NULL) {
@@ -454,11 +454,11 @@ bool CIGuildMgr::Init(int count) {
 
 // OFFSET: 0x0041F429
 // FUNCTION: fn_01065
-void CIGuildMgr::fn_01065(int zsid, std::list<unsigned long>* guilds) {
+void CIGuildMgr::InitZServerGuildInfo(int zsid, std::list<unsigned long>* guilds) {
   for (std::map<DWORD, CGuild*>::iterator it = m_guildInfo.begin(); it != m_guildInfo.end(); ++it) {
     CIGuildInfo* guild = static_cast<CIGuildInfo*>(it->second);
     if (m_agitGuilds.find(guild->m_GDID) != m_agitGuilds.end()) {
-      guild->fn_00972(zsid);
+      guild->SendGuildInfo(zsid);
       Sleep(5);
     } else {
       guild->DeleteZServer(zsid);
@@ -472,7 +472,7 @@ void CIGuildMgr::fn_01065(int zsid, std::list<unsigned long>* guilds) {
 // OFFSET: 0x0041F4C0
 // FUNCTION: fn_01066
 CIGuildInfo* CIGuildMgr::AddGuild(unsigned long GDID) {
-  CIGuildInfo* guild = fn_00508(GDID);
+  CIGuildInfo* guild = SearchGuild(GDID);
   if (guild == NULL) {
     guild = m_guildMPool.Alloc();
     if (guild == NULL) {
@@ -480,7 +480,7 @@ CIGuildInfo* CIGuildMgr::AddGuild(unsigned long GDID) {
     }
 
     guild->Init();
-    if (!guild->fn_00952(GDID)) {
+    if (!guild->LoadGuildInfo(GDID)) {
       m_guildMPool.Free(guild);
       return NULL;
     }
@@ -489,7 +489,7 @@ CIGuildInfo* CIGuildMgr::AddGuild(unsigned long GDID) {
       char message[256];
       memset(message, 0, sizeof(message));
       wsprintfA(message, "Add Guild %d Failed\n", GDID);
-      guild->fn_00967(message, 153, "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildmgr.cpp");
+      guild->GuildErrorLog(message, 153, "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildmgr.cpp");
       m_guildMPool.Free(guild);
       return NULL;
     }
@@ -506,7 +506,7 @@ void CIGuildMgr::EnterMember(int zsid, int GID, int AID) {
     return;
   }
 
-  CIGuildInfo* guild = fn_00508(GDID);
+  CIGuildInfo* guild = SearchGuild(GDID);
   if (guild == NULL) {
     guild = AddGuild(GDID);
     if (guild == NULL) {
@@ -516,11 +516,11 @@ void CIGuildMgr::EnterMember(int zsid, int GID, int AID) {
   } else if (!guild->m_isActive) {
     guild->m_isActive = TRUE;
     m_inactiveGuilds.remove(GDID);
-    guild->fn_00981();
+    guild->RefreshGuildInfo();
   }
 
   guild->UpdateMemberStatus(zsid, AID, GID, 1);
-  guild->fn_00992(2, zsid, AID, GID, GDID, guild->m_emblemVersion);
+  guild->UpdateCharGDID(2, zsid, AID, GID, GDID, guild->m_emblemVersion);
 }
 
 // OFFSET: 0x0041F639
@@ -547,7 +547,7 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
   if (GDID <= 0) {
     SendMakeGuildResult(zsid, AID, GID, 2);
     NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildmgr.cpp", 321, "Get Guild ID Failed");
-    fn_01056(guild, TRUE);
+    FreeGuild(guild, TRUE);
     return;
   }
 
@@ -557,7 +557,7 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
   guild->SetGuildName(guildName);
   g_guildInfoDB.UpdateGuildInfo(guild);
   if (!CGuildMgr::AddGuild(guild)) {
-    fn_01056(guild, FALSE);
+    FreeGuild(guild, FALSE);
     SendMakeGuildResult(zsid, AID, GID, 2);
     return;
   }
@@ -581,7 +581,7 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
   if (character == NULL) {
     NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildmgr.cpp", 374, "savageox : Insert Guild Member Failed");
     SendMakeGuildResult(zsid, AID, GID, 2);
-    fn_01056(guild, TRUE);
+    FreeGuild(guild, TRUE);
     return;
   }
 
@@ -608,7 +608,7 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
   if (position == NULL) {
     NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildmgr.cpp", 414, "savageox : Make Guild Pos Failed");
     SendMakeGuildResult(zsid, AID, GID, 2);
-    fn_01056(guild, TRUE);
+    FreeGuild(guild, TRUE);
     return;
   }
 
@@ -630,7 +630,7 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
     if (position == NULL) {
       NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildmgr.cpp", 440, "savageox : Make Guild Pos Failed");
       SendMakeGuildResult(zsid, AID, GID, 2);
-      fn_01056(guild, TRUE);
+      FreeGuild(guild, TRUE);
       return;
     }
 
@@ -656,7 +656,7 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
   CZsvrMgr::GetObj()->Send(zsid, sizeof(positionPacket), reinterpret_cast<const char*>(&positionPacket));
   CZsvrMgr::GetObj()->Send(zsid, 20 * sizeof(GUILDMPOSITION), positions);
   g_guildInfoDB.InsertGuildNotice(GDID);
-  guild->fn_00992(3, zsid, AID, GID, GDID, 0);
+  guild->UpdateCharGDID(3, zsid, AID, GID, GDID, 0);
 
   PACKET_IZ_ACK_MAKE_GUILD resultPacket;
   resultPacket.PacketType = 0x295C;
@@ -666,16 +666,16 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
   CZsvrMgr::GetObj()->Send(zsid, sizeof(resultPacket), reinterpret_cast<const char*>(&resultPacket));
   guild->UpdateMemberStatus(zsid, AID, GID, 1);
   if (GetGuildWarEnabled(0)) {
-    guild->fn_00971(TRUE);
+    guild->LoadSkillInfo(TRUE);
   }
 }
 
 // OFFSET: 0x0041FB93
 // FUNCTION: fn_01069
 void CIGuildMgr::SendGuildInfo(int zsid, unsigned long GDID) {
-  CIGuildInfo* guild = fn_00508(GDID);
+  CIGuildInfo* guild = SearchGuild(GDID);
   if (guild != NULL) {
-    guild->fn_00972(zsid);
+    guild->SendGuildInfo(zsid);
   }
 }
 
@@ -691,9 +691,9 @@ void CIGuildMgr::ChangeAgitGuild(unsigned long oldGDID, unsigned long newGDID) {
 
   if (newGDID != 0) {
     m_agitGuilds.insert(newGDID);
-    CIGuildInfo* guild = fn_00508(newGDID);
+    CIGuildInfo* guild = SearchGuild(newGDID);
     if (guild != NULL) {
-      guild->fn_00989(1);
+      guild->SetBroadcastAll(1);
     }
   }
 }
@@ -701,7 +701,7 @@ void CIGuildMgr::ChangeAgitGuild(unsigned long oldGDID, unsigned long newGDID) {
 // OFFSET: 0x0041FC23
 // FUNCTION: fn_01071
 void CIGuildMgr::DeleteRelatedGuild(unsigned long GDID, unsigned long opponentGDID, int relation, BOOL isDeletedFromDB) {
-  CIGuildInfo* guild = fn_00508(GDID);
+  CIGuildInfo* guild = SearchGuild(GDID);
   if (!isDeletedFromDB) {
     if (!g_guildInfoDB.DeleteGuildAllyInfo(GDID, opponentGDID, relation)) {
       return;
@@ -719,7 +719,7 @@ void CIGuildMgr::DeleteRelatedGuild(unsigned long GDID, unsigned long opponentGD
         return;
       }
 
-      CIGuildInfo* opponentGuild = fn_00508(opponentGDID);
+      CIGuildInfo* opponentGuild = SearchGuild(opponentGDID);
       if (opponentGuild != NULL) {
         opponentGuild->DeleteRelatedGuild(opponentGDID, GDID, 0);
       }
@@ -734,7 +734,7 @@ void CIGuildMgr::DeleteRelatedGuild(unsigned long GDID, unsigned long opponentGD
 // OFFSET: 0x0041FCBC
 // FUNCTION: fn_01072
 void CIGuildMgr::DisorganizeGuild(int zsid, unsigned long GDID, int AID, int GID) {
-  CIGuildInfo* guild = fn_00508(GDID);
+  CIGuildInfo* guild = SearchGuild(GDID);
   if (guild == NULL) {
     guild = AddGuild(GDID);
     if (guild == NULL) {
@@ -744,16 +744,16 @@ void CIGuildMgr::DisorganizeGuild(int zsid, unsigned long GDID, int AID, int GID
   }
 
   if (guild->DisorganizeGuild(zsid, GDID, AID, GID) == TRUE) {
-    fn_01056(guild, TRUE);
+    FreeGuild(guild, TRUE);
   }
 }
 
 // OFFSET: 0x0041FD17
 // FUNCTION: fn_01073
-void CIGuildMgr::fn_01073(unsigned long GDID) {
-  CIGuildInfo* guild = fn_00508(GDID);
+void CIGuildMgr::OutGuildInfo(unsigned long GDID) {
+  CIGuildInfo* guild = SearchGuild(GDID);
   if (guild != NULL) {
-    guild->fn_00679(0);
+    guild->OutGuildInfo(0);
   }
 }
 
@@ -763,7 +763,7 @@ void CIGuildMgr::Update() {
   unsigned long now = timeGetTime();
   if (now > m_lastUpdateTime + 10000) {
     for (std::map<DWORD, CGuild*>::iterator it = m_guildInfo.begin(); it != m_guildInfo.end(); ++it) {
-      static_cast<CIGuildInfo*>(it->second)->fn_00977(now);
+      static_cast<CIGuildInfo*>(it->second)->Process(now);
     }
 
     m_lastUpdateTime = now;
@@ -773,7 +773,7 @@ void CIGuildMgr::Update() {
 // OFFSET: 0x0041FD7C
 // FUNCTION: fn_01075
 void CIGuildMgr::DeleteGuild(unsigned long GDID) {
-  CIGuildInfo* guild = fn_00508(GDID);
+  CIGuildInfo* guild = SearchGuild(GDID);
   if (guild == NULL) {
     return;
   }
@@ -811,7 +811,7 @@ void CIGuildMgr::RequestJoinGuild(int zsid, int AID, unsigned long GID, int invi
     return;
   }
 
-  CIGuildInfo* guild = fn_00508(GDID);
+  CIGuildInfo* guild = SearchGuild(GDID);
   if (guild == NULL) {
     guild = AddGuild(0);
     if (guild == NULL) {
@@ -840,7 +840,7 @@ void CIGuildMgr::RequestJoinGuild(int zsid, int AID, unsigned long GID, int invi
   packet.inviterAID = inviterAID;
   m_joinRequests[GID] = inviterAID;
 
-  std::string guildName = g_guildInfoDB.fn_02623(GDID);
+  std::string guildName = g_guildInfoDB.GetGuildName(GDID);
   memcpy_s(packet.guildName, sizeof(packet.guildName), guildName.c_str(), min(guildName.size(), sizeof(packet.guildName)));
   CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
@@ -872,17 +872,17 @@ void CIGuildMgr::SendMakeGuildResult(int zsid, int AID, int GID, unsigned char r
 // OFFSET: 0x0041FFF1
 // FUNCTION: fn_01079
 void CIGuildMgr::DispatchPacket(int zsid, short packetType, unsigned long GDID, unsigned short length, char* buffer) {
-  CIGuildInfo* guild = fn_00508(GDID);
+  CIGuildInfo* guild = SearchGuild(GDID);
   if (guild == NULL) {
     guild = AddGuild(GDID);
     if (guild == NULL) {
       return;
     }
 
-    guild->fn_00989(1);
+    guild->SetBroadcastAll(1);
   }
 
-  if (guild->m_packetHandler.fn_00925(zsid, GDID, packetType, length, buffer) != -1) {
+  if (guild->m_packetHandler.DispatchPacket(zsid, GDID, packetType, length, buffer) != -1) {
     NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildmgr.cpp", 813,
                                           "Guild DispatchPacket error- PacketType:%d", packetType);
   }

@@ -51,7 +51,7 @@ int N2DBLogThread::GetThreadMessage() {
 bool N2DBLogThread::ProcessThreadMessage() {
   switch (this->GetThreadMessage()) {
   case MESSAGE_CONNECT:
-    if (!m_ODBCCtrl.fn_02796(m_ConnectStr)) {
+    if (!m_ODBCCtrl.Connect(m_ConnectStr)) {
       this->PostMessageToThread(MESSAGE_CONNECT);
       NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\n2system\\dblog\\n2dblogthread.cpp", 53,
                                             "connect fail(%s)", m_ConnectStr.c_str());
@@ -91,7 +91,7 @@ unsigned int N2DBLogThread::ThreadFunction() {
         if (!this->ProcessThreadMessage())
           return 0;
       } else if (ret == WAIT_OBJECT_0 + 1) {
-        N2DBLog* log = m_pRequestQueue->fn_02803();
+        N2DBLog* log = m_pRequestQueue->Pop();
         if (log != NULL) {
           if (!log->Process(m_ODBCCtrl)) {
             m_ODBCCtrl.Disconnect();

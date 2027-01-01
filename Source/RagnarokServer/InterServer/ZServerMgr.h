@@ -32,7 +32,7 @@ public:
   void WriteMapStatistic(long time);
   void WriteZSvrStatistic(long time);
   void RemoveInstantMap(int zsid, const std::string mapName);
-  int fn_00633(int hsid, int zsid);
+  int SearchInstantMapZSID(int hsid, int zsid);
   void Send(int zsid, short length, const char* data);
   void Send(int hsid, int zsid, int length, const char* data);
 };

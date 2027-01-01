@@ -600,14 +600,11 @@ struct PACKET_IZ_MEMORIALDUNGEON_29D8 {
 
 static_assert(sizeof(PACKET_IZ_MEMORIALDUNGEON_29D8) == 0x26, "");
 
-void fn_01481(const int in_ZSID, const unsigned long in_hPartyID, const int in_Code, const std::string in_Name);
-void fn_01482(const int in_ZSID, const unsigned long in_GID, const unsigned long in_AID, const int in_Code);
-void fn_01484(const int in_ZSID, const unsigned long in_hPartyID, const std::string in_Name, const unsigned long in_Value1,
+void SendPacket_IZ_MEMORIALDUNGEON_MSG2(const int in_ZSID, const unsigned long in_hPartyID, const int in_Code, const std::string in_Name);
+void SendPacket_IZ_MEMORIALDUNGEON_INFO2(const int in_ZSID, const unsigned long in_hPartyID, const std::string in_Name, const unsigned long in_Value1,
               const unsigned long in_Value2);
-void fn_01485(const int in_ZSID, const unsigned long in_hPartyID, const int in_Code, const int in_Value);
-void fn_01486(const int in_ZSID, const unsigned long in_hPartyID, const short in_Queue, const std::string in_Name);
-void fn_01487(const int in_ZSID, const unsigned long in_hPartyID, const short in_Queue);
-void fn_01488(const int in_RequestZSID, const int in_TargetZSID, const unsigned long in_ObjectID, const std::string in_MemorialDungeonName,
+void SendPacket_IZ_MEMORIALDUNGEON_SUBSCRIPTION_INFO2(const int in_ZSID, const unsigned long in_hPartyID, const short in_Queue, const std::string in_Name);
+void SendPacket_IZ_MEMORIALDUNGEON_SYNC2(const int in_RequestZSID, const int in_TargetZSID, const unsigned long in_ObjectID, const std::string in_MemorialDungeonName,
               const unsigned long in_hPartyID, const std::string in_PartyName, const int in_ZSID, const int in_MemorialDungeonID,
               const int in_Value);
 void SendMemorialDungeonCommand(int in_ServerType, unsigned long in_AID, int in_unknown_0002, int in_unknown_000A);
@@ -642,35 +639,35 @@ CMemorialDungeonMgr::~CMemorialDungeonMgr() {
 
 // OFFSET: 0x0042F1FF
 // FUNCTION: fn_01592
-void CMemorialDungeonMgr::fn_01592(const unsigned long in_hPartyID, const int in_Type) {
+void CMemorialDungeonMgr::Command(const unsigned long in_hPartyID, const int in_Type) {
   switch (in_Type) {
   case 0:
-    fn_01594(in_hPartyID);
+    CommandSubscriptionCancel(in_hPartyID);
     break;
   case 1:
   case 2:
-    fn_01593(in_hPartyID);
+    CommandMemorialDungeonDestroy(in_hPartyID);
     break;
   }
 }
 
 // OFFSET: 0x0042F225
 // FUNCTION: fn_01593
-void CMemorialDungeonMgr::fn_01593(const unsigned long in_hPartyID) {
+void CMemorialDungeonMgr::CommandMemorialDungeonDestroy(const unsigned long in_hPartyID) {
   N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.find(in_hPartyID);
   if (itor == m_Dungeons.end()) {
     return;
   }
 
   CMemorialDungeon* dungeon = *itor;
-  CMemorialDungeonDBLogMgr::GetObj()->fn_01543(4, dungeon->fn_01280(), dungeon->fn_01515(), dungeon->m_hPartyID, dungeon->m_ZSID);
+  CMemorialDungeonDBLogMgr::GetObj()->Add(4, dungeon->GetMemorialDungeonName(), dungeon->GetPartyName(), dungeon->m_hPartyID, dungeon->m_ZSID);
   SendMemorialDungeonChange(dungeon->m_RequestZSID, dungeon->m_hPartyID, 3, 0);
   N3MessageMgr::GetObj()->Post(dungeon->GetMyID(), 0xB0003, 0, 0);
 }
 
 // OFFSET: 0x0042F2FC
 // FUNCTION: fn_01594
-void CMemorialDungeonMgr::fn_01594(const unsigned long in_hPartyID) {
+void CMemorialDungeonMgr::CommandSubscriptionCancel(const unsigned long in_hPartyID) {
   N2DualKeyMap<unsigned long, unsigned long, CMemorialDungeonReservedPlayer>::Iterator itor = m_ReservedPlayers.find2(in_hPartyID);
   if (itor == m_ReservedPlayers.end()) {
     return;
@@ -678,12 +675,12 @@ void CMemorialDungeonMgr::fn_01594(const unsigned long in_hPartyID) {
 
   CMemorialDungeonReservedPlayer& player = *itor;
   if (player.m_bCreated == true) {
-    fn_01481(player.m_ZSID, player.m_hPartyID, 4, player.m_Name);
+    SendPacket_IZ_MEMORIALDUNGEON_MSG2(player.m_ZSID, player.m_hPartyID, 4, player.m_Name);
     return;
   }
 
   SendMemorialDungeonOrder(player.m_ZSID, in_hPartyID, -1);
-  CMemorialDungeonDBLogMgr::GetObj()->fn_01543(1, player.m_Name, player.m_MemorialDungeonName, player.m_hPartyID, 0);
+  CMemorialDungeonDBLogMgr::GetObj()->Add(1, player.m_Name, player.m_MemorialDungeonName, player.m_hPartyID, 0);
   m_ReservedPlayers.erase(itor);
   NotifyQueue();
 }
@@ -743,7 +740,7 @@ int CMemorialDungeonMgr::Create(CMemorialDungeonReservedPlayer& in_ReservedPlaye
         "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 453,
         "\xB8\xDE\xB8\xF0\xB8\xAE\xBE\xF3\xB4\xF8\xC1\xAF config\xB8\xA6 \xC3\xA3\xC0\xBB\xBC\xF6\xBE\xF8\xB4\xD9(%s)",
         in_ReservedPlayer.m_Name.c_str());
-    CMemorialDungeonFileLog::GetObj()->fn_02615(
+    CMemorialDungeonFileLog::GetObj()->WriteLog(
         "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 454, 0,
         in_ReservedPlayer.m_hPartyID, "fail create can't find [%s] memorial dungeon configuration", in_ReservedPlayer.m_Name.c_str());
     return -1;
@@ -754,7 +751,7 @@ int CMemorialDungeonMgr::Create(CMemorialDungeonReservedPlayer& in_ReservedPlaye
     if (in_ReservedPlayer.m_ZSID == CServerInfoMgr::GetObj()->GetDestinationSID(placeZSID, CServerInfoMgr::TargetOneSID)) {
       zsid = placeZSID;
     } else {
-      CMemorialDungeonFileLog::GetObj()->fn_02615(
+      CMemorialDungeonFileLog::GetObj()->WriteLog(
           "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 467, 0,
           in_ReservedPlayer.m_hPartyID, "fail create [%s] can't find palce with map[%s]", in_ReservedPlayer.m_Name.c_str(),
           info.second.m_PlaceMapName.c_str());
@@ -765,7 +762,7 @@ int CMemorialDungeonMgr::Create(CMemorialDungeonReservedPlayer& in_ReservedPlaye
     }
   }
 
-  zsid = CZsvrMgr::GetObj()->fn_00633(in_ReservedPlayer.m_ZSID, zsid);
+  zsid = CZsvrMgr::GetObj()->SearchInstantMapZSID(in_ReservedPlayer.m_ZSID, zsid);
   if (zsid < 0) {
     return 0;
   }
@@ -785,7 +782,7 @@ int CMemorialDungeonMgr::Create(CMemorialDungeonReservedPlayer& in_ReservedPlaye
     return -1;
   }
 
-  CMemorialDungeonFileLog::GetObj()->fn_02615(
+  CMemorialDungeonFileLog::GetObj()->WriteLog(
       "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 524, 0,
       in_ReservedPlayer.m_hPartyID, "create start... HsvrID(%d) TargetZSVR( %d )", in_ReservedPlayer.m_ZSID, zsid);
   return 1;
@@ -793,7 +790,7 @@ int CMemorialDungeonMgr::Create(CMemorialDungeonReservedPlayer& in_ReservedPlaye
 
 // OFFSET: 0x0042F78C
 // FUNCTION: fn_01598
-void CMemorialDungeonMgr::fn_01598(const unsigned long in_hPartyID, const bool in_bSuccess) {
+void CMemorialDungeonMgr::CreateResult(const unsigned long in_hPartyID, const bool in_bSuccess) {
   N2DualKeyMap<unsigned long, unsigned long, CMemorialDungeonReservedPlayer>::Iterator itor = m_ReservedPlayers.begin();
   if (itor == m_ReservedPlayers.end()) {
     return;
@@ -808,7 +805,7 @@ void CMemorialDungeonMgr::fn_01598(const unsigned long in_hPartyID, const bool i
   }
 
   if (!in_bSuccess) {
-    CMemorialDungeonDBLogMgr::GetObj()->fn_01543(2, player.m_Name, player.m_MemorialDungeonName, player.m_hPartyID, 0);
+    CMemorialDungeonDBLogMgr::GetObj()->Add(2, player.m_Name, player.m_MemorialDungeonName, player.m_hPartyID, 0);
     SendMemorialDungeonOrder(player.m_ZSID, in_hPartyID, -1);
   } else {
     N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator dungeonItor = m_Dungeons.find(in_hPartyID);
@@ -817,9 +814,9 @@ void CMemorialDungeonMgr::fn_01598(const unsigned long in_hPartyID, const bool i
     }
 
     CMemorialDungeon* dungeon = *dungeonItor;
-    fn_01484(dungeon->GetRequestZSID(), dungeon->GetPartyID(), dungeon->fn_01280(), dungeon->fn_01524(CMemorialDungeon::TIMER_LIVE_TIME),
-             dungeon->fn_01524(CMemorialDungeon::TIMER_NO_PLAYER));
-    CMemorialDungeonDBLogMgr::GetObj()->fn_01543(3, dungeon->fn_01280(), dungeon->fn_01515(), dungeon->m_hPartyID, dungeon->m_ZSID);
+    SendPacket_IZ_MEMORIALDUNGEON_INFO2(dungeon->GetRequestZSID(), dungeon->GetPartyID(), dungeon->GetMemorialDungeonName(), dungeon->GetTimerTime(CMemorialDungeon::TIMER_LIVE_TIME),
+             dungeon->GetTimerTime(CMemorialDungeon::TIMER_NO_PLAYER));
+    CMemorialDungeonDBLogMgr::GetObj()->Add(3, dungeon->GetMemorialDungeonName(), dungeon->GetPartyName(), dungeon->m_hPartyID, dungeon->m_ZSID);
   }
 
   m_ReservedPlayers.erase(itor);
@@ -876,12 +873,12 @@ std::string CMemorialDungeon::GetName() {
 
 // OFFSET: 0x0042FBC6
 // FUNCTION: fn_01604
-void CMemorialDungeonMgr::fn_01604(const int in_ZSID, const unsigned int& in_Time) {
+void CMemorialDungeonMgr::SendMemorialDungeonList(const int in_ZSID, const unsigned int& in_Time) {
   N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.begin();
   while (itor != m_Dungeons.end()) {
     CMemorialDungeon* dungeon = *itor;
     if (dungeon->m_State != CMemorialDungeon::STATE_DESTROYED && dungeon->m_DestroyTime != 0 && in_Time > dungeon->m_DestroyTime) {
-      fn_01488(dungeon->GetRequestZSID(), in_ZSID, dungeon->GetMyID(), dungeon->fn_01280(), dungeon->GetPartyID(), dungeon->fn_01515(),
+      SendPacket_IZ_MEMORIALDUNGEON_SYNC2(dungeon->GetRequestZSID(), in_ZSID, dungeon->GetMyID(), dungeon->GetMemorialDungeonName(), dungeon->GetPartyID(), dungeon->GetPartyName(),
                dungeon->m_ZSID, dungeon->m_MemorialDungeonID, 0);
     }
     ++itor;
@@ -890,9 +887,9 @@ void CMemorialDungeonMgr::fn_01604(const int in_ZSID, const unsigned int& in_Tim
 
 // OFFSET: 0x0042FDD2
 // FUNCTION: fn_01606
-void CMemorialDungeonMgr::fn_01606(const unsigned long in_hPartyID, const unsigned long in_AID, const unsigned long in_GID,
+void CMemorialDungeonMgr::PlayerEnter(const unsigned long in_hPartyID, const unsigned long in_AID, const unsigned long in_GID,
                                    const std::string in_MapName) {
-  int memorialDungeonID = fn_02776(in_MapName);
+  int memorialDungeonID = GetInstantMapFactor(in_MapName);
   if (memorialDungeonID <= 0) {
     return;
   }
@@ -911,7 +908,7 @@ void CMemorialDungeonMgr::fn_01606(const unsigned long in_hPartyID, const unsign
     SendMemorialDungeonCommand(dungeon->m_RequestZSID, in_GID, in_AID, 2);
     return;
   }
-  dungeon->fn_01516(in_AID, in_GID);
+  dungeon->PlayerEnter(in_AID, in_GID);
 }
 
 
@@ -940,8 +937,8 @@ void CMemorialDungeonMgr::NotifyQueue() {
 
 // OFFSET: 0x0042FEBE
 // FUNCTION: fn_01607
-void CMemorialDungeonMgr::fn_01607(const unsigned long in_AID, const unsigned long in_GID, const std::string in_Name) {
-  int memorialDungeonID = fn_02776(in_Name);
+void CMemorialDungeonMgr::PlayerLeave(const unsigned long in_AID, const unsigned long in_GID, const std::string in_Name) {
+  int memorialDungeonID = GetInstantMapFactor(in_Name);
   if (memorialDungeonID <= 0) {
     return;
   }
@@ -953,28 +950,28 @@ void CMemorialDungeonMgr::fn_01607(const unsigned long in_AID, const unsigned lo
 
   CMemorialDungeon* dungeon = *itor;
   if (dungeon->m_State == CMemorialDungeon::STATE_RUN) {
-    dungeon->fn_01517(in_AID, in_GID);
+    dungeon->PlayerLeave(in_AID, in_GID);
   }
 }
 
 // OFFSET: 0x0042FF72
 // FUNCTION: fn_01608
-void CMemorialDungeonMgr::fn_01608(const int in_ZSID, const unsigned long in_AID, const unsigned long in_GID, const unsigned long in_hPartyID,
+void CMemorialDungeonMgr::PlayerJoin(const int in_ZSID, const unsigned long in_AID, const unsigned long in_GID, const unsigned long in_hPartyID,
                                    const std::string in_MapName) {
   N2DualKeyMap<unsigned long, unsigned long, CMemorialDungeonReservedPlayer>::Iterator itor = m_ReservedPlayers.find2(in_hPartyID);
   if (itor != m_ReservedPlayers.end()) {
     CMemorialDungeonReservedPlayer& player = *itor;
-    fn_01486(player.m_ZSID, player.m_hPartyID, player.m_Queue, player.m_Name);
+    SendPacket_IZ_MEMORIALDUNGEON_SUBSCRIPTION_INFO2(player.m_ZSID, player.m_hPartyID, player.m_Queue, player.m_Name);
     return;
   }
 
   N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator dungeonItor = m_Dungeons.find(in_hPartyID);
   if (dungeonItor != m_Dungeons.end()) {
     CMemorialDungeon* dungeon = *dungeonItor;
-    fn_01484(dungeon->GetRequestZSID(), dungeon->GetPartyID(), dungeon->fn_01280(), dungeon->fn_01524(CMemorialDungeon::TIMER_LIVE_TIME),
-             dungeon->fn_01524(CMemorialDungeon::TIMER_NO_PLAYER));
+    SendPacket_IZ_MEMORIALDUNGEON_INFO2(dungeon->GetRequestZSID(), dungeon->GetPartyID(), dungeon->GetMemorialDungeonName(), dungeon->GetTimerTime(CMemorialDungeon::TIMER_LIVE_TIME),
+             dungeon->GetTimerTime(CMemorialDungeon::TIMER_NO_PLAYER));
   }
-  fn_01606(in_hPartyID, in_AID, in_GID, in_MapName);
+  PlayerEnter(in_hPartyID, in_AID, in_GID, in_MapName);
 }
 
 // OFFSET: 0x004301F8
@@ -986,7 +983,7 @@ void CMemorialDungeonMgr::Update() {
       delete dungeon;
       itor = m_Dungeons.erase(itor);
     } else {
-      dungeon->fn_01519();
+      dungeon->Process();
       ++itor;
     }
   }
@@ -1001,25 +998,25 @@ void CMemorialDungeonMgr::Update() {
         m_LastTime = currentTime;
 
         if (!m_bConfig) {
-          CMemorialDungeonFileLog::GetObj()->fn_02615(
+          CMemorialDungeonFileLog::GetObj()->WriteLog(
               "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 115, 0,
               player.m_hPartyID, "fail Subscription inter server configuration");
-          fn_01481(player.m_ZSID, player.m_hPartyID, 7, player.m_Name);
+          SendPacket_IZ_MEMORIALDUNGEON_MSG2(player.m_ZSID, player.m_hPartyID, 7, player.m_Name);
           SendMemorialDungeonChange(player.m_ZSID, player.m_hPartyID, 4, 0);
           m_ReservedPlayers.erase(reservedItor);
           NotifyQueue();
         } else {
           int result = Create(player);
           if (result == 1) {
-            CMemorialDungeonFileLog::GetObj()->fn_02615(
+            CMemorialDungeonFileLog::GetObj()->WriteLog(
                 "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 145, 0,
                 player.m_hPartyID, "create start.");
             player.m_bCreated = true;
           } else if (result != 0) {
-            CMemorialDungeonFileLog::GetObj()->fn_02615(
+            CMemorialDungeonFileLog::GetObj()->WriteLog(
                 "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 157, 0,
                 player.m_hPartyID, "fail create");
-            fn_01481(player.m_ZSID, player.m_hPartyID, 6, player.m_Name);
+            SendPacket_IZ_MEMORIALDUNGEON_MSG2(player.m_ZSID, player.m_hPartyID, 6, player.m_Name);
             SendMemorialDungeonChange(player.m_ZSID, player.m_hPartyID, 4, 0);
             m_ReservedPlayers.erase(reservedItor);
             NotifyQueue();
@@ -1053,40 +1050,40 @@ void CMemorialDungeonMgr::Update() {
 void CMemorialDungeonMgr::Subscription(const int in_ZSID, const unsigned long in_MasterGID, const unsigned long in_AID,
                                        const std::string in_MemorialDungeonName, const std::string in_Name, const unsigned long in_hPartyID,
                                        const std::string in_PartyName) {
-  const unsigned long masterGID = g_partyMgr.fn_00497(in_hPartyID);
+  const unsigned long masterGID = g_partyMgr.GetMasterAID(in_hPartyID);
   if (masterGID != in_MasterGID) {
-    CMemorialDungeonFileLog::GetObj()->fn_02615(
+    CMemorialDungeonFileLog::GetObj()->WriteLog(
         "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 321, 0,
         in_hPartyID, "fail Subscription only request Party Master(%d)", masterGID);
-    fn_01481(in_ZSID, in_hPartyID, 2, in_MemorialDungeonName);
+    SendPacket_IZ_MEMORIALDUNGEON_MSG2(in_ZSID, in_hPartyID, 2, in_MemorialDungeonName);
     return;
   }
 
   if (!m_bConfig) {
-    CMemorialDungeonFileLog::GetObj()->fn_02615(
+    CMemorialDungeonFileLog::GetObj()->WriteLog(
         "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 334, 0,
         in_hPartyID, "fail Subscription Inter Server Configuration");
-    fn_01481(in_ZSID, in_hPartyID, 7, in_MemorialDungeonName);
+    SendPacket_IZ_MEMORIALDUNGEON_MSG2(in_ZSID, in_hPartyID, 7, in_MemorialDungeonName);
     return;
   }
 
   N2DualKeyMap<unsigned long, unsigned long, CMemorialDungeonReservedPlayer>::Iterator reservedItor = m_ReservedPlayers.find2(in_hPartyID);
   if (reservedItor != m_ReservedPlayers.end()) {
     CMemorialDungeonReservedPlayer& player = *reservedItor;
-    CMemorialDungeonFileLog::GetObj()->fn_02615(
+    CMemorialDungeonFileLog::GetObj()->WriteLog(
         "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 356, 0,
         in_hPartyID, "fail Subscription duplicate");
-    fn_01481(in_ZSID, in_hPartyID, 1, player.m_Name);
+    SendPacket_IZ_MEMORIALDUNGEON_MSG2(in_ZSID, in_hPartyID, 1, player.m_Name);
     return;
   }
 
   N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator dungeonItor = m_Dungeons.find(in_hPartyID);
   if (dungeonItor != m_Dungeons.end()) {
     CMemorialDungeon* dungeon = *dungeonItor;
-    CMemorialDungeonFileLog::GetObj()->fn_02615(
+    CMemorialDungeonFileLog::GetObj()->WriteLog(
         "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 378, 0,
-        in_hPartyID, "fail Subscription already used[%s]", dungeon->fn_01280().c_str());
-    fn_01481(in_ZSID, in_hPartyID, 3, dungeon->fn_01280());
+        in_hPartyID, "fail Subscription already used[%s]", dungeon->GetMemorialDungeonName().c_str());
+    SendPacket_IZ_MEMORIALDUNGEON_MSG2(in_ZSID, in_hPartyID, 3, dungeon->GetMemorialDungeonName());
     return;
   }
 
@@ -1094,22 +1091,22 @@ void CMemorialDungeonMgr::Subscription(const int in_ZSID, const unsigned long in
   ++g_memorialDungeonSeq;
   if (m_ReservedPlayers.insert(g_memorialDungeonSeq, in_hPartyID,
                                CMemorialDungeonReservedPlayer(in_ZSID, queue, in_MemorialDungeonName, in_Name, in_hPartyID, in_PartyName)) == true) {
-    CMemorialDungeonFileLog::GetObj()->fn_02615(
+    CMemorialDungeonFileLog::GetObj()->WriteLog(
         "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 407, 0,
         in_hPartyID, "success Subscription");
-    fn_01486(in_ZSID, in_hPartyID, queue, in_MemorialDungeonName);
-    CMemorialDungeonDBLogMgr::GetObj()->fn_01543(0, in_MemorialDungeonName, in_PartyName, in_hPartyID, 0);
+    SendPacket_IZ_MEMORIALDUNGEON_SUBSCRIPTION_INFO2(in_ZSID, in_hPartyID, queue, in_MemorialDungeonName);
+    CMemorialDungeonDBLogMgr::GetObj()->Add(0, in_MemorialDungeonName, in_PartyName, in_hPartyID, 0);
   } else {
-    CMemorialDungeonFileLog::GetObj()->fn_02615(
+    CMemorialDungeonFileLog::GetObj()->WriteLog(
         "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeonmgr.cpp", 421, 0,
         in_hPartyID, "fail Subscription unknwon");
-    fn_01481(in_ZSID, in_hPartyID, 0, in_MemorialDungeonName);
+    SendPacket_IZ_MEMORIALDUNGEON_MSG2(in_ZSID, in_hPartyID, 0, in_MemorialDungeonName);
   }
 }
 
 // OFFSET: 0x00430994
 // FUNCTION: fn_01613
-void CMemorialDungeonMgr::fn_01613(const int in_unknown_0002, const unsigned long in_AID, const unsigned long in_hPartyID) {
+void CMemorialDungeonMgr::Visa(const int in_unknown_0002, const unsigned long in_AID, const unsigned long in_hPartyID) {
   N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.find(in_hPartyID);
   if (itor == m_Dungeons.end()) {
     return;
@@ -1141,14 +1138,14 @@ void CMemorialDungeonMgr::fn_01613(const int in_unknown_0002, const unsigned lon
 
 // OFFSET: 0x004312BA
 // FUNCTION: fn_01637
-bool CMemorialDungeonMgr::fn_01637(const unsigned long in_hPartyID) {
+bool CMemorialDungeonMgr::IsReserved(const unsigned long in_hPartyID) {
   N2DualKeyMap<unsigned long, unsigned long, CMemorialDungeonReservedPlayer>::Iterator itor = m_ReservedPlayers.find2(in_hPartyID);
   return itor != m_ReservedPlayers.end();
 }
 
 // OFFSET: 0x004300F6
 // FUNCTION: fn_01609
-void CMemorialDungeonMgr::fn_01609(const unsigned long in_MemorialDungeonID) {
+void CMemorialDungeonMgr::RequestDestroy(const unsigned long in_MemorialDungeonID) {
   N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.find(in_MemorialDungeonID);
   if (itor == m_Dungeons.end()) {
     return;
@@ -1161,14 +1158,14 @@ void CMemorialDungeonMgr::fn_01609(const unsigned long in_MemorialDungeonID) {
 
 // OFFSET: 0x0043017C
 // FUNCTION: fn_01610
-void CMemorialDungeonMgr::fn_01610(const unsigned long in_MemorialDungeonID, const unsigned long in_GID, const unsigned long in_AID) {
+void CMemorialDungeonMgr::PlayerKick(const unsigned long in_MemorialDungeonID, const unsigned long in_GID, const unsigned long in_AID) {
   N2DualKeyMap<unsigned long, unsigned int, CMemorialDungeon*>::Iterator itor = m_Dungeons.find(in_MemorialDungeonID);
   if (itor == m_Dungeons.end()) {
     return;
   }
   CMemorialDungeon* dungeon = *itor;
   if (dungeon->m_State == CMemorialDungeon::STATE_RUN) {
-    dungeon->fn_01518(in_GID, in_AID);
+    dungeon->PlayerKick(in_GID, in_AID);
   }
 }
 

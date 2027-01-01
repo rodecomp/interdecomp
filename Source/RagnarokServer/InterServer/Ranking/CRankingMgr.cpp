@@ -557,7 +557,7 @@ bool CRankingMgr::Init() {
   m_RankLists.insert(std::map<int, MakerRankList>::value_type(3, MakerRankList()));
 
   for (std::map<int, MakerRankList>::iterator iter = m_RankLists.begin(); iter != m_RankLists.end(); ++iter) {
-    if (!fn_01714(iter->first, &iter->second))
+    if (!GetTopMakerRank(iter->first, &iter->second))
       return false;
   }
   return true;
@@ -591,7 +591,7 @@ void CRankingMgr::DestroyInstance() {
 
 // OFFSET: 0x00433337
 // FUNCTION: fn_01714
-bool CRankingMgr::fn_01714(int in_Type, MakerRankList* out_pRankList) {
+bool CRankingMgr::GetTopMakerRank(int in_Type, MakerRankList* out_pRankList) {
   NODBCSessionHandler session(g_characterDSN);
   SQLLEN indicator = 0;
   session.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &in_Type, 0, &indicator);
@@ -634,7 +634,7 @@ bool CRankingMgr::fn_01714(int in_Type, MakerRankList* out_pRankList) {
 
 // OFFSET: 0x004334EA
 // FUNCTION: fn_01715
-void CRankingMgr::fn_01715(const MakerRankInfo& in_Info) {
+void CRankingMgr::ResetEffectHighRanker(const MakerRankInfo& in_Info) {
   if (in_Info.charName.empty())
     return;
 
@@ -650,7 +650,7 @@ void CRankingMgr::fn_01715(const MakerRankInfo& in_Info) {
 
 // OFFSET: 0x00433541
 // FUNCTION: fn_01716
-void CRankingMgr::fn_01716(const int in_Type, const MakerRankInfo& in_Info) {
+void CRankingMgr::SetEffectHighRanker(const int in_Type, const MakerRankInfo& in_Info) {
   if (in_Info.charName.empty())
     return;
 

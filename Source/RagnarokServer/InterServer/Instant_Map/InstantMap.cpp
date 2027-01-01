@@ -31,14 +31,14 @@ CInstantMap::CInstantMap(const unsigned int in_ParentID, const int in_ZSID, cons
       m_ParentID(in_ParentID),
       m_CreateIndex(0),
       m_State(STATE_CREATE_WAIT),
-      m_MessageHandler(&CInstantMap::fn_01736) {
+      m_MessageHandler(&CInstantMap::ProcessCreate) {
   m_bOK = false;
   N3MessageMgr::GetObj()->Insert(GetMyID(), this);
-  m_MapID = CInstantMapIDGenerator::GetObj()->fn_02785();
+  m_MapID = CInstantMapIDGenerator::GetObj()->Alloc();
   if (m_MapID <= 0)
     return;
 
-  CMemorialDungeonFileLog::GetObj()->fn_02615("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 195, m_ParentID, 0, "InstantMap alloc mapid ZSID(%d) [%s](%d)", m_ZSID, m_MapName.c_str(), m_MapID);
+  CMemorialDungeonFileLog::GetObj()->WriteLog("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 195, m_ParentID, 0, "InstantMap alloc mapid ZSID(%d) [%s](%d)", m_ZSID, m_MapName.c_str(), m_MapID);
   N3MessageMgr::GetObj()->Post(GetMyID(), N3MSGID(N3Object::CInstantMap, 3), in_Param, 0);
   m_bOK = true;
 }
@@ -47,8 +47,8 @@ CInstantMap::CInstantMap(const unsigned int in_ParentID, const int in_ZSID, cons
 // FUNCTION: fn_01728
 CInstantMap::~CInstantMap() {
   if (m_MapID > 0) {
-    CMemorialDungeonFileLog::GetObj()->fn_02615("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 209, m_ParentID, 0, "InstantMap free mapid ZSID(%d) [%s](%d)", m_ZSID, m_MapName.c_str(), m_MapID);
-    CInstantMapIDGenerator::GetObj()->fn_02786(m_MapID);
+    CMemorialDungeonFileLog::GetObj()->WriteLog("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 209, m_ParentID, 0, "InstantMap free mapid ZSID(%d) [%s](%d)", m_ZSID, m_MapName.c_str(), m_MapID);
+    CInstantMapIDGenerator::GetObj()->Free(m_MapID);
     m_MapID = 0;
   }
   N3MessageMgr::GetObj()->Remove(GetMyID(), this);
@@ -102,7 +102,7 @@ void CInstantMap::Process() {
 
 // OFFSET: 0x00433CCF
 // FUNCTION: fn_01735
-void CInstantMap::fn_01735(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+void CInstantMap::ProcessRun(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
   switch (in_Msg) {
     case N3MSGID(N3Object::CInstantMap, 0):
       Sleep(0);
@@ -127,14 +127,14 @@ void CInstantMap::fn_01735(const unsigned int in_Msg, const unsigned int in_wPar
 
 // OFFSET: 0x00433DA9
 // FUNCTION: fn_01736
-void CInstantMap::fn_01736(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+void CInstantMap::ProcessCreate(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
   switch (in_Msg) {
     case N3MSGID(N3Object::CInstantMap, 0):
       Sleep(0);
       break;
     case N3MSGID(N3Object::CInstantMap, 3): {
-      CMemorialDungeonFileLog::GetObj()->fn_02615("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 222, m_ParentID, 0, "InstantMap create request ZSID(%d) [%s](%d)", m_ZSID, m_MapName.c_str(), m_MapID);
-      fn_01742(m_ZSID, GetMyID(), m_MapName, m_MapID, m_MapType, in_wParam);
+      CMemorialDungeonFileLog::GetObj()->WriteLog("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 222, m_ParentID, 0, "InstantMap create request ZSID(%d) [%s](%d)", m_ZSID, m_MapName.c_str(), m_MapID);
+      SendPacket_IZ_INSTANTMAP_CREATE_REQ(m_ZSID, GetMyID(), m_MapName, m_MapID, m_MapType, in_wParam);
       const unsigned int currentTime = _time32(NULL);
       InsertTimer(currentTime + CInstantMapConfiguration::GetObj()->GetCreateWaitSecond(), TIMER_CREATE_WAIT);
       break;
@@ -142,7 +142,7 @@ void CInstantMap::fn_01736(const unsigned int in_Msg, const unsigned int in_wPar
     case N3MSGID(N3Object::CInstantMap, 7):
       BroadcastPlayerEnter(m_MapID, false);
       BroadcastRemove(m_ZSID, m_MapID, m_MapName);
-      fn_01743(m_ZSID, m_MapID, m_MapName);
+      SendPacket_IZ_INSTNATMAP_DESTROY(m_ZSID, m_MapID, m_MapName);
       m_State = STATE_DESTROY;
       break;
     case N3MSGID(N3Object::CInstantMap, 4): {
@@ -150,16 +150,16 @@ void CInstantMap::fn_01736(const unsigned int in_Msg, const unsigned int in_wPar
       if (m_MapID == result->m_MapID && m_MapName.compare(result->m_MapName) == 0) {
         DeleteTimer(TIMER_CREATE_WAIT);
         if (result->m_bSuccess == 1) {
-          CMemorialDungeonFileLog::GetObj()->fn_02615("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 267, m_ParentID, 0, "InstantMap sucess create from zsvr(%d)", m_ZSID);
+          CMemorialDungeonFileLog::GetObj()->WriteLog("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 267, m_ParentID, 0, "InstantMap sucess create from zsvr(%d)", m_ZSID);
           CZsvrMgr::GetObj()->AddInstantMap(m_ZSID, m_MapID, m_MapName, m_MapType);
           m_CreateIndex = ++g_memorialDungeonSeq;
           BroadcastAdd(m_ZSID, m_MapID, m_MapType, m_MapName, true);
           BroadcastPlayerEnter(m_MapID, true);
           N3MessageMgr::GetObj()->Post(m_ParentID, N3MSGID(N3Object::CInstantMap, 2), GetMyID(), 0);
-          m_MessageHandler = &CInstantMap::fn_01735;
+          m_MessageHandler = &CInstantMap::ProcessRun;
           m_State = STATE_RUN;
         } else {
-          CMemorialDungeonFileLog::GetObj()->fn_02615("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 286, m_ParentID, 0, "InstantMap fail create from zsvr(%d)", m_ZSID);
+          CMemorialDungeonFileLog::GetObj()->WriteLog("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 286, m_ParentID, 0, "InstantMap fail create from zsvr(%d)", m_ZSID);
           NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\instant map\\instantmap.cpp", 287,
                                                 "\xC1\xB8\xBC\xAD\xB9\xF6(%d)\xB0\xA1 \xC0\xCE\xBD\xBA\xB8\xCA\xBB\xFD\xBC\xBA\xC0\xBB \xBD\xC7\xC6\xD0\xC7\xDF\xB4\xD9.", m_ZSID);
           m_State = STATE_DESTROYED;
@@ -198,7 +198,7 @@ void CInstantMap::ProcessTimer() {
 
     switch (itor->second) {
       case TIMER_DESTROY_WAIT:
-        fn_01743(m_ZSID, m_MapID, m_MapName);
+        SendPacket_IZ_INSTNATMAP_DESTROY(m_ZSID, m_MapID, m_MapName);
         CZsvrMgr::GetObj()->RemoveInstantMap(m_ZSID, m_MapName);
         m_State = STATE_DESTROY;
         break;

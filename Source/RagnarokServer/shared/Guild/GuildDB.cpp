@@ -16,13 +16,13 @@ public:
   NODBCSessionHandler(std::string databaseName);
   virtual ~NODBCSessionHandler();
 
-  SQLRETURN fn_01920(SQLUSMALLINT column, SQLSMALLINT targetType, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
-  SQLRETURN fn_01921(SQLUSMALLINT parameter, SQLSMALLINT inputOutputType, SQLSMALLINT valueType, SQLSMALLINT parameterType, SQLULEN columnSize,
+  SQLRETURN BindCol(SQLUSMALLINT column, SQLSMALLINT targetType, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
+  SQLRETURN BindParameter(SQLUSMALLINT parameter, SQLSMALLINT inputOutputType, SQLSMALLINT valueType, SQLSMALLINT parameterType, SQLULEN columnSize,
                      SQLSMALLINT decimalDigits, SQLPOINTER value, SQLLEN bufferLength, SQLLEN* indicator);
-  SQLRETURN fn_01922(std::string query);
-  SQLRETURN fn_01923();
-  void fn_02263(const char* file, int line, const char* message);
-  void fn_02260();
+  SQLRETURN ExecDirect(std::string query);
+  SQLRETURN Fetch();
+  void OutputErrorString(const char* file, int line, const char* message);
+  void Disconnect();
 };
 
 // OFFSET: 0x00450D69
@@ -37,26 +37,26 @@ CGuildDB::~CGuildDB() {
 
 // OFFSET: 0x00450D9B
 // FUNCTION: fn_02623
-std::string CGuildDB::fn_02623(unsigned long guildId) {
+std::string CGuildDB::GetGuildName(unsigned long guildId) {
   NODBCSessionHandler session(g_characterDSN);
   char guildName[24] = {};
   SQLLEN length = 0;
-  session.fn_01921(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &length);
-  SQLRETURN result = session.fn_01922("{ call GetGuildName( ? ) }");
+  session.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &length);
+  SQLRETURN result = session.ExecDirect("{ call GetGuildName( ? ) }");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
     if (SQL_NO_DATA != result) {
-      session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\guild\\guilddb.cpp", 132, NULL);
-      session.fn_02260();
+      session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\guild\\guilddb.cpp", 132, NULL);
+      session.Disconnect();
     }
     return std::string(guildName);
   }
 
   SQLLEN nameLength = SQL_NTS;
-  session.fn_01920(1, SQL_C_CHAR, guildName, sizeof(guildName), &nameLength);
-  result = session.fn_01923();
+  session.BindCol(1, SQL_C_CHAR, guildName, sizeof(guildName), &nameLength);
+  result = session.Fetch();
   if (SQL_NO_DATA != result && SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {
-    session.fn_02263("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\guild\\guilddb.cpp", 147, NULL);
-    session.fn_02260();
+    session.OutputErrorString("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\guild\\guilddb.cpp", 147, NULL);
+    session.Disconnect();
   }
   return std::string(guildName);
 }

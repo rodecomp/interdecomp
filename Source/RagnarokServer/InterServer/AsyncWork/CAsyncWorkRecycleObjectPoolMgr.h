@@ -11,8 +11,8 @@ public:
   virtual ~CAsyncWorkRecycleObjectPoolMgr();
 
 private:
-  bool fn_01445();
-  void fn_01446();
+  bool Create();
+  void Destroy();
 };
 
 static_assert(sizeof(CAsyncWorkRecycleObjectPoolMgr) == 0x30, "");

@@ -77,4 +77,4 @@ private:
 
 static_assert(sizeof(NODBCSessionMgr) == 0x88, "");
 
-const char* fn_02418(const char* in_pFmt, ...);
+const char* GetFormatString(const char* in_pFmt, ...);

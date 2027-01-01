@@ -21,8 +21,8 @@ private:
   CMemorialDungeonMgr();
   virtual ~CMemorialDungeonMgr();
 
-  void fn_01593(const unsigned long in_hPartyID);
-  void fn_01594(const unsigned long in_hPartyID);
+  void CommandMemorialDungeonDestroy(const unsigned long in_hPartyID);
+  void CommandSubscriptionCancel(const unsigned long in_hPartyID);
   bool Init();
 
 public:
@@ -37,23 +37,23 @@ public:
     return m_bOK;
   }
 
-  void fn_01592(const unsigned long in_hPartyID, const int in_Type);
+  void Command(const unsigned long in_hPartyID, const int in_Type);
   int Create(CMemorialDungeonReservedPlayer& in_ReservedPlayer);
-  void fn_01598(const unsigned long in_hPartyID, const bool in_bSuccess);
+  void CreateResult(const unsigned long in_hPartyID, const bool in_bSuccess);
   void Destroy();
   void DisconnectZSvr(const int in_ZSID);
   bool Exist(const unsigned long in_MemorialDungeonID);
-  void fn_01604(const int in_ZSID, const unsigned int& in_Time);
+  void SendMemorialDungeonList(const int in_ZSID, const unsigned int& in_Time);
   void NotifyQueue();
-  void fn_01606(const unsigned long in_hPartyID, const unsigned long in_AID, const unsigned long in_GID, const std::string in_MapName);
-  void fn_01607(const unsigned long in_AID, const unsigned long in_GID, const std::string in_Name);
-  void fn_01608(const int in_ZSID, const unsigned long in_AID, const unsigned long in_GID, const unsigned long in_hPartyID,
+  void PlayerEnter(const unsigned long in_hPartyID, const unsigned long in_AID, const unsigned long in_GID, const std::string in_MapName);
+  void PlayerLeave(const unsigned long in_AID, const unsigned long in_GID, const std::string in_Name);
+  void PlayerJoin(const int in_ZSID, const unsigned long in_AID, const unsigned long in_GID, const unsigned long in_hPartyID,
                 const std::string in_MapName);
-  void fn_01609(const unsigned long in_MemorialDungeonID);
-  void fn_01610(const unsigned long in_MemorialDungeonID, const unsigned long in_GID, const unsigned long in_AID);
+  void RequestDestroy(const unsigned long in_MemorialDungeonID);
+  void PlayerKick(const unsigned long in_MemorialDungeonID, const unsigned long in_GID, const unsigned long in_AID);
   void Update();
   void Subscription(const int in_ZSID, const unsigned long in_MasterGID, const unsigned long in_AID, const std::string in_MemorialDungeonName,
                     const std::string in_Name, const unsigned long in_hPartyID, const std::string in_PartyName);
-  void fn_01613(const int in_unknown_0002, const unsigned long in_AID, const unsigned long in_hPartyID);
-  bool fn_01637(const unsigned long in_hPartyID);
+  void Visa(const int in_unknown_0002, const unsigned long in_AID, const unsigned long in_hPartyID);
+  bool IsReserved(const unsigned long in_hPartyID);
 };

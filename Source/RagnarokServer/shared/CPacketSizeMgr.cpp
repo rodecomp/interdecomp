@@ -201,7 +201,7 @@ map<int, CPacketSizeMgr::PacketSize>::map() : _Mybase(key_compare()) {
 
 // OFFSET: 0x00450953
 // FUNCTION: fn_02605
-CPacketSizeMgr::Info CPacketSizeMgr::fn_02605(int header) {
+CPacketSizeMgr::Info CPacketSizeMgr::IsFixedPacket(int header) {
   std::map<int, PacketSize>::iterator it = m_packetSizes.find(header);
   if (it == m_packetSizes.end())
     return Info(-1, 4);

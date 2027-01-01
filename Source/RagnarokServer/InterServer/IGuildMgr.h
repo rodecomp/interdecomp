@@ -31,7 +31,7 @@ public:
   CIGuildMgr();
   virtual ~CIGuildMgr();
   virtual bool Init(int count);
-  bool fn_01052();
+  bool Create();
   // INLINED
   int GetGuildCount() const {
     return m_guildInfo.size();
@@ -44,7 +44,7 @@ public:
   void ChangeAgitGuild(unsigned long oldGDID, unsigned long newGDID);
   void DeleteRelatedGuild(unsigned long GDID, unsigned long opponentGDID, int relation, BOOL isDeletedFromDB);
   void DisorganizeGuild(int zsid, unsigned long GDID, int AID, int GID);
-  void fn_01073(unsigned long GDID);
+  void OutGuildInfo(unsigned long GDID);
   void Update();
   void DeleteGuild(unsigned long GDID);
   void RequestJoinGuild(int zsid, int AID, unsigned long GID, int inviterGID, int inviterAID);
@@ -52,18 +52,18 @@ public:
   void SendMakeGuildResult(int zsid, int AID, int GID, unsigned char result);
   void DispatchPacket(int zsid, short packetType, unsigned long GDID, unsigned short length, char* buffer);
 
-  CIGuildInfo* fn_00508(unsigned long GDID);
-  void fn_01050(int zsid, unsigned long GDID, void* packet);
-  BOOL fn_01051(unsigned long GDID);
-  void fn_01055(int zsid, int AID, int GID);
-  void fn_01057();
-  void fn_01061(unsigned long GDID);
-  void fn_01062(int zsid, void* packet);
-  void fn_01065(int zsid, std::list<unsigned long>* guilds);
-  void fn_01056(CIGuildInfo* guild, BOOL isDelete);
-  BOOL fn_01058(unsigned long GDID, void* packet);
-  void fn_01059();
-  BOOL fn_01060(unsigned long GDID);
+  CIGuildInfo* SearchGuild(unsigned long GDID);
+  void AllyGuild(int zsid, unsigned long GDID, void* packet);
+  BOOL AllyGuildInit(unsigned long GDID);
+  void ExitMember(int zsid, int AID, int GID);
+  void LoadAgitGuild();
+  void GuildInfoUpdate(unsigned long GDID);
+  void HostileGuild(int zsid, void* packet);
+  void InitZServerGuildInfo(int zsid, std::list<unsigned long>* guilds);
+  void FreeGuild(CIGuildInfo* guild, BOOL isDelete);
+  BOOL GetGuildInfo(unsigned long GDID, void* packet);
+  void GuildInfoAllUpdate();
+  BOOL GuildInfoInit(unsigned long GDID);
 };
 
 static_assert(sizeof(CIGuildMgr) == 0x50, "");

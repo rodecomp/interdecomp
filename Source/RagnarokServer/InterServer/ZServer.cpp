@@ -493,7 +493,7 @@ public:
 bool lcZSVRLivePing::operator()(CZServer* in_pObject) {
   const unsigned long now = timeGetTime();
   if (in_pObject->m_PacketHandler.m_LastRecvTime + 18000 < now) {
-    in_pObject->fn_02553("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zserver.cpp", 119, 4, timeGetTime());
+    in_pObject->AddErrorCnt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zserver.cpp", 119, 4, timeGetTime());
   } else if (in_pObject->m_LastSendTime + 3000 < now) {
     PACKET_IZ_LIVE_PING packet;
     packet.header = HEADER_IZ_LIVE_PING;
@@ -532,9 +532,9 @@ CZServer::~CZServer() {
 
 // OFFSET: 0x0040D760
 // FUNCTION: fn_00577
-void CZServer::fn_02553(const char* in_pFileName, const int in_Line, const unsigned long in_Cnt, const unsigned long in_Time) {
+void CZServer::AddErrorCnt(const char* in_pFileName, const int in_Line, const unsigned long in_Cnt, const unsigned long in_Time) {
   NCriticalErrorLog::GetObj()->WriteFmt(in_pFileName, in_Line, "in_Cnt(%d)", in_Cnt);
-  CClient::fn_02553(in_pFileName, in_Line, in_Cnt, in_Time);
+  CClient::AddErrorCnt(in_pFileName, in_Line, in_Cnt, in_Time);
 }
 
 // OFFSET: 0x0040D79A
@@ -595,7 +595,7 @@ void CClient::Init() {
 // OFFSET: 0x0040D92C
 // FUNCTION: fn_00586
 void CZServer::Init(const int in_SID, CAsyncStream* in_pStream) {
-  m_PacketHandler.fn_00787(this);
+  m_PacketHandler.SetMyOwner(this);
   m_ZSID = -1;
   m_stream = in_pStream;
   m_count = 0;
@@ -642,11 +642,11 @@ void CZServer::SetConnectSeq() {
 
 // OFFSET: 0x0040DB68
 // FUNCTION: fn_00588
-int CZServer::fn_00588() {
+int CZServer::Process() {
   if (GetGuildWarEnabled(0) != 0) {
     if (m_bNeedGuildInit != 0) {
       if (m_GuildInitTime < timeGetTime()) {
-        CIGuildMgr::GetObj()->fn_01065(m_ZSID, &m_GuildList);
+        CIGuildMgr::GetObj()->InitZServerGuildInfo(m_ZSID, &m_GuildList);
         m_bNeedGuildInit = 0;
         if (m_GuildList.size() != 0) {
           m_bGuildInfoSent = 0;
@@ -669,18 +669,18 @@ int CZServer::fn_00588() {
 
 // OFFSET: 0x0040DC0A
 // FUNCTION: fn_00589
-void CZServer::fn_00589(const long in_Time) {
+void CZServer::WriteMapStatistic(const long in_Time) {
   std::map<std::string, int> maps;
   for (std::map<std::string, int>::iterator iter = m_Maps.begin(); iter != m_Maps.end(); ++iter) {
     maps.insert(std::make_pair(iter->first, iter->second));
   }
-  CMAPStatisticLogMgr::GetObj()->fn_01785(in_Time, m_ZSID, maps);
+  CMAPStatisticLogMgr::GetObj()->Add(in_Time, m_ZSID, maps);
 }
 
 // OFFSET: 0x0040DCB7
 // FUNCTION: fn_00590
-void CZServer::fn_00590(const long in_Time) {
-  CZSVRStatisticLogMgr::GetObj()->fn_01802(in_Time, m_ZSID, unknown_0070, unknown_0078, m_UsedMemoryKBytes, m_Maps.size(), m_InstantMapCnt);
+void CZServer::WriteZSvrStatistic(const long in_Time) {
+  CZSVRStatisticLogMgr::GetObj()->Add(in_Time, m_ZSID, unknown_0070, unknown_0078, m_UsedMemoryKBytes, m_Maps.size(), m_InstantMapCnt);
 }
 
 // OFFSET: 0x0040DCDE

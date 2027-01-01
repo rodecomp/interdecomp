@@ -10,7 +10,7 @@ CErrorLog::CErrorLog() {
 
 // OFFSET: 0x00450CDE
 // FUNCTION: fn_02619
-void CErrorLog::fn_02619(const char* ip) {
+void CErrorLog::KillAllLog(const char* ip) {
   if (ip == NULL)
     return;
 

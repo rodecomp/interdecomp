@@ -8,12 +8,12 @@ CODBC::CODBC() : m_hEnv(NULL), m_hDbc(NULL), m_hStmt(NULL) {
 // OFFSET: 0x00450FFB
 // FUNCTION: fn_02629
 CODBC::~CODBC() {
-  this->fn_02631();
+  this->Reset();
 }
 
 // OFFSET: 0x00451057
 // FUNCTION: fn_02631
-void CODBC::fn_02631() {
+void CODBC::Reset() {
   if (m_hDbc != NULL) {
     SQLDisconnect(m_hDbc);
     SQLFreeHandle(SQL_HANDLE_DBC, m_hDbc);

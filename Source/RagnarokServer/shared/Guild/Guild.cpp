@@ -544,7 +544,7 @@ void CGuild::GetOnlineMemberList(std::list<std::pair<int, int>>& memberList) {
 
 // OFFSET: 0x0043E420
 // FUNCTION: fn_02230
-int CGuild::fn_02230(int money, int type) {
+int CGuild::UpdateMoney(int money, int type) {
   switch (type) {
     case 0:
       m_money = money;

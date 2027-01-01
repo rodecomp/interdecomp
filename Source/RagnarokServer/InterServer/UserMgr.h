@@ -109,26 +109,25 @@ public:
   CUserMgr();
   virtual ~CUserMgr();
 
-  void fn_01333(unsigned long AID, unsigned long GID, unsigned long friendAID, unsigned long friendGID);
+  void AddFriend(unsigned long AID, unsigned long GID, unsigned long friendAID, unsigned long friendGID);
   BOOL AddFriend(unsigned long AID, unsigned long GID, const char* characterName, FriendInfo* friends, int& friendCount);
-  BOOL fn_01335(int zoneServerID, const CUserData* user);
+  BOOL AddUser(int zoneServerID, const CUserData* user);
   CUserData* AllocUser();
-  void fn_01337(unsigned long AID, unsigned long friendAID, unsigned long friendGID);
+  void DeleteFriend(unsigned long AID, unsigned long friendAID, unsigned long friendGID);
   void DeleteFriend(unsigned long AID, unsigned long GID, FriendInfo* friends, int& friendCount);
-  void fn_01339(int zoneServerID, const char* characterName);
+  void DeleteUser(int zoneServerID, const char* characterName);
   void FreeUser(CUserData* user);
   int GetFreeUserCount();
   int GetUserCount();
   void Init(int maxUserCount);
-  bool fn_01345(unsigned long AID, unsigned long GID, unsigned long friendGID);
-  void fn_01346(int zoneServerID, unsigned long AID, unsigned long GID, const char* characterName);
+  bool IsFriend(unsigned long AID, unsigned long GID, unsigned long friendGID);
+  void MoveServer(int zoneServerID, unsigned long AID, unsigned long GID, const char* characterName);
   CUserData* SearchUser(unsigned long AID, unsigned long GID);
   CUserData* SearchUserByAccountName(const char* accountName, unsigned long GID);
   CUserData* SearchUserByName(const char* characterName, unsigned long GID);
   int SearchZoneServerID(unsigned long AID);
   int SearchZoneServerID(unsigned long GID, unsigned long AID);
   int SearchZoneServerID(const char* characterName, unsigned long* AID);
-  void fn_00784(int zoneServerID, short result, unsigned long AID, unsigned long friendAID, unsigned long friendGID, const char* friendName);
   void SendAddFriendResult(int zoneServerID, unsigned long AID, short result, unsigned long friendAID, unsigned long friendGID, const char* friendName);
   void SendAddFriendResult(int zoneServerID, unsigned long AID, short result, unsigned long friendAID, unsigned long friendGID, const char* friendName,
                            int friendCount);

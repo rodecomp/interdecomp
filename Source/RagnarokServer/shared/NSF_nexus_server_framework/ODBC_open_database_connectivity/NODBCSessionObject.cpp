@@ -41,7 +41,7 @@ bool NODBCSessionObject::Connect() {
   if (ret != SQL_SUCCESS && ret != SQL_SUCCESS_WITH_INFO) {
     NCriticalErrorLog::GetObj()->WriteFmt(
       "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\nsf(nexus server framework)\\odbc(open database connectivity)\\nodbcsessionobject.cpp", 85,
-      "%s", fn_02419(connectStr).c_str()
+      "%s", MaskODBCConnectionPassword(connectStr).c_str()
     );
 
     SQLCHAR sqlState[64] = {0};

@@ -21,14 +21,14 @@ public:
   bool isOK() const {
     return m_bOK;
   }
-  void fn_01543(const int in_Type, const std::string in_MemorialDungeonName, const std::string in_Name, const unsigned long in_hPartyID,
+  void Add(const int in_Type, const std::string in_MemorialDungeonName, const std::string in_Name, const unsigned long in_hPartyID,
                 const int in_Value);
 
 private:
   CMemorialDungeonDBLogMgr();
   virtual ~CMemorialDungeonDBLogMgr();
 
-  bool fn_01052();
+  bool Create();
 };
 
 static_assert(sizeof(CMemorialDungeonDBLogMgr) == 0x1C, "");

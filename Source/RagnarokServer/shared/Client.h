@@ -15,7 +15,7 @@ public:
   virtual ~CClient();
   virtual int GetType();
   virtual int GetClientType();
-  virtual void fn_02553(const char* fileName, int line, unsigned long in_Cnt, unsigned long in_Time);
+  virtual void AddErrorCnt(const char* fileName, int line, unsigned long in_Cnt, unsigned long in_Time);
   virtual void Init();
   virtual void Send(int length, const char* data);
 };

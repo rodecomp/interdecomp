@@ -76,7 +76,7 @@ void CGlobalDBManager::OnDisconnect(unsigned int id) {
 // OFFSET: 0x00435F8F
 // FUNCTION: fn_01826
 void CGlobalDBManager::Process() {
-  fn_01822();
+  ProcessMessage();
   m_scheduler.Process(this);
   ProcessResponse();
 }
@@ -144,7 +144,7 @@ void CGlobalDBManager::DestroyInstance() {
 
 // OFFSET: 0x00435D9A
 // FUNCTION: fn_01822
-void CGlobalDBManager::fn_01822() {
+void CGlobalDBManager::ProcessMessage() {
   if (::WaitForSingleObject(m_MessageQueue.GetSemaphoreHandle(), 0) != WAIT_OBJECT_0)
     return;
 

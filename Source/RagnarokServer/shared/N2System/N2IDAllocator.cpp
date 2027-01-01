@@ -102,7 +102,7 @@ N2IDAllocator* N2IDAllocator::m_cpSelf = NULL;
 N2IDAllocator::N2IDAllocator() {
   m_bOK = false;
   ::InitializeCriticalSection(&m_CS);
-  if (this->fn_01052())
+  if (this->Create())
     m_bOK = true;
 }
 

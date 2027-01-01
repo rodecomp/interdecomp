@@ -49,7 +49,7 @@ CN3RecycleIDGenerator::~CN3RecycleIDGenerator() {
 
 // OFFSET: 0x00455ED8
 // FUNCTION: fn_02785
-unsigned int CN3RecycleIDGenerator::fn_02785() {
+unsigned int CN3RecycleIDGenerator::Alloc() {
   if (m_RecycleIDs.size() > m_RecycleCount) {
     unsigned int id = m_RecycleIDs.front();
     m_RecycleIDs.pop_front();
@@ -67,7 +67,7 @@ unsigned int CN3RecycleIDGenerator::fn_02785() {
 
 // OFFSET: 0x00455F1E
 // FUNCTION: fn_02786
-void CN3RecycleIDGenerator::fn_02786(const unsigned int in_ID) {
+void CN3RecycleIDGenerator::Free(const unsigned int in_ID) {
   if (in_ID >= m_NextID)
     return;
   if (in_ID > m_EndID)

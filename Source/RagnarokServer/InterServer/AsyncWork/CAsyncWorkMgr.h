@@ -23,7 +23,7 @@ private:
   CAsyncWorkMgr(const unsigned int in_ThreadNum);
   virtual ~CAsyncWorkMgr();
 
-  bool fn_01052();
+  bool Create();
 
 public:
   // INLINED
@@ -34,7 +34,7 @@ public:
   CAsyncWorkRecycleObjectPoolMgr* GetRecycleObjectPoolMgr() {
     return &m_RecycleObjectPoolMgr;
   }
-  void fn_01406();
+  void RequestSample();
 };
 
 static_assert(sizeof(CAsyncWorkMgr) == 0x54, "");

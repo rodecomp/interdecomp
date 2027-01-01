@@ -70,22 +70,22 @@ public:
   void DeleteZServer(unsigned long zsid);
   bool AddJoinRequest(unsigned long GDID, int AID, int GID);
 
-  void fn_00679(int unused);
-  void fn_00951(unsigned long zsid);
-  BOOL fn_00952(unsigned long GDID);
-  BOOL fn_00966(int GDID);
-  void fn_00967(const char* message, int line, const char* file);
-  BOOL fn_00971(BOOL isBroadcast);
-  void fn_00972(int zsid);
-  void fn_00974(PACKET_ZI_GUILD_EXP* packet);
-  void fn_00977(unsigned long now);
-  int fn_00981();
-  void fn_00984(unsigned long zsid);
-  void fn_00987();
-  void fn_00988(int zsid, short length, void* buffer);
-  void fn_00989(int isBroadcastAll);
-  void fn_00992(char type, int zsid, int AID, int GID, int GDID, int emblemVersion);
-  void fn_00993(int AID, const char* mapName);
+  void OutGuildInfo(int unused);
+  void AddZServerUser(unsigned long zsid);
+  BOOL LoadGuildInfo(unsigned long GDID);
+  BOOL LoadPositionInfo(int GDID);
+  void GuildErrorLog(const char* message, int line, const char* file);
+  BOOL LoadSkillInfo(BOOL isBroadcast);
+  void SendGuildInfo(int zsid);
+  void OnAddExp(PACKET_ZI_GUILD_EXP* packet);
+  void Process(unsigned long now);
+  int RefreshGuildInfo();
+  void RemoveZServerUser(unsigned long zsid);
+  void SaveSkillInfo();
+  void SendPacket(int zsid, short length, void* buffer);
+  void SetBroadcastAll(int isBroadcastAll);
+  void UpdateCharGDID(char type, int zsid, int AID, int GID, int GDID, int emblemVersion);
+  void UpdateMemberMap(int AID, const char* mapName);
 };
 
 static_assert(sizeof(CIGuildInfo) == 0x3A0, "");

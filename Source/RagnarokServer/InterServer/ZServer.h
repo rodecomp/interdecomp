@@ -37,7 +37,7 @@ public:
   virtual void AddSendBytes(int length);
   virtual void SetQueue(CPacketQueue* queue);
 
-  void fn_00787(CZServer* in_pZServer);
+  void SetMyOwner(CZServer* in_pZServer);
 };
 
 static_assert(sizeof(CZSPacketHandler) == 0x10, "");
@@ -64,7 +64,7 @@ public:
 
   CZServer();
   virtual ~CZServer();
-  virtual void fn_02553(const char* in_pFileName, const int in_Line, const unsigned long in_Cnt, const unsigned long in_Time);
+  virtual void AddErrorCnt(const char* in_pFileName, const int in_Line, const unsigned long in_Cnt, const unsigned long in_Time);
   virtual void Send(const int in_Length, const char* in_pData);
 
   void AddInstantMap(const int in_MapID, const std::string in_MapName, const int in_Type);
@@ -89,9 +89,9 @@ public:
   }
   void Init(const int in_SID, CAsyncStream* in_pStream);
   void SetConnectSeq();
-  int fn_00588();
-  void fn_00589(const long in_Time);
-  void fn_00590(const long in_Time);
+  int Process();
+  void WriteMapStatistic(const long in_Time);
+  void WriteZSvrStatistic(const long in_Time);
   void RemoveInstantMap(const std::string in_MapName);
   void LeaveMap(const std::string in_MapName);
   void SendInstantMapResult(const int in_MapID, const unsigned char in_Result, const std::string in_MapName);

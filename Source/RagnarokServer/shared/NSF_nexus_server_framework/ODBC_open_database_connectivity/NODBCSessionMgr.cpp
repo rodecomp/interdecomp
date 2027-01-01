@@ -470,7 +470,7 @@ std::pair<bool, std::string> NODBCSessionMgr::InsertSession(std::string in_Name,
   for (std::vector<NODBCSessionObject*>::iterator itor = session.m_SessionList.begin(); itor != session.m_SessionList.end(); ++itor) {
     NODBCSessionObject* cpSessionObject = *itor;
     if (!cpSessionObject->Connect())
-      return std::make_pair(false, fn_02418("cpSessionObject->Connect()\n%s", fn_02419(in_ConnectStr).c_str()));
+      return std::make_pair(false, GetFormatString("cpSessionObject->Connect()\n%s", MaskODBCConnectionPassword(in_ConnectStr).c_str()));
     session.m_ReadyQueue.push_back(cpSessionObject);
   }
 

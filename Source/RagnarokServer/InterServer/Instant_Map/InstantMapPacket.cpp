@@ -6,7 +6,7 @@
 
 // OFFSET: 0x00434210
 // FUNCTION: fn_01741
-void fn_01741(int in_TargetZSID, int in_ZSID, int in_MapID, int in_MapType, std::string in_MapName, bool in_bPlayerEnter) {
+void SendPacket_IZ_INSTANTMAP_ADD3(int in_TargetZSID, int in_ZSID, int in_MapID, int in_MapType, std::string in_MapName, bool in_bPlayerEnter) {
   PACKET_IZ_INSTANTMAP_ADD packet = {0};
   packet.PacketType = 0x2AB0;
   packet.ZSID = in_ZSID;
@@ -20,7 +20,7 @@ void fn_01741(int in_TargetZSID, int in_ZSID, int in_MapID, int in_MapType, std:
 
 // OFFSET: 0x00434294
 // FUNCTION: fn_01742
-void fn_01742(int in_ZSID, unsigned int in_ID, std::string in_MapName, int in_MapID, int in_MapType, unsigned int in_Param) {
+void SendPacket_IZ_INSTANTMAP_CREATE_REQ(int in_ZSID, unsigned int in_ID, std::string in_MapName, int in_MapID, int in_MapType, unsigned int in_Param) {
   PACKET_IZ_INSTANTMAP_CREATE_REQ packet;
   packet.PacketType = 0x2EFF;
   packet.ID = in_ID;
@@ -34,7 +34,7 @@ void fn_01742(int in_ZSID, unsigned int in_ID, std::string in_MapName, int in_Ma
 
 // OFFSET: 0x00434309
 // FUNCTION: fn_01743
-void fn_01743(int in_ZSID, int in_MapID, std::string in_MapName) {
+void SendPacket_IZ_INSTNATMAP_DESTROY(int in_ZSID, int in_MapID, std::string in_MapName) {
   PACKET_IZ_INSTANTMAP_DESTROY_REQ packet = {0};
   packet.PacketType = 0x29C5;
   strncpy(packet.MapName, in_MapName.c_str(), sizeof(packet.MapName));

@@ -7,5 +7,5 @@ public:
   CGuildDB();
   virtual ~CGuildDB();
 
-  std::string fn_02623(unsigned long guildId);
+  std::string GetGuildName(unsigned long guildId);
 };

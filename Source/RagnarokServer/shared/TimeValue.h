@@ -11,9 +11,9 @@ public:
   TimeValue();
   TimeValue(long time);
   ~TimeValue();
-  SQL_TIMESTAMP_STRUCT fn_02625();
-  void fn_02626(int day, int hour, int minute);
-  void fn_02627(short year, short month, short day, short hour);
+  operator SQL_TIMESTAMP_STRUCT();
+  void AddTime(int day, int hour, int minute);
+  void SetTime(short year, short month, short day, short hour);
 };
 
 static_assert(sizeof(TimeValue) == 0x4, "");

@@ -53,7 +53,7 @@ CIGuildInfoPacketDispatcher::~CIGuildInfoPacketDispatcher() {
 
 // OFFSET: 0x00418FF4
 // FUNCTION: fn_00925
-int CIGuildInfoPacketDispatcher::fn_00925(int zsid, unsigned long GDID, short packetType, unsigned short length, char* buffer) {
+int CIGuildInfoPacketDispatcher::DispatchPacket(int zsid, unsigned long GDID, short packetType, unsigned short length, char* buffer) {
   switch (packetType) {
   case 0x296D:
     OnGuildExp(GDID, packetType, length, buffer);
@@ -105,7 +105,7 @@ int CIGuildInfoPacketDispatcher::fn_00925(int zsid, unsigned long GDID, short pa
 // OFFSET: 0x0041915A
 // FUNCTION: fn_00926
 void CIGuildInfoPacketDispatcher::OnGuildExp(unsigned long GDID, short packetType, unsigned short length, char* buffer) {
-  m_guildInfo->fn_00974(reinterpret_cast<PACKET_ZI_GUILD_EXP*>(buffer));
+  m_guildInfo->OnAddExp(reinterpret_cast<PACKET_ZI_GUILD_EXP*>(buffer));
 }
 
 // OFFSET: 0x0041916C
@@ -116,13 +116,13 @@ void CIGuildInfoPacketDispatcher::OnChangeMaxUserNum(unsigned long GDID, short p
   m_guildInfo->m_maxUserNum = packet->MaxUserNum;
   if (g_guildInfoDB.UpdateGuildInfo(m_guildInfo) == -1) {
     m_guildInfo->m_maxUserNum = maxUserNum;
-    m_guildInfo->fn_00972(-1);
+    m_guildInfo->SendGuildInfo(-1);
   } else {
     PACKET_IZ_CHANGE_GUILD_MAXUSERNUM sendPacket;
     sendPacket.GDID = m_guildInfo->m_GDID;
     sendPacket.MaxUserNum = packet->MaxUserNum;
     sendPacket.PacketType = 0x298B;
-    m_guildInfo->fn_00988(-1, sizeof(sendPacket), &sendPacket);
+    m_guildInfo->SendPacket(-1, sizeof(sendPacket), &sendPacket);
   }
 }
 

@@ -82,8 +82,8 @@ private:
   static void BroadcastPlayerEnter(int in_MapID, bool in_bPlayerEnter);
   static void BroadcastRemove(int in_ZSID, int in_MapID, std::string in_MapName);
 
-  void fn_01735(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
-  void fn_01736(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
+  void ProcessRun(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
+  void ProcessCreate(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
   void InsertTimer(const unsigned int in_Time, const int in_Type);
   void ProcessTimer();
   void DeleteTimer(const int in_Type);

@@ -18,17 +18,17 @@ public:
   virtual ~CMCPacketHandler();
 
   int DispatchPacket(short header, int length);
-  void fn_00880(int length);
-  void fn_00881(int length);
-  void fn_00882(int length);
-  void fn_00883(int length);
+  void OnAllyGuildInit(int length);
+  void OnEnter(int length);
+  void OnGetGuildInfo(int length);
+  void OnGuildInfoInit(int length);
   void OnReqServerState(int length);
-  void fn_00885(int length);
-  void fn_00886(const char* data);
-  void fn_00887(const PACKET_MI_REQ_EDIT_EXP2* packet);
-  void fn_00888(const PACKET_MI_REQ_EDIT_EXP* packet);
+  void OnShotdown(int length);
+  void OnMI_MSG(const char* data);
+  void OnMI_REQ_EDIT_EXP2(const PACKET_MI_REQ_EDIT_EXP2* packet);
+  void OnMI_REQ_EDIT_EXP(const PACKET_MI_REQ_EDIT_EXP* packet);
   void SendControlFail(int errorCode, bool addError);
-  void fn_00891(CMClient* client);
+  void SetMyOwner(CMClient* client);
 };
 
 static_assert(sizeof(CMCPacketHandler) == 0x10, "");

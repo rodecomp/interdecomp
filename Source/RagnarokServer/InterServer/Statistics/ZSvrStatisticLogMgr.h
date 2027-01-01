@@ -18,7 +18,7 @@ public:
   bool isOK() const {
     return m_bOK;
   }
-  void fn_01802(long time, int value000C, int value0010, int value0014, int value0018, int value001C, int value0020);
+  void Add(long time, int value000C, int value0010, int value0014, int value0018, int value001C, int value0020);
 
 private:
   CZSVRStatisticLogMgr();

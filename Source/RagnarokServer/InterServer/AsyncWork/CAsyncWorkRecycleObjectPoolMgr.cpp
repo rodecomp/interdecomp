@@ -77,7 +77,7 @@ pair<PoolMapHash::iterator, bool> PoolMapHash::emplace(SamplePoolPair&& _Val) {
 // FUNCTION: fn_01420
 CAsyncWorkRecycleObjectPoolMgr::CAsyncWorkRecycleObjectPoolMgr() {
   m_bOK = false;
-  if (!this->fn_01445())
+  if (!this->Create())
     return;
   m_bOK = true;
 }
@@ -85,12 +85,12 @@ CAsyncWorkRecycleObjectPoolMgr::CAsyncWorkRecycleObjectPoolMgr() {
 // OFFSET: 0x0042AE04
 // FUNCTION: fn_01428
 CAsyncWorkRecycleObjectPoolMgr::~CAsyncWorkRecycleObjectPoolMgr() {
-  this->fn_01446();
+  this->Destroy();
 }
 
 // OFFSET: 0x0042B3CC
 // FUNCTION: fn_01445
-bool CAsyncWorkRecycleObjectPoolMgr::fn_01445() {
+bool CAsyncWorkRecycleObjectPoolMgr::Create() {
   if (!m_PoolMap.insert(std::make_pair(CAsyncWorkSample::m_cpWorkName, new (std::nothrow) NRecycleObjectPool<CAsyncWorkSample>(10))).second)
     return false;
   if (!m_PoolMap.insert(std::make_pair(CAsyncWorkInsertMember::m_cpWorkName, new (std::nothrow) NRecycleObjectPool<CAsyncWorkInsertMember>(10))).second)
@@ -112,7 +112,7 @@ bool CAsyncWorkRecycleObjectPoolMgr::fn_01445() {
 
 // OFFSET: 0x0042B607
 // FUNCTION: fn_01446
-void CAsyncWorkRecycleObjectPoolMgr::fn_01446() {
+void CAsyncWorkRecycleObjectPoolMgr::Destroy() {
   for (stdext::hash_map<std::string, NRecycleObjectPoolInter*>::iterator iter = m_PoolMap.begin(); iter != m_PoolMap.end(); ++iter)
     delete iter->second;
 }

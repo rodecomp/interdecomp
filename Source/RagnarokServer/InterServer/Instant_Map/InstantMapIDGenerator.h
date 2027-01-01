@@ -21,8 +21,8 @@ public:
   bool isOK() const {
     return m_bOK;
   }
-  unsigned int fn_02785();
-  void fn_02786(const unsigned int in_ID);
+  unsigned int Alloc();
+  void Free(const unsigned int in_ID);
 };
 
 static_assert(sizeof(CN3RecycleIDGenerator) == 0x2C, "");

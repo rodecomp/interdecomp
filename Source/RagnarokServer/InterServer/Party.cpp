@@ -188,7 +188,7 @@ CParty::~CParty() {
 BOOL CParty::AddMember(const CHARINFO_IN_GROUP* memberInfo, int unknown2) {
   CHARINFO_IN_GROUP* member = m_memberPool.Alloc();
   if (SearchMember(memberInfo->m_AID) != NULL)
-    fn_00429(memberInfo->m_AID, memberInfo->m_GID, 0);
+    DeleteMember(memberInfo->m_AID, memberInfo->m_GID, 0);
   if (member != NULL) {
     memcpy(member, memberInfo, sizeof(CHARINFO_IN_GROUP));
     m_members.push_back(member);
@@ -209,8 +209,8 @@ BOOL CParty::AddMember(const CHARINFO_IN_GROUP* memberInfo, int unknown2) {
       memcpy(packet.mapName, user->m_mapName, sizeof(packet.mapName));
     else
       packet.mapName[0] = 0;
-    fn_00425(sizeof(packet), reinterpret_cast<char*>(&packet));
-    fn_00427();
+    BroadCast(sizeof(packet), reinterpret_cast<char*>(&packet));
+    CheckExpOption();
     return TRUE;
   }
   return FALSE;
@@ -218,7 +218,7 @@ BOOL CParty::AddMember(const CHARINFO_IN_GROUP* memberInfo, int unknown2) {
 
 // OFFSET: 0x0040910E
 // FUNCTION: fn_00425
-void CParty::fn_00425(int length, char* data) {
+void CParty::BroadCast(int length, char* data) {
   for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
     if ((*it)->m_state == 0) {
       memcpy(data + 2, &(*it)->m_AID, sizeof((*it)->m_AID));
@@ -229,7 +229,7 @@ void CParty::fn_00425(int length, char* data) {
 
 // OFFSET: 0x00409159
 // FUNCTION: fn_00426
-void CParty::fn_00426(PARTY_OPTION option) {
+void CParty::ChangeOption(PARTY_OPTION option) {
   m_expOption = option.expOption;
   m_itemPickupRule = option.itemRule.pickup;
   m_itemDivideRule = option.itemRule.divide;
@@ -239,7 +239,7 @@ void CParty::fn_00426(PARTY_OPTION option) {
     if ((*it)->m_state == 0) {
       packet.PacketType = 0x29E9;
       packet.AID = (*it)->m_AID;
-      packet.partyID = fn_00433();
+      packet.partyID = GetPartyID();
       packet.expOption = option.expOption;
       packet.itemPickupRule = option.itemRule.pickup;
       packet.itemDivideRule = option.itemRule.divide;
@@ -250,15 +250,15 @@ void CParty::fn_00426(PARTY_OPTION option) {
 
 // OFFSET: 0x004091E4
 // FUNCTION: fn_00427
-void CParty::fn_00427() {
-  if (m_expOption == 1 && !fn_00444()) {
-    fn_00456(0, 1);
+void CParty::CheckExpOption() {
+  if (m_expOption == 1 && !IsValidLevelRange()) {
+    SetExpOption(0, 1);
   }
 }
 
 // OFFSET: 0x00409202
 // FUNCTION: fn_00428
-void CParty::fn_00428() {
+void CParty::DeleteAllMembers() {
   std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin();
   while (it != m_members.end()) {
     memset(*it, 0, sizeof(CHARINFO_IN_GROUP));
@@ -269,7 +269,7 @@ void CParty::fn_00428() {
 
 // OFFSET: 0x00409241
 // FUNCTION: fn_00429
-BOOL CParty::fn_00429(unsigned long AID, unsigned long GID, unsigned char result) {
+BOOL CParty::DeleteMember(unsigned long AID, unsigned long GID, unsigned char result) {
   for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
     if ((*it)->m_AID == AID && (*it)->m_GID == GID) {
       PACKET_ZS_PARTY_MEMBER_LEAVE packet;
@@ -277,11 +277,11 @@ BOOL CParty::fn_00429(unsigned long AID, unsigned long GID, unsigned char result
       packet.AID = AID;
       memcpy(packet.characterName, (*it)->m_characterName, sizeof(packet.characterName));
       packet.result = result;
-      fn_00425(sizeof(packet), reinterpret_cast<char*>(&packet));
+      BroadCast(sizeof(packet), reinterpret_cast<char*>(&packet));
       memset(*it, 0, sizeof(CHARINFO_IN_GROUP));
       m_memberPool.Free(*it);
       m_members.erase(it);
-      fn_00456(0, 1);
+      SetExpOption(0, 1);
       return TRUE;
     }
   }
@@ -307,7 +307,7 @@ unsigned int CParty::GetExpOption() {
 
 // OFFSET: 0x0040938B
 // FUNCTION: fn_00433
-unsigned long CParty::fn_00433() {
+unsigned long CParty::GetPartyID() {
   return m_partyID;
 }
 
@@ -323,13 +323,13 @@ CHARINFO_IN_GROUP* CParty::SearchMember(unsigned long AID) {
 
 // OFFSET: 0x004093B8
 // FUNCTION: fn_00435
-const char* CParty::fn_00435() const {
+const char* CParty::GetPartyName() const {
   return m_partyName;
 }
 
 // OFFSET: 0x004093BC
 // FUNCTION: fn_00436
-unsigned long CParty::fn_00436() const {
+unsigned long CParty::GetMasterAID() const {
   for (std::vector<CHARINFO_IN_GROUP*>::const_iterator it = m_members.begin(); it != m_members.end(); ++it) {
     if ((*it)->m_role == 0)
       return (*it)->m_AID;
@@ -363,7 +363,7 @@ void CParty::Init() {
   m_itemPickupRule = 1;
   m_partyID = 0;
   m_expOption = 0;
-  fn_00428();
+  DeleteAllMembers();
 }
 
 // OFFSET: 0x00409576
@@ -393,7 +393,7 @@ BOOL CParty::IsMember(unsigned long AID) {
 
 // OFFSET: 0x0040960A
 // FUNCTION: fn_00444
-BOOL CParty::fn_00444() {
+BOOL CParty::IsValidLevelRange() {
   int maxLevel = 0;
   int minLevel = 1000;
   for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
@@ -412,7 +412,7 @@ BOOL CParty::fn_00444() {
 
 // OFFSET: 0x0040966A
 // FUNCTION: fn_00445
-void CParty::fn_00445(unsigned long AID) {
+void CParty::SendGroupList(unsigned long AID) {
   PACKET_ZS_PARTY_LIST packet;
   packet.header = 0x2EF3;
   packet.AID = AID;
@@ -440,7 +440,7 @@ void CParty::fn_00445(unsigned long AID) {
         info.level = user->m_level;
       } else {
         info.state = 1;
-        fn_00458(member->m_AID, 1);
+        UpdateMemberState(member->m_AID, 1);
       }
     }
   }
@@ -456,14 +456,14 @@ void CParty::SendExpOption(unsigned long AID, unsigned int expOption) {
   PACKET_ZS_PARTY_EXP_OPTION packet;
   packet.header = 0x292C;
   packet.AID = AID;
-  packet.partyID = fn_00433();
+  packet.partyID = GetPartyID();
   packet.expOption = expOption;
   g_userMgr.SendToZoneServer(AID, sizeof(packet), reinterpret_cast<char*>(&packet));
 }
 
 // OFFSET: 0x00409813
 // FUNCTION: fn_00447
-void CParty::fn_00447(int masterAID, int newMasterAID) {
+void CParty::ChangeGroupMaster(int masterAID, int newMasterAID) {
   CHARINFO_IN_GROUP* master = NULL;
   CHARINFO_IN_GROUP* newMaster = NULL;
   for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
@@ -487,7 +487,7 @@ void CParty::fn_00447(int masterAID, int newMasterAID) {
     NAsyncWorkPtr workPtr(CAsyncWorkMgr::GetObj()->GetRecycleObjectPoolMgr(), CAsyncWorkUpdateMemberRole::m_cpWorkName);
     CAsyncWorkUpdateMemberRole* work = static_cast<CAsyncWorkUpdateMemberRole*>(workPtr.Get());
     if (work != NULL) {
-      work->Set(fn_00433(), master->m_GID, master->m_role, newMaster->m_GID, newMaster->m_role);
+      work->Set(GetPartyID(), master->m_GID, master->m_role, newMaster->m_GID, newMaster->m_role);
       CAsyncWorkMgr::GetObj()->Request(workPtr);
     }
 
@@ -495,7 +495,7 @@ void CParty::fn_00447(int masterAID, int newMasterAID) {
     packet.header = 0x2A15;
     packet.masterAID = masterAID;
     packet.newMasterAID = newMasterAID;
-    fn_00425(sizeof(packet), reinterpret_cast<char*>(&packet));
+    BroadCast(sizeof(packet), reinterpret_cast<char*>(&packet));
   }
 }
 
@@ -527,7 +527,7 @@ unsigned long CParty::SearchMemberGID(const char* characterName) {
 
 // OFFSET: 0x004099DF
 // FUNCTION: fn_00450
-void CParty::fn_00450(int serverType, int length, void* data) {
+void CParty::SendFixedPacket(int serverType, int length, void* data) {
   PACKET_ZS_PARTY_RELAY* packet = static_cast<PACKET_ZS_PARTY_RELAY*>(data);
   for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
     CHARINFO_IN_GROUP* member = *it;
@@ -541,7 +541,7 @@ void CParty::fn_00450(int serverType, int length, void* data) {
 
 // OFFSET: 0x00409A26
 // FUNCTION: fn_00451
-void CParty::fn_00451(int serverType, int length, void* data) {
+void CParty::SendVariablePacket(int serverType, int length, void* data) {
   PACKET_ZS_PARTY_RELAY_VARIABLE* packet = static_cast<PACKET_ZS_PARTY_RELAY_VARIABLE*>(data);
   for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
     CHARINFO_IN_GROUP* member = *it;
@@ -597,7 +597,7 @@ void CParty::SetItemRule(unsigned char itemPickupRule, unsigned char itemDivideR
 
 // OFFSET: 0x00409C0A
 // FUNCTION: fn_00456
-void CParty::fn_00456(int unknown1, char unknown2) {
+void CParty::SetExpOption(int unknown1, char unknown2) {
   m_expOption = unknown1;
   if (unknown2) {
     for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
@@ -609,7 +609,7 @@ void CParty::fn_00456(int unknown1, char unknown2) {
 
 // OFFSET: 0x00409C44
 // FUNCTION: fn_00457
-void CParty::fn_00457(unsigned long AID, const char* mapName) {
+void CParty::SendMemberMapName(unsigned long AID, const char* mapName) {
   CHARINFO_IN_GROUP* member = SearchMember(AID);
   if (member != NULL) {
     PACKET_ZS_PARTY_MEMBER packet;
@@ -624,13 +624,13 @@ void CParty::fn_00457(unsigned long AID, const char* mapName) {
     memcpy(packet.characterName, member->m_characterName, sizeof(packet.characterName));
     memcpy(packet.partyName, m_partyName, sizeof(packet.partyName));
     memcpy(packet.mapName, mapName, sizeof(packet.mapName));
-    fn_00425(sizeof(packet), reinterpret_cast<char*>(&packet));
+    BroadCast(sizeof(packet), reinterpret_cast<char*>(&packet));
   }
 }
 
 // OFFSET: 0x00409CEB
 // FUNCTION: fn_00458
-BOOL CParty::fn_00458(unsigned long AID, unsigned char state) {
+BOOL CParty::UpdateMemberState(unsigned long AID, unsigned char state) {
   CHARINFO_IN_GROUP* member = SearchMember(AID);
   if (member != NULL) {
     member->m_state = state;
@@ -650,9 +650,9 @@ BOOL CParty::fn_00458(unsigned long AID, unsigned char state) {
       memcpy(packet.mapName, user->m_mapName, sizeof(packet.mapName));
     else
       packet.mapName[0] = 0;
-    fn_00425(sizeof(packet), reinterpret_cast<char*>(&packet));
+    BroadCast(sizeof(packet), reinterpret_cast<char*>(&packet));
     if (state == 0)
-      fn_00427();
+      CheckExpOption();
     return TRUE;
   }
   return FALSE;

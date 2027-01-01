@@ -22,8 +22,8 @@ CMClient::~CMClient() {
 
 // OFFSET: 0x00416974
 // FUNCTION: fn_00842
-int CMClient::fn_00842(char* id, char* password) {
-  if (!CManagerAuth::GetObj()->fn_00340(id, password)) {
+int CMClient::Authenticate(char* id, char* password) {
+  if (!CManagerAuth::GetObj()->IsAdministrator(id, password)) {
     return 0;
   }
 
@@ -34,13 +34,13 @@ int CMClient::fn_00842(char* id, char* password) {
 
 // OFFSET: 0x004169EF
 // FUNCTION: fn_00843
-const char* CMClient::fn_00843() {
+const char* CMClient::GetID() {
   return m_id;
 }
 
 // OFFSET: 0x004169F3
 // FUNCTION: fn_00844
-int CMClient::fn_00844() {
+int CMClient::GetClientID() {
   return m_clientId;
 }
 
@@ -48,7 +48,7 @@ int CMClient::fn_00844() {
 // FUNCTION: fn_00845
 void CMClient::Init(CAsyncStream* stream, unsigned long ipAddr) {
   this->fn_00850(0);
-  m_packetHandler.fn_00891(this);
+  m_packetHandler.SetMyOwner(this);
   m_count = 0;
   m_time = 0;
   m_stream = stream;
@@ -58,7 +58,7 @@ void CMClient::Init(CAsyncStream* stream, unsigned long ipAddr) {
 
 // OFFSET: 0x00416A2F
 // FUNCTION: fn_00846
-int CMClient::fn_00846() {
+int CMClient::GetState() {
   return m_state;
 }
 
@@ -73,12 +73,12 @@ int CMClient::Process() {
 
 // OFFSET: 0x00416A5A
 // FUNCTION: fn_00848
-void CMClient::fn_00848(unsigned long time) {
+void CMClient::SetLastPacketTime(unsigned long time) {
   m_lastPacketTime = time;
 }
 
 // OFFSET: 0x00416A67
 // FUNCTION: fn_00849
-void CMClient::fn_00849(int clientId) {
+void CMClient::SetClientID(int clientId) {
   m_clientId = clientId;
 }

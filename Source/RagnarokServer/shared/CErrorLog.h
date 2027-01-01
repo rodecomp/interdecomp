@@ -10,7 +10,7 @@ public:
   CErrorLog();
   virtual ~CErrorLog();
 
-  void fn_02619(const char* ip);
+  void KillAllLog(const char* ip);
 };
 
 static_assert(sizeof(CErrorLog) == 0x1C, "");

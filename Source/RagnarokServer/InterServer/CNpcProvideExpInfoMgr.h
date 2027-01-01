@@ -62,15 +62,15 @@ public:
   virtual void SetField50();
 
   void Insert(int index, int value1, int value2, int value3, int time);
-  void fn_00817(int value1, int value2, int value3, int time);
-  void fn_00821(int index);
+  void AddToDB(int value1, int value2, int value3, int time);
+  void DeleteFromDB(int index);
   std::tuple<int, int, int> GetTotal();
   bool LoadFromDB();
   void Process();
   void ProcessMessage();
   void SendTotalToZone();
   void SaveToDB();
-  void fn_00831();
+  void UpdateDB();
 };
 
 static_assert(sizeof(CNpcProvideExpInfoMgr) == 0x54, "");

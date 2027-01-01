@@ -7,7 +7,7 @@
 
 // OFFSET: 0x00455B11
 // FUNCTION: fn_02776
-unsigned long fn_02776(const std::string in_Name) {
+unsigned long GetInstantMapFactor(const std::string in_Name) {
   unsigned long id = 0;
   if (in_Name.length() >= 9 && in_Name.c_str()[4] == '@') {
     char text[4];
@@ -22,7 +22,7 @@ unsigned long fn_02776(const std::string in_Name) {
 
 // OFFSET: 0x00455B8B
 // FUNCTION: fn_02777
-std::string fn_02777(const int in_ID, const std::string in_Name) {
+std::string GetInstantMapName(const int in_ID, const std::string in_Name) {
   char buffer[MAX_PATH];
   if (N2IDGenerator36::GetObj()->Encode(in_ID).length() < 3) {
     if (N2IDGenerator36::GetObj()->Encode(in_ID).length() < 2) {

@@ -26,7 +26,7 @@ CZSVRStatisticLogMgr::~CZSVRStatisticLogMgr() {
 
 // OFFSET: 0x00435723
 // FUNCTION: fn_01802
-void CZSVRStatisticLogMgr::fn_01802(long time, int value000C, int value0010, int value0014, int value0018, int value001C, int value0020) {
+void CZSVRStatisticLogMgr::Add(long time, int value000C, int value0010, int value0014, int value0018, int value001C, int value0020) {
   if (!m_bReport)
     return;
 

@@ -47,7 +47,7 @@ void CFullDumpAnalysisHelper::DestroyInstance() {
 
 // OFFSET: 0x0040626F
 // FUNCTION: fn_00304
-void CFullDumpAnalysisHelper::fn_00304() {
+void CFullDumpAnalysisHelper::Process() {
   // GLOBAL: gl_00212
   static time_t lastCheckTime = time(NULL);
 

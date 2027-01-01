@@ -17,7 +17,7 @@ CClient::~CClient() {
 
 // OFFSET: 0x00446019
 // FUNCTION: fn_02553
-void CClient::fn_02553(const char* fileName, int line, unsigned long in_Cnt, unsigned long in_Time) {
+void CClient::AddErrorCnt(const char* fileName, int line, unsigned long in_Cnt, unsigned long in_Time) {
   ::EnterCriticalSection(&m_cs);
   if (m_count < 4) {
     m_count += in_Cnt;

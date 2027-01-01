@@ -4,7 +4,7 @@
 
 // OFFSET: 0x004513B7
 // FUNCTION: fn_02644
-void fn_02644(SERVERIDENTITY_FUNC in_pFunc) {
+void ServerIdentity(SERVERIDENTITY_FUNC in_pFunc) {
   char version[1024];
   memset(version, 0, sizeof(version));
   _snprintf_s(version, sizeof(version), _TRUNCATE, "SC%d.%d.%d", 14, 2, 2);

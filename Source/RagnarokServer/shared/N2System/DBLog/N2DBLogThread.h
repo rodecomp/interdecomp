@@ -30,7 +30,7 @@ public:
   operator SQLHDBC() {
     return m_hDbc;
   }
-  bool fn_02796(std::string in_ConnectStr);
+  bool Connect(std::string in_ConnectStr);
   void Disconnect();
   void OutputErrorString(
     const SQLSMALLINT in_HandleType, const SQLHANDLE in_Handle, const char* in_pSourceFileName, const int in_SourceLineNum, const char* in_pMessage
@@ -67,7 +67,7 @@ public:
     return m_hSemaphore;
   }
   bool Push(N2DBLog* in_pLog);
-  N2DBLog* fn_02803();
+  N2DBLog* Pop();
 
 private:
   bool Init();

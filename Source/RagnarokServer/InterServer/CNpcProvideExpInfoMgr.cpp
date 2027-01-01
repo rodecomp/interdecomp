@@ -178,8 +178,8 @@ public:
     return m_cpSelf;
   }
 
-  CGlobalDBWorkPtr fn_00121(const std::string& in_Name);
-  void fn_00818(CGlobalDBWorkPtr in_Work);
+  CGlobalDBWorkPtr AllocWork(const std::string& in_Name);
+  void RequestWork(CGlobalDBWorkPtr in_Work);
 };
 
 static_assert(sizeof(CGlobalDBManager) == 0x124, "");
@@ -189,7 +189,7 @@ CGlobalDBManager* CGlobalDBManager::m_cpSelf = NULL;
 
 // OFFSET: 0x00402CF6
 // FUNCTION: fn_00121
-CGlobalDBWorkPtr CGlobalDBManager::fn_00121(const std::string& in_Name) {
+CGlobalDBWorkPtr CGlobalDBManager::AllocWork(const std::string& in_Name) {
   return CGlobalDBWorkPtr(m_RecycleMgr.Alloc(in_Name), &m_RecycleMgr);
 }
 
@@ -211,18 +211,18 @@ CNpcProvideExpInfoMgr::~CNpcProvideExpInfoMgr() {
 
 // OFFSET: 0x00415DFF
 // FUNCTION: fn_00817
-void CNpcProvideExpInfoMgr::fn_00817(int value1, int value2, int value3, int time) {
-  CGlobalDBWorkPtr work = CGlobalDBManager::GetObj()->fn_00121("CInsertNpcProvideExpInfo");
+void CNpcProvideExpInfoMgr::AddToDB(int value1, int value2, int value3, int time) {
+  CGlobalDBWorkPtr work = CGlobalDBManager::GetObj()->AllocWork("CInsertNpcProvideExpInfo");
   if (work.Get() != NULL) {
     ++m_lastIndex;
     static_cast<CInsertNpcProvideExpInfo*>(work.Get())->Set(m_lastIndex, value1, value2, value3, time);
-    CGlobalDBManager::GetObj()->fn_00818(work);
+    CGlobalDBManager::GetObj()->RequestWork(work);
   }
 }
 
 // OFFSET: 0x00415EA8
 // FUNCTION: fn_00818
-void CGlobalDBManager::fn_00818(CGlobalDBWorkPtr in_Work) {
+void CGlobalDBManager::RequestWork(CGlobalDBWorkPtr in_Work) {
   m_Request.Push(in_Work);
 }
 
@@ -257,11 +257,11 @@ bool CNpcProvideExpInfoMgr::CreateInstance() {
 
 // OFFSET: 0x00415FA6
 // FUNCTION: fn_00821
-void CNpcProvideExpInfoMgr::fn_00821(int index) {
-  CGlobalDBWorkPtr work = CGlobalDBManager::GetObj()->fn_00121("CDeleteNpcProvideExpInfo");
+void CNpcProvideExpInfoMgr::DeleteFromDB(int index) {
+  CGlobalDBWorkPtr work = CGlobalDBManager::GetObj()->AllocWork("CDeleteNpcProvideExpInfo");
   if (work.Get() != NULL) {
     static_cast<CDeleteNpcProvideExpInfo*>(work.Get())->Set(index);
-    CGlobalDBManager::GetObj()->fn_00818(work);
+    CGlobalDBManager::GetObj()->RequestWork(work);
   }
 }
 
@@ -355,14 +355,14 @@ void CNpcProvideExpInfoMgr::Process() {
   lcInfo info = *this->m_infos.begin();
   this->m_infos.erase(this->m_infos.begin());
   if (timeGetTime() >= info.expireTime) {
-    this->fn_00821(info.index);
+    this->DeleteFromDB(info.index);
     this->SendTotalToZone();
   } else {
     this->m_infos.insert(info);
   }
 
   if (lastUpdateTime + 300000 <= timeGetTime()) {
-    this->fn_00831();
+    this->UpdateDB();
     lastUpdateTime = timeGetTime();
   }
 }
@@ -385,7 +385,7 @@ void CNpcProvideExpInfoMgr::ProcessMessage() {
     std::vector<unsigned char> data = N3DataTransferMgr::GetObj()->Get(std::get<3>(message));
     if (data.size() >= sizeof(lcExpData)) {
       const lcExpData* expData = reinterpret_cast<const lcExpData*>(data.data());
-      this->fn_00817(expData->field_0000, expData->field_0004, expData->field_0008, param);
+      this->AddToDB(expData->field_0000, expData->field_0004, expData->field_0008, param);
     }
     break;
   }
@@ -439,12 +439,12 @@ void CNpcProvideExpInfoMgr::SaveToDB() {
 
 // OFFSET: 0x0041663A
 // FUNCTION: fn_00831
-void CNpcProvideExpInfoMgr::fn_00831() {
+void CNpcProvideExpInfoMgr::UpdateDB() {
   for (std::multiset<lcInfo>::iterator it = m_infos.begin(); it != m_infos.end(); ++it) {
-    CGlobalDBWorkPtr work = CGlobalDBManager::GetObj()->fn_00121("CUpdateNpcProvideExpInfo");
+    CGlobalDBWorkPtr work = CGlobalDBManager::GetObj()->AllocWork("CUpdateNpcProvideExpInfo");
     if (work.Get() != NULL) {
       static_cast<CUpdateNpcProvideExpInfo*>(work.Get())->Set(it->index, it->expireTime - timeGetTime());
-      CGlobalDBManager::GetObj()->fn_00818(work);
+      CGlobalDBManager::GetObj()->RequestWork(work);
     }
   }
 }

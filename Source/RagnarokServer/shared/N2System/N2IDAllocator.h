@@ -31,7 +31,7 @@ private:
   N2IDAllocator();
   virtual ~N2IDAllocator();
 
-  bool fn_01052();
+  bool Create();
   void Destroy();
 };
 

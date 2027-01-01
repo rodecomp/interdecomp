@@ -29,7 +29,7 @@ CZSVRStatisticLog::~CZSVRStatisticLog() {
 bool CZSVRStatisticLog::Process(N2ODBCCtrl& in_ODBCCtrl) {
   N2ODBCHandler handler(in_ODBCCtrl);
   SQLLEN indicator = 0;
-  SQL_TIMESTAMP_STRUCT timestamp = TimeValue(m_time).fn_02625();
+  SQL_TIMESTAMP_STRUCT timestamp = TimeValue(m_time);
   SQLLEN timeIndicator = sizeof(timestamp);
   handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_TYPE_TIMESTAMP, SQL_TYPE_TIMESTAMP, 22, 0, &timestamp, sizeof(timestamp), &timeIndicator);
   handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &unknown_000C, 0, &indicator);

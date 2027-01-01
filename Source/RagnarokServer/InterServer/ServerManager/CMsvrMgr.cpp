@@ -10,7 +10,7 @@
 #include "RagnarokServer/shared/NIPAddr.h"
 #include "RagnarokServer/shared/NOutputTextMgr.h"
 
-const char* fn_02420(const NIPAddr& in_IPAddr);
+const char* NIPAddapter(const NIPAddr& in_IPAddr);
 
 // GLOBAL: gl_00011
 CMsvrMgr* CMsvrMgr::m_cpSelf = NULL;
@@ -98,9 +98,9 @@ void CMsvrMgr::Process() {
       continue;
     }
 
-    NOutputTextMgr::GetObj()->InsertFmt("SVRMGR(%s) disconnected", fn_02420(NIPAddr(client->GetIPAddr())));
+    NOutputTextMgr::GetObj()->InsertFmt("SVRMGR(%s) disconnected", NIPAddapter(NIPAddr(client->GetIPAddr())));
     NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvrmgr.cpp", 106, "SVRMGR(%s) disconnected",
-                                          fn_02420(NIPAddr(client->GetIPAddr())));
+                                          NIPAddapter(NIPAddr(client->GetIPAddr())));
     client->m_stream->Close("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvrmgr.cpp", 109, false);
     CMsvrAcceptHandler::GetObj()->Free(client->m_stream);
     Free(client);
@@ -125,13 +125,13 @@ void CMsvrMgr::ProcessMessage() {
     unsigned long ipAddr = std::tr1::get<3>(message);
     if (CMsvrAcceptHandler::GetObj()->OnAccept(socket, ipAddr) == FALSE) {
       ::closesocket(socket);
-      NOutputTextMgr::GetObj()->InsertFmt("SVRMGR(%s) connect fail", fn_02420(NIPAddr(ipAddr)));
+      NOutputTextMgr::GetObj()->InsertFmt("SVRMGR(%s) connect fail", NIPAddapter(NIPAddr(ipAddr)));
       NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvrmgr.cpp", 70, "SVRMGR(%s) connect fail",
-                                            fn_02420(NIPAddr(ipAddr)));
+                                            NIPAddapter(NIPAddr(ipAddr)));
     } else {
-      NOutputTextMgr::GetObj()->InsertFmt("SVRMGR(%s) connect", fn_02420(NIPAddr(ipAddr)));
+      NOutputTextMgr::GetObj()->InsertFmt("SVRMGR(%s) connect", NIPAddapter(NIPAddr(ipAddr)));
       NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvrmgr.cpp", 75, "SVRMGR(%s) connect",
-                                            fn_02420(NIPAddr(ipAddr)));
+                                            NIPAddapter(NIPAddr(ipAddr)));
     }
     break;
   }

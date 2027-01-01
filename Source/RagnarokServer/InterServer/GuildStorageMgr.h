@@ -52,7 +52,7 @@ public:
     return m_bOK;
   }
   void Process();
-  void fn_00389(const unsigned int in_Message, const unsigned int in_Param1, const unsigned int in_Param2, const unsigned int in_Param3,
+  void PushMessage(const unsigned int in_Message, const unsigned int in_Param1, const unsigned int in_Param2, const unsigned int in_Param3,
                 const unsigned int in_Param4);
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
 
@@ -60,12 +60,12 @@ private:
   CGuildStorageMgr();
   virtual ~CGuildStorageMgr();
 
-  lcResult fn_00382();
-  void fn_00383(unsigned long GID, short right, int zsid);
-  void fn_00384(unsigned long GDID, unsigned long AID, unsigned long GID);
-  void fn_00385(unsigned long GID, int zsid, short result);
-  void fn_00386(unsigned long GDID, unsigned long GID, int zsid, int flag);
-  void fn_00387(unsigned long GDID, unsigned long GID, int zsid);
+  lcResult PopMessage();
+  void OnAckPermission(unsigned long GID, short right, int zsid);
+  void OnCheckPermission(unsigned long GDID, unsigned long AID, unsigned long GID);
+  void OnRefusePermission(unsigned long GID, int zsid, short result);
+  void OnClose(unsigned long GDID, unsigned long GID, int zsid, int flag);
+  void OnReqPermission(unsigned long GDID, unsigned long GID, int zsid);
 };
 
 static_assert(sizeof(CGuildStorageMgr) == 0x24, "");

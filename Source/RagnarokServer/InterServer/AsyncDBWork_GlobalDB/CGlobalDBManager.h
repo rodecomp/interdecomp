@@ -50,10 +50,10 @@ public:
   void End();
   void Connect();
   void Process();
-  CGlobalDBWorkPtr fn_00121(const std::string& in_Name);
-  void fn_00818(CGlobalDBWorkPtr in_Work);
+  CGlobalDBWorkPtr AllocWork(const std::string& in_Name);
+  void RequestWork(CGlobalDBWorkPtr in_Work);
   void Release();
-  void fn_01822();
+  void ProcessMessage();
   void ProcessResponse();
   void OnConnectFail(unsigned int id);
   void OnConnectSuccess(unsigned int id);

@@ -10,7 +10,7 @@ public:
   virtual void Reset();
   virtual ~CAsyncWorkSample();
   virtual bool Process();
-  virtual void fn_00038();
+  virtual void OnComplete();
 
   void Set();
 };

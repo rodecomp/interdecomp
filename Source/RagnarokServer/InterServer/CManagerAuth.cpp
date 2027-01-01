@@ -358,7 +358,7 @@ void CManagerAuth::DestroyInstance() {
 
 // OFFSET: 0x00406E52
 // FUNCTION: fn_00338
-int CManagerAuth::fn_00338(std::string id) {
+int CManagerAuth::GetRight(std::string id) {
   if (m_AccountMap.empty() || m_RightMap.empty())
     return -1;
 
@@ -382,7 +382,7 @@ bool CManagerAuth::InsertAdministratorInfo(std::string id, std::string password)
 
 // OFFSET: 0x00406F2B
 // FUNCTION: fn_00340
-bool CManagerAuth::fn_00340(std::string id, std::string password) {
+bool CManagerAuth::IsAdministrator(std::string id, std::string password) {
   if (m_AccountMap.empty())
     return false;
 

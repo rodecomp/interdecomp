@@ -15,7 +15,7 @@
 #include "RagnarokServer/shared/NIPAddr.h"
 #include "RagnarokServer/shared/NOutputTextMgr.h"
 
-const char* fn_02420(const NIPAddr& in_IPAddr);
+const char* NIPAddapter(const NIPAddr& in_IPAddr);
 
 // GLOBAL: gl_00003
 CZsvrMgr* CZsvrMgr::m_cpSelf = NULL;
@@ -86,12 +86,12 @@ void CZsvrMgr::Process() {
   std::map<int, CZServer*>::iterator it = m_zsvrs.begin();
   while (it != m_zsvrs.end()) {
     CZServer* zsvr = it->second;
-    if (zsvr->fn_00588() == -1 && zsvr->m_count < 4) {
+    if (zsvr->Process() == -1 && zsvr->m_count < 4) {
       ++it;
       continue;
     }
 
-    NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%d) disconnected...(%s)", zsvr->GetZSID(), fn_02420(NIPAddr(zsvr->m_IPAddr)));
+    NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%d) disconnected...(%s)", zsvr->GetZSID(), NIPAddapter(NIPAddr(zsvr->m_IPAddr)));
     zsvr->OnClose();
 
     if (zsvr->m_stream->m_error != 0) {
@@ -128,9 +128,9 @@ void CZsvrMgr::ProcessMessage() {
       SOCKET socket = wParam;
       if (CZsvrAcceptHandler::GetObj()->OnAccept(socket, zsid, ipAddr) == false) {
         ::closesocket(socket);
-        NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) connect fail : OnZsvrConnect", fn_02420(NIPAddr(ipAddr)));
+        NOutputTextMgr::GetObj()->InsertFmt("ZSVR(%s) connect fail : OnZsvrConnect", NIPAddapter(NIPAddr(ipAddr)));
         NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zsvr\\czsvrmgr.cpp", 101,
-                                              "ZSVR(%s) connect fail : OnZsvrConnect", fn_02420(NIPAddr(ipAddr)));
+                                              "ZSVR(%s) connect fail : OnZsvrConnect", NIPAddapter(NIPAddr(ipAddr)));
       }
     }
     break;
@@ -151,7 +151,7 @@ void CZsvrMgr::ProcessMessage() {
 #pragma pack(pop)
     Packet packet = {};
     packet.packetType = 0x2a3f;
-    packet.clientId = g_mClient.fn_00844();
+    packet.clientId = g_mClient.GetClientID();
     packet.expRate = CServerExpInfoMgr::GetObj()->m_expFactor.m_rate * 1000 + wParam;
     packet.deathRate = CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate * 1000 + *reinterpret_cast<int*>(data.data());
     packet.dropRate = CServerExpInfoMgr::GetObj()->m_dropFactor.m_rate * 1000 + *reinterpret_cast<int*>(data.data() + 4);

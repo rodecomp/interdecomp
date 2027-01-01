@@ -63,7 +63,7 @@ void CMServerLog::DestroyInstance() {
 
 // OFFSET: 0x00416BE0
 // FUNCTION: fn_00856
-void CMServerLog::fn_00856(const char* format, ...) {
+void CMServerLog::WriteFmt(const char* format, ...) {
   if (this != NULL) {
     char buffer[2048];
     memset(buffer, 0, sizeof(buffer));

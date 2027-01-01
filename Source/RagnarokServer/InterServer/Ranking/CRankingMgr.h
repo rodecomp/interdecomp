@@ -85,7 +85,7 @@ private:
   CRankingMgr();
 
   bool Init();
-  bool fn_01714(int in_Type, MakerRankList* out_pRankList);
+  bool GetTopMakerRank(int in_Type, MakerRankList* out_pRankList);
 
 public:
   ~CRankingMgr();
@@ -94,8 +94,8 @@ public:
   bool isOK() const {
     return m_bOK;
   }
-  void fn_01715(const MakerRankInfo& in_Info);
-  void fn_01716(const int in_Type, const MakerRankInfo& in_Info);
+  void ResetEffectHighRanker(const MakerRankInfo& in_Info);
+  void SetEffectHighRanker(const int in_Type, const MakerRankInfo& in_Info);
   void Update(const int in_Type, const MakerRankInfo& in_Info);
   void SendRankList(const int in_Type);
   void SendAllRankLists();

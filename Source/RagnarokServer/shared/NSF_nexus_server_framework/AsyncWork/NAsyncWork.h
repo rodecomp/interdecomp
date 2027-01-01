@@ -18,7 +18,7 @@ public:
   virtual bool Process() {
     return false;
   }
-  virtual void fn_00038();
+  virtual void OnComplete();
 
   // INLINED
   unsigned long long GetKey() const {

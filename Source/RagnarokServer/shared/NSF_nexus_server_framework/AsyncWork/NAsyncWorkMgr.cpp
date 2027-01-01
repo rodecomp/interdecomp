@@ -83,7 +83,7 @@ void NAsyncWorkMgr::Process(const unsigned int in_MaxCnt) {
       break;
     if (ret.second.Get() == NULL)
       continue;
-    ret.second.Get()->fn_00038();
+    ret.second.Get()->OnComplete();
   }
 }
 

@@ -134,7 +134,7 @@ CUserMgr::~CUserMgr() {
 
 // OFFSET: 0x00428928
 // FUNCTION: fn_01333
-void CUserMgr::fn_01333(unsigned long AID, unsigned long GID, unsigned long friendAID, unsigned long friendGID) {
+void CUserMgr::AddFriend(unsigned long AID, unsigned long GID, unsigned long friendAID, unsigned long friendGID) {
   CUserData* user = SearchUser(AID, GID);
   if (user == NULL) {
     return;
@@ -144,7 +144,7 @@ void CUserMgr::fn_01333(unsigned long AID, unsigned long GID, unsigned long frie
     return;
   }
 
-  if (g_userMgr.fn_01345(AID, GID, friendGID) == true) {
+  if (g_userMgr.IsFriend(AID, GID, friendGID) == true) {
     SendAddFriendResult(user->m_zoneServerID, AID, 6, friendAID, friendGID, friendUser->m_characterName);
     return;
   }
@@ -185,7 +185,7 @@ BOOL CUserMgr::AddFriend(unsigned long AID, unsigned long GID, const char* chara
 
 // OFFSET: 0x00428AC4
 // FUNCTION: fn_01335
-BOOL CUserMgr::fn_01335(int zoneServerID, const CUserData* user) {
+BOOL CUserMgr::AddUser(int zoneServerID, const CUserData* user) {
   std::map<unsigned long, CUserData*>::iterator it;
   if ((it = m_usersByAID.find(user->m_AID)) != m_usersByAID.end()) {
     PACKET_IZ_ADD_USER_FAIL packet;
@@ -194,7 +194,7 @@ BOOL CUserMgr::fn_01335(int zoneServerID, const CUserData* user) {
     CZsvrMgr::GetObj()->SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
 
     CUserData* existingUser = it->second;
-    fn_01339(existingUser->m_zoneServerID, existingUser->m_characterName);
+    DeleteUser(existingUser->m_zoneServerID, existingUser->m_characterName);
     return FALSE;
   }
 
@@ -215,9 +215,9 @@ BOOL CUserMgr::fn_01335(int zoneServerID, const CUserData* user) {
     int userCount = GetUserCount();
     g_maxUserCount = max(userCount, g_maxUserCount);
 
-    int partyID = g_partyMgr.fn_00510(user->m_GID);
+    int partyID = g_partyMgr.SearchPartyID(user->m_GID);
     if (partyID != 0) {
-      g_partyMgr.fn_00504(user->m_AID, partyID);
+      g_partyMgr.LoginMember(user->m_AID, partyID);
       CParty* party = g_partyMgr.SearchParty(partyID);
       if (party != NULL) {
         party->SendExpOption(newUser->m_AID, party->GetExpOption());
@@ -225,7 +225,7 @@ BOOL CUserMgr::fn_01335(int zoneServerID, const CUserData* user) {
       newUser->m_groupID = partyID;
     }
 
-    CClanMgr::GetObj()->fn_01225(newUser->m_GID);
+    CClanMgr::GetObj()->LoginMember(newUser->m_GID);
 
     newUser->m_friendCount = 0;
     newUser->m_friendCount = g_friendDB.GetFriendsRebuild(newUser->m_GID, newUser->m_friends);
@@ -259,7 +259,7 @@ CUserData* CUserMgr::AllocUser() {
 
 // OFFSET: 0x00428D99
 // FUNCTION: fn_01337
-void CUserMgr::fn_01337(unsigned long AID, unsigned long friendAID, unsigned long friendGID) {
+void CUserMgr::DeleteFriend(unsigned long AID, unsigned long friendAID, unsigned long friendGID) {
   CUserData* user = SearchUser(AID, 0);
   CUserData* friendUser = SearchUser(friendAID, friendGID);
   if (user == NULL) {
@@ -307,7 +307,7 @@ void CUserMgr::DeleteFriend(unsigned long AID, unsigned long GID, FriendInfo* fr
 
 // OFFSET: 0x00428F63
 // FUNCTION: fn_01339
-void CUserMgr::fn_01339(int zoneServerID, const char* characterName) {
+void CUserMgr::DeleteUser(int zoneServerID, const char* characterName) {
   unsigned long AID;
   std::map<std::string, CUserData*>::iterator it;
   if ((it = m_usersByName.find(characterName)) != m_usersByName.end()) {
@@ -323,10 +323,10 @@ void CUserMgr::fn_01339(int zoneServerID, const char* characterName) {
     }
     AID = it->second->m_AID;
     unsigned long groupID = it->second->m_groupID;
-    CIGuildMgr::m_cpSelf->fn_01055(zoneServerID, AID, it->second->m_GID);
+    CIGuildMgr::m_cpSelf->ExitMember(zoneServerID, AID, it->second->m_GID);
     FreeUser(it->second);
     m_usersByName.erase(it);
-    g_partyMgr.fn_00513(AID, groupID);
+    g_partyMgr.LogoutMember(AID, groupID);
   }
 
   std::map<unsigned long, CUserData*>::iterator itAID = m_usersByAID.find(AID);
@@ -379,7 +379,7 @@ void CUserData::Init() {
 
 // OFFSET: 0x00429137
 // FUNCTION: fn_01345
-bool CUserMgr::fn_01345(unsigned long AID, unsigned long GID, unsigned long friendGID) {
+bool CUserMgr::IsFriend(unsigned long AID, unsigned long GID, unsigned long friendGID) {
   CUserData* user = g_userMgr.SearchUser(AID, GID);
   if (user == NULL) {
     return true;
@@ -394,8 +394,8 @@ bool CUserMgr::fn_01345(unsigned long AID, unsigned long GID, unsigned long frie
 
 // OFFSET: 0x00429178
 // FUNCTION: fn_01346
-void CUserMgr::fn_01346(int zoneServerID, unsigned long AID, unsigned long GID, const char* characterName) {
-  g_userMgr.fn_01339(zoneServerID, characterName);
+void CUserMgr::MoveServer(int zoneServerID, unsigned long AID, unsigned long GID, const char* characterName) {
+  g_userMgr.DeleteUser(zoneServerID, characterName);
 }
 
 // OFFSET: 0x0042918F

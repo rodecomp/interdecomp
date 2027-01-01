@@ -42,7 +42,7 @@ template class vector<char>;
 #include "RagnarokServer/InterServer/ServerExpInfoMgr.h"
 #include "RagnarokServer/InterServer/ZSvr/CZsvrMgr.h"
 
-const char* fn_02420(const NIPAddr& addr);
+const char* NIPAddapter(const NIPAddr& addr);
 
 enum ManagerPacketHeader {
   HEADER_CONNECTION_CLOSED = 0x2911,
@@ -209,7 +209,7 @@ int CMCPacketHandler::DispatchPacket(short header, int length) {
   case HEADER_CONNECTION_CLOSED:
     return 0;
   case HEADER_MI_ENTER:
-    this->fn_00881(length);
+    this->OnEnter(length);
     break;
   case HEADER_MI_REQ_SERVERSTATE:
     this->OnReqServerState(length);
@@ -217,31 +217,31 @@ int CMCPacketHandler::DispatchPacket(short header, int length) {
   case HEADER_MI_MSG: {
     std::vector<char> buffer(length, 0);
     this->m_recvQueue->GetData(length, &buffer[0]);
-    this->fn_00886(&buffer[0]);
+    this->OnMI_MSG(&buffer[0]);
     break;
   }
   case HEADER_MI_SHOTDOWN:
-    this->fn_00885(length);
+    this->OnShotdown(length);
     break;
   case HEADER_MI_GET_GUILD_INFO:
-    this->fn_00882(length);
+    this->OnGetGuildInfo(length);
     break;
   case HEADER_MI_GUILD_INFO_INIT:
-    this->fn_00883(length);
+    this->OnGuildInfoInit(length);
     break;
   case HEADER_MI_ALLY_GUILD_INIT:
-    this->fn_00880(length);
+    this->OnAllyGuildInit(length);
     break;
   case HEADER_MI_REQ_EDIT_EXP: {
     PACKET_MI_REQ_EDIT_EXP packet = {0};
     this->m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
-    this->fn_00888(&packet);
+    this->OnMI_REQ_EDIT_EXP(&packet);
     break;
   }
   case HEADER_MI_REQ_EDIT_EXP2: {
     PACKET_MI_REQ_EDIT_EXP2 packet = {0};
     this->m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
-    this->fn_00887(&packet);
+    this->OnMI_REQ_EDIT_EXP2(&packet);
     break;
   }
   case HEADER_MI_2B0D: {
@@ -250,7 +250,7 @@ int CMCPacketHandler::DispatchPacket(short header, int length) {
     break;
   }
   default:
-    this->m_client->fn_02553("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 226, 4, timeGetTime());
+    this->m_client->AddErrorCnt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 226, 4, timeGetTime());
     NCriticalErrorLog::GetObj()->WriteFmt(
       "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 230,
       "Unknown Manager packetsize:%d Freesize:%d , Size:%d, header:%d", length, this->m_recvQueue->GetFreeSize(), this->m_recvQueue->GetSize(), header
@@ -291,27 +291,27 @@ void CPacketHandler::AddSendBytes(int length) {
 // OFFSET: 0x0041737D
 // FUNCTION: fn_00879
 void CMCPacketHandler::OnClose() {
-  this->m_client->fn_02553("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 43, 4, timeGetTime());
+  this->m_client->AddErrorCnt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 43, 4, timeGetTime());
 }
 
 // OFFSET: 0x0041739F
 // FUNCTION: fn_00880
-void CMCPacketHandler::fn_00880(int length) {
+void CMCPacketHandler::OnAllyGuildInit(int length) {
   PACKET_MI_GUILD_REQUEST request;
   this->m_recvQueue->GetData(sizeof(request), reinterpret_cast<char*>(&request));
   PACKET_IM_GUILD_RESULT packet;
   packet.header = HEADER_IM_ALLY_GUILD_INIT;
-  packet.result = CIGuildMgr::GetObj()->fn_01051(request.GDID);
+  packet.result = CIGuildMgr::GetObj()->AllyGuildInit(request.GDID);
   this->m_client->Send(sizeof(request), reinterpret_cast<const char*>(&packet));
 }
 
 // OFFSET: 0x004173E3
 // FUNCTION: fn_00881
-void CMCPacketHandler::fn_00881(int length) {
+void CMCPacketHandler::OnEnter(int length) {
   PACKET_MI_ENTER request;
   this->m_recvQueue->GetData(sizeof(request), reinterpret_cast<char*>(&request));
 
-  if (this->m_client->fn_00842(request.id, request.password)) {
+  if (this->m_client->Authenticate(request.id, request.password)) {
     this->m_client->fn_00850(1);
 
     std::vector<int> SIDs = CServerInfoMgr::GetObj()->GetZoneServerSIDs(CServerInfoMgr::GetObj()->m_LocalServerInfo.m_SID);
@@ -339,48 +339,48 @@ void CMCPacketHandler::fn_00881(int length) {
     packet.header = HEADER_IM_CONTROLFAIL;
     packet.errorCode = 0;
     this->m_client->Send(sizeof(packet), reinterpret_cast<const char*>(&packet));
-    this->m_client->fn_02553("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 314, 4, timeGetTime());
+    this->m_client->AddErrorCnt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 314, 4, timeGetTime());
   }
 }
 
 // OFFSET: 0x00417569
 // FUNCTION: fn_00882
-void CMCPacketHandler::fn_00882(int length) {
+void CMCPacketHandler::OnGetGuildInfo(int length) {
   PACKET_MI_GUILD_REQUEST request;
   this->m_recvQueue->GetData(sizeof(request), reinterpret_cast<char*>(&request));
   char packet[0x23];
-  CIGuildMgr::GetObj()->fn_01058(request.GDID, packet);
+  CIGuildMgr::GetObj()->GetGuildInfo(request.GDID, packet);
   this->m_client->Send(sizeof(packet), packet);
 }
 
 // OFFSET: 0x004175B9
 // FUNCTION: fn_00883
-void CMCPacketHandler::fn_00883(int length) {
+void CMCPacketHandler::OnGuildInfoInit(int length) {
   PACKET_MI_GUILD_REQUEST request;
   this->m_recvQueue->GetData(sizeof(request), reinterpret_cast<char*>(&request));
   PACKET_IM_GUILD_RESULT packet;
   packet.header = HEADER_IM_GUILD_INFO_INIT;
-  packet.result = CIGuildMgr::GetObj()->fn_01060(request.GDID);
+  packet.result = CIGuildMgr::GetObj()->GuildInfoInit(request.GDID);
   this->m_client->Send(sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
 
 // OFFSET: 0x004175FD
 // FUNCTION: fn_00884
 void CMCPacketHandler::OnReqServerState(int length) {
-  this->m_client->fn_00848(timeGetTime());
+  this->m_client->SetLastPacketTime(timeGetTime());
 
   PACKET_MI_REQ_SERVERSTATE request = {0};
   this->m_recvQueue->GetData(sizeof(request), reinterpret_cast<char*>(&request));
 
-  if (!this->m_client->fn_00846()) {
-    this->m_client->fn_02553("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 325, 4, timeGetTime());
+  if (!this->m_client->GetState()) {
+    this->m_client->AddErrorCnt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 325, 4, timeGetTime());
     return;
   }
 
   PACKET_IZ_REQ_SERVERSTATE zoneRequest;
   zoneRequest.header = HEADER_IZ_REQ_SERVERSTATE;
   zoneRequest.field_0002 = request.field_0006;
-  zoneRequest.managerId = this->m_client->fn_00844();
+  zoneRequest.managerId = this->m_client->GetClientID();
   if (CZsvrMgr::GetObj()->IsExist(request.zoneServerId)) {
     CZsvrMgr::GetObj()->Send(request.zoneServerId, sizeof(zoneRequest), reinterpret_cast<const char*>(&zoneRequest));
   } else {
@@ -397,20 +397,20 @@ void CMCPacketHandler::OnReqServerState(int length) {
 
 // OFFSET: 0x004176ED
 // FUNCTION: fn_00885
-void CMCPacketHandler::fn_00885(int length) {
+void CMCPacketHandler::OnShotdown(int length) {
   CAsyncStream* stream = this->m_client->m_stream;
   unsigned long ipAddr = stream->GetPeerAddress();
   in_addr addr;
   memcpy(&addr, &ipAddr, sizeof(ipAddr));
   char ipText[80];
   wsprintfA(ipText, "%d.%d.%d.%d", addr.S_un.S_un_b.s_b1, addr.S_un.S_un_b.s_b2, addr.S_un.S_un_b.s_b3, addr.S_un.S_un_b.s_b4);
-  g_killAllLog.fn_02619(ipText);
+  g_killAllLog.KillAllLog(ipText);
 
   PACKET_MI_SHOTDOWN request;
   this->m_recvQueue->GetData(sizeof(request), reinterpret_cast<char*>(&request));
-  CIGuildMgr::GetObj()->fn_01059();
+  CIGuildMgr::GetObj()->GuildInfoAllUpdate();
 
-  if (CManagerAuth::GetObj()->fn_00338(this->m_client->fn_00843()) & 2) {
+  if (CManagerAuth::GetObj()->GetRight(this->m_client->GetID()) & 2) {
     PACKET_IZ_SHOTDOWN packet;
     packet.header = HEADER_IZ_SHOTDOWN;
     CZsvrMgr::GetObj()->SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
@@ -421,8 +421,8 @@ void CMCPacketHandler::fn_00885(int length) {
 
 // OFFSET: 0x004177E2
 // FUNCTION: fn_00886
-void CMCPacketHandler::fn_00886(const char* data) {
-  if (!(CManagerAuth::GetObj()->fn_00338(this->m_client->fn_00843()) & 1)) {
+void CMCPacketHandler::OnMI_MSG(const char* data) {
+  if (!(CManagerAuth::GetObj()->GetRight(this->m_client->GetID()) & 1)) {
     this->SendControlFail(3, false);
     return;
   }
@@ -439,23 +439,23 @@ void CMCPacketHandler::fn_00886(const char* data) {
     buffer.back() = 0;
     CZsvrMgr::GetObj()->SendAll(buffer.size(), &buffer[0]);
   } else {
-    this->m_client->fn_02553("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 365, 4, timeGetTime());
+    this->m_client->AddErrorCnt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 365, 4, timeGetTime());
   }
 }
 
 // OFFSET: 0x004178DA
 // FUNCTION: fn_00887
-void CMCPacketHandler::fn_00887(const PACKET_MI_REQ_EDIT_EXP2* packet) {
-  if (!(CManagerAuth::GetObj()->fn_00338(this->m_client->fn_00843()) & 4)) {
+void CMCPacketHandler::OnMI_REQ_EDIT_EXP2(const PACKET_MI_REQ_EDIT_EXP2* packet) {
+  if (!(CManagerAuth::GetObj()->GetRight(this->m_client->GetID()) & 4)) {
     this->SendControlFail(4, false);
     return;
   }
 
-  CMServerLog::GetObj()->fn_00856("[EDD] %s request exp:%d death:%d drop:%d", fn_02420(NIPAddr(this->m_client->GetIPAddr())), packet->exp,
+  CMServerLog::GetObj()->WriteFmt("[EDD] %s request exp:%d death:%d drop:%d", NIPAddapter(NIPAddr(this->m_client->GetIPAddr())), packet->exp,
                                   packet->death, packet->drop);
 
   if (!CServerExpInfoMgr::GetObj()->SetExpInfo(packet->exp, packet->death, packet->drop)) {
-    CMServerLog::GetObj()->fn_00856("[EDD] %s restrict", fn_02420(NIPAddr(this->m_client->GetIPAddr())));
+    CMServerLog::GetObj()->WriteFmt("[EDD] %s restrict", NIPAddapter(NIPAddr(this->m_client->GetIPAddr())));
     PACKET_IM_EXP_INFO reply = {0};
     reply.header = HEADER_IM_EXP_INFO;
     reply.result = 3;
@@ -463,10 +463,10 @@ void CMCPacketHandler::fn_00887(const PACKET_MI_REQ_EDIT_EXP2* packet) {
     return;
   }
 
-  CMServerLog::GetObj()->fn_00856("[EDD] %s complete exp:%d death:%d drop:%d", fn_02420(NIPAddr(this->m_client->GetIPAddr())),
+  CMServerLog::GetObj()->WriteFmt("[EDD] %s complete exp:%d death:%d drop:%d", NIPAddapter(NIPAddr(this->m_client->GetIPAddr())),
                                   CServerExpInfoMgr::GetObj()->m_expFactor.m_rate,
                                   CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate, CServerExpInfoMgr::GetObj()->m_dropFactor.m_rate);
-  CServerExpInfoMgr::GetObj()->fn_00897(CServerExpInfoMgr::GetObj()->m_expFactor.m_rate, CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate,
+  CServerExpInfoMgr::GetObj()->CreateExpInfoFile(CServerExpInfoMgr::GetObj()->m_expFactor.m_rate, CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate,
                                         CServerExpInfoMgr::GetObj()->m_dropFactor.m_rate);
 
   {
@@ -482,7 +482,7 @@ void CMCPacketHandler::fn_00887(const PACKET_MI_REQ_EDIT_EXP2* packet) {
   {
     PACKET_IZ_EXP_INFO zonePacket = {0};
     zonePacket.header = HEADER_IZ_EXP_INFO;
-    zonePacket.managerId = this->m_client->fn_00844();
+    zonePacket.managerId = this->m_client->GetClientID();
     zonePacket.exp = CServerExpInfoMgr::GetObj()->m_expFactor.m_rate * 1000;
     zonePacket.death = CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate * 1000;
     zonePacket.drop = CServerExpInfoMgr::GetObj()->m_dropFactor.m_rate * 1000;
@@ -492,13 +492,13 @@ void CMCPacketHandler::fn_00887(const PACKET_MI_REQ_EDIT_EXP2* packet) {
 
 // OFFSET: 0x00417AE7
 // FUNCTION: fn_00888
-void CMCPacketHandler::fn_00888(const PACKET_MI_REQ_EDIT_EXP* packet) {
-  CMServerLog::GetObj()->fn_00856("[EDD] %s request exp:%d death:%d drop:%d", fn_02420(NIPAddr(this->m_client->GetIPAddr())), packet->exp,
+void CMCPacketHandler::OnMI_REQ_EDIT_EXP(const PACKET_MI_REQ_EDIT_EXP* packet) {
+  CMServerLog::GetObj()->WriteFmt("[EDD] %s request exp:%d death:%d drop:%d", NIPAddapter(NIPAddr(this->m_client->GetIPAddr())), packet->exp,
                                   packet->death, packet->drop);
 
-  if (!CServerExpInfoMgr::GetObj()->fn_00900(std::string(packet->id, packet->id + sizeof(packet->id)),
+  if (!CServerExpInfoMgr::GetObj()->IsAuthenticate(std::string(packet->id, packet->id + sizeof(packet->id)),
                                               std::string(packet->password, packet->password + sizeof(packet->password)))) {
-    CMServerLog::GetObj()->fn_00856("[EDD] %s auth fail", fn_02420(NIPAddr(this->m_client->GetIPAddr())));
+    CMServerLog::GetObj()->WriteFmt("[EDD] %s auth fail", NIPAddapter(NIPAddr(this->m_client->GetIPAddr())));
     PACKET_IM_EXP_INFO reply = {0};
     reply.header = HEADER_IM_EXP_INFO;
     reply.result = 2;
@@ -507,7 +507,7 @@ void CMCPacketHandler::fn_00888(const PACKET_MI_REQ_EDIT_EXP* packet) {
   }
 
   if (!CServerExpInfoMgr::GetObj()->SetExpInfo(packet->exp, packet->death, packet->drop)) {
-    CMServerLog::GetObj()->fn_00856("[EDD] %s restrict", fn_02420(NIPAddr(this->m_client->GetIPAddr())));
+    CMServerLog::GetObj()->WriteFmt("[EDD] %s restrict", NIPAddapter(NIPAddr(this->m_client->GetIPAddr())));
     PACKET_IM_EXP_INFO reply = {0};
     reply.header = HEADER_IM_EXP_INFO;
     reply.result = 3;
@@ -515,10 +515,10 @@ void CMCPacketHandler::fn_00888(const PACKET_MI_REQ_EDIT_EXP* packet) {
     return;
   }
 
-  CMServerLog::GetObj()->fn_00856("[EDD] %s complete exp:%d death:%d drop:%d", fn_02420(NIPAddr(this->m_client->GetIPAddr())),
+  CMServerLog::GetObj()->WriteFmt("[EDD] %s complete exp:%d death:%d drop:%d", NIPAddapter(NIPAddr(this->m_client->GetIPAddr())),
                                   CServerExpInfoMgr::GetObj()->m_expFactor.m_rate,
                                   CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate, CServerExpInfoMgr::GetObj()->m_dropFactor.m_rate);
-  CServerExpInfoMgr::GetObj()->fn_00897(CServerExpInfoMgr::GetObj()->m_expFactor.m_rate, CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate,
+  CServerExpInfoMgr::GetObj()->CreateExpInfoFile(CServerExpInfoMgr::GetObj()->m_expFactor.m_rate, CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate,
                                         CServerExpInfoMgr::GetObj()->m_dropFactor.m_rate);
 
   {
@@ -534,7 +534,7 @@ void CMCPacketHandler::fn_00888(const PACKET_MI_REQ_EDIT_EXP* packet) {
   {
     PACKET_IZ_EXP_INFO zonePacket = {0};
     zonePacket.header = HEADER_IZ_EXP_INFO;
-    zonePacket.managerId = this->m_client->fn_00844();
+    zonePacket.managerId = this->m_client->GetClientID();
     zonePacket.exp = CServerExpInfoMgr::GetObj()->m_expFactor.m_rate * 1000;
     zonePacket.death = CServerExpInfoMgr::GetObj()->m_deathFactor.m_rate * 1000;
     zonePacket.drop = CServerExpInfoMgr::GetObj()->m_dropFactor.m_rate * 1000;
@@ -551,7 +551,7 @@ int CMCPacketHandler::OnProcess() {
     this->m_recvQueue->PeekData(sizeof(short), reinterpret_cast<char*>(&header));
 
     unsigned short packetSize;
-    CPacketSizeMgr::Info info = g_packetSizeMgr.fn_02605(static_cast<short>(header));
+    CPacketSizeMgr::Info info = g_packetSizeMgr.IsFixedPacket(static_cast<short>(header));
     if (info.type == 1) {
       packetSize = info.size;
     } else if (info.type == 0) {
@@ -599,13 +599,13 @@ void CMCPacketHandler::SendControlFail(int errorCode, bool addError) {
   packet.errorCode = errorCode;
   this->m_client->Send(sizeof(packet), reinterpret_cast<const char*>(&packet));
   if (addError == true) {
-    this->m_client->fn_02553("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 690, 4, timeGetTime());
+    this->m_client->AddErrorCnt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\mspackethandler.cpp", 690, 4, timeGetTime());
   }
 }
 
 // OFFSET: 0x00417EF6
 // FUNCTION: fn_00891
-void CMCPacketHandler::fn_00891(CMClient* client) {
+void CMCPacketHandler::SetMyOwner(CMClient* client) {
   this->m_oldHeader = 0;
   this->m_client = client;
 }

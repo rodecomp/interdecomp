@@ -11,7 +11,7 @@ CAsyncWorkMgr* CAsyncWorkMgr::m_cpSelf = NULL;
 // FUNCTION: fn_01403
 CAsyncWorkMgr::CAsyncWorkMgr(const unsigned int in_ThreadNum) : NAsyncWorkMgr(in_ThreadNum) {
   m_bOK = false;
-  if (!this->fn_01052())
+  if (!this->Create())
     return;
   m_bOK = true;
 }
@@ -23,7 +23,7 @@ CAsyncWorkMgr::~CAsyncWorkMgr() {
 
 // OFFSET: 0x0042A52A
 // FUNCTION: fn_01406
-void CAsyncWorkMgr::fn_01406() {
+void CAsyncWorkMgr::RequestSample() {
   NAsyncWorkPtr work(&m_RecycleObjectPoolMgr, CAsyncWorkSample::m_cpWorkName);
   CAsyncWorkSample* sample = static_cast<CAsyncWorkSample*>(work.Get());
   if (sample != NULL) {

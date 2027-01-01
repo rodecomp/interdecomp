@@ -116,7 +116,7 @@ BOOL CZServerMgr::IsExist(int zsid) {
 // FUNCTION: fn_00630
 void CZServerMgr::WriteMapStatistic(long time) {
   for (std::map<int, CZServer*>::iterator it = m_zsvrs.begin(); it != m_zsvrs.end(); ++it) {
-    it->second->fn_00589(time);
+    it->second->WriteMapStatistic(time);
   }
 }
 
@@ -124,7 +124,7 @@ void CZServerMgr::WriteMapStatistic(long time) {
 // FUNCTION: fn_00631
 void CZServerMgr::WriteZSvrStatistic(long time) {
   for (std::map<int, CZServer*>::iterator it = m_zsvrs.begin(); it != m_zsvrs.end(); ++it) {
-    it->second->fn_00590(time);
+    it->second->WriteZSvrStatistic(time);
   }
 }
 
@@ -143,7 +143,7 @@ void CZServerMgr::RemoveInstantMap(int zsid, const std::string mapName) {
 
 // OFFSET: 0x0040E9B0
 // FUNCTION: fn_00633
-int CZServerMgr::fn_00633(int hsid, int zsid) {
+int CZServerMgr::SearchInstantMapZSID(int hsid, int zsid) {
   N2SyncObject sync(m_cs);
 
   if (zsid != -1) {

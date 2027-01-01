@@ -191,7 +191,7 @@ void CGuildStorageMgr::DestroyInstance() {
 
 // OFFSET: 0x00407DC7
 // FUNCTION: fn_00382
-CGuildStorageMgr::lcResult CGuildStorageMgr::fn_00382() {
+CGuildStorageMgr::lcResult CGuildStorageMgr::PopMessage() {
   if (m_Queue.empty())
     return std::make_tuple(false, 0, 0, 0, 0, 0);
 
@@ -202,7 +202,7 @@ CGuildStorageMgr::lcResult CGuildStorageMgr::fn_00382() {
 
 // OFFSET: 0x00407E52
 // FUNCTION: fn_00383
-void CGuildStorageMgr::fn_00383(unsigned long GID, short right, int zsid) {
+void CGuildStorageMgr::OnAckPermission(unsigned long GID, short right, int zsid) {
   PACKET_IZ_ACK_GUILDSTORAGE_PERMISSION packet;
   packet.header = HEADER_IZ_ACK_GUILDSTORAGE_PERMISSION;
   packet.result = 1;
@@ -213,7 +213,7 @@ void CGuildStorageMgr::fn_00383(unsigned long GID, short right, int zsid) {
 
 // OFFSET: 0x00407EA2
 // FUNCTION: fn_00384
-void CGuildStorageMgr::fn_00384(unsigned long GDID, unsigned long AID, unsigned long GID) {
+void CGuildStorageMgr::OnCheckPermission(unsigned long GDID, unsigned long AID, unsigned long GID) {
   if (g_userMgr.SearchUser(AID, GID) == NULL)
     return;
 
@@ -223,7 +223,7 @@ void CGuildStorageMgr::fn_00384(unsigned long GDID, unsigned long AID, unsigned 
   packet.result = 0;
   packet.AID = AID;
 
-  CIGuildInfo* guild = CIGuildMgr::GetObj()->fn_00508(GDID);
+  CIGuildInfo* guild = CIGuildMgr::GetObj()->SearchGuild(GDID);
   if (guild == NULL) {
     packet.result = 1;
     CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
@@ -260,7 +260,7 @@ void CGuildStorageMgr::fn_00384(unsigned long GDID, unsigned long AID, unsigned 
 
 // OFFSET: 0x00407FB3
 // FUNCTION: fn_00385
-void CGuildStorageMgr::fn_00385(unsigned long GID, int zsid, short result) {
+void CGuildStorageMgr::OnRefusePermission(unsigned long GID, int zsid, short result) {
   PACKET_IZ_ACK_GUILDSTORAGE_PERMISSION packet;
   packet.right = 0;
   packet.header = HEADER_IZ_ACK_GUILDSTORAGE_PERMISSION;
@@ -271,7 +271,7 @@ void CGuildStorageMgr::fn_00385(unsigned long GID, int zsid, short result) {
 
 // OFFSET: 0x00408002
 // FUNCTION: fn_00386
-void CGuildStorageMgr::fn_00386(unsigned long GDID, unsigned long GID, int zsid, int flag) {
+void CGuildStorageMgr::OnClose(unsigned long GDID, unsigned long GID, int zsid, int flag) {
   if (GDID == 0 || GID == 0 || zsid == 0)
     return;
 
@@ -295,24 +295,24 @@ void CGuildStorageMgr::fn_00386(unsigned long GDID, unsigned long GID, int zsid,
 
 // OFFSET: 0x00408098
 // FUNCTION: fn_00387
-void CGuildStorageMgr::fn_00387(unsigned long GDID, unsigned long GID, int zsid) {
-  CIGuildInfo* guild = CIGuildMgr::GetObj()->fn_00508(GDID);
+void CGuildStorageMgr::OnReqPermission(unsigned long GDID, unsigned long GID, int zsid) {
+  CIGuildInfo* guild = CIGuildMgr::GetObj()->SearchGuild(GDID);
   if (guild == NULL) {
-    CGuildStorageMgr::GetObj()->fn_00389(MESSAGE_REFUSE_PERMISSION, GID, zsid, 2, 0);
+    CGuildStorageMgr::GetObj()->PushMessage(MESSAGE_REFUSE_PERMISSION, GID, zsid, 2, 0);
     return;
   }
   if (guild->FindMember(GID) == 0) {
-    CGuildStorageMgr::GetObj()->fn_00389(MESSAGE_REFUSE_PERMISSION, GID, zsid, 2, 0);
+    CGuildStorageMgr::GetObj()->PushMessage(MESSAGE_REFUSE_PERMISSION, GID, zsid, 2, 0);
     return;
   }
   if (guild->GetPosStorageRight(guild->GetGuildPosID(GID)) == 0) {
-    CGuildStorageMgr::GetObj()->fn_00389(MESSAGE_ACK_PERMISSION, GID, 0, zsid, 0);
+    CGuildStorageMgr::GetObj()->PushMessage(MESSAGE_ACK_PERMISSION, GID, 0, zsid, 0);
     return;
   }
 
   std::pair<bool, unsigned long> permission = g_guildInfoDB.GetGuildStorePermission(GDID);
   if (!permission.first) {
-    CGuildStorageMgr::GetObj()->fn_00389(MESSAGE_REFUSE_PERMISSION, GID, zsid, 0, 0);
+    CGuildStorageMgr::GetObj()->PushMessage(MESSAGE_REFUSE_PERMISSION, GID, zsid, 0, 0);
     return;
   }
   if (permission.second != 0 && GID != permission.second) {
@@ -320,46 +320,46 @@ void CGuildStorageMgr::fn_00387(unsigned long GDID, unsigned long GID, int zsid)
     memset(&member, 0, sizeof(member));
     guild->GetMemberInfo(permission.second, &member);
     if (member.AID != 0 && g_userMgr.SearchUser(member.AID, member.GID) != NULL) {
-      CGuildStorageMgr::GetObj()->fn_00389(MESSAGE_REFUSE_PERMISSION, GID, zsid, 3, 0);
+      CGuildStorageMgr::GetObj()->PushMessage(MESSAGE_REFUSE_PERMISSION, GID, zsid, 3, 0);
       return;
     }
   }
   if (!g_guildInfoDB.UpdateGuildStorePermission(GDID, GID, zsid)) {
-    CGuildStorageMgr::GetObj()->fn_00389(MESSAGE_REFUSE_PERMISSION, GID, zsid, 0, 0);
+    CGuildStorageMgr::GetObj()->PushMessage(MESSAGE_REFUSE_PERMISSION, GID, zsid, 0, 0);
     return;
   }
-  CGuildStorageMgr::GetObj()->fn_00389(MESSAGE_ACK_PERMISSION, GID, 1, zsid, 0);
+  CGuildStorageMgr::GetObj()->PushMessage(MESSAGE_ACK_PERMISSION, GID, 1, zsid, 0);
 }
 
 // OFFSET: 0x004081BE
 // FUNCTION: fn_00388
 void CGuildStorageMgr::Process() {
-  lcResult message = CGuildStorageMgr::GetObj()->fn_00382();
+  lcResult message = CGuildStorageMgr::GetObj()->PopMessage();
   if (std::get<0>(message) != true)
     return;
 
   switch (std::get<1>(message)) {
   case MESSAGE_REQ_PERMISSION:
-    fn_00387(std::get<2>(message), std::get<3>(message), std::get<4>(message));
+    OnReqPermission(std::get<2>(message), std::get<3>(message), std::get<4>(message));
     break;
   case MESSAGE_ACK_PERMISSION:
-    fn_00383(std::get<2>(message), std::get<3>(message), std::get<4>(message));
+    OnAckPermission(std::get<2>(message), std::get<3>(message), std::get<4>(message));
     break;
   case MESSAGE_CLOSE:
-    fn_00386(std::get<2>(message), std::get<3>(message), std::get<4>(message), std::get<5>(message));
+    OnClose(std::get<2>(message), std::get<3>(message), std::get<4>(message), std::get<5>(message));
     break;
   case MESSAGE_REFUSE_PERMISSION:
-    fn_00385(std::get<2>(message), std::get<3>(message), std::get<4>(message));
+    OnRefusePermission(std::get<2>(message), std::get<3>(message), std::get<4>(message));
     break;
   case MESSAGE_CHECK_PERMISSION:
-    fn_00384(std::get<2>(message), std::get<3>(message), std::get<4>(message));
+    OnCheckPermission(std::get<2>(message), std::get<3>(message), std::get<4>(message));
     break;
   }
 }
 
 // OFFSET: 0x00408258
 // FUNCTION: fn_00389
-void CGuildStorageMgr::fn_00389(const unsigned int in_Message, const unsigned int in_Param1, const unsigned int in_Param2, const unsigned int in_Param3,
+void CGuildStorageMgr::PushMessage(const unsigned int in_Message, const unsigned int in_Param1, const unsigned int in_Param2, const unsigned int in_Param3,
                                 const unsigned int in_Param4) {
   m_Queue.push(lcMessage(in_Message, in_Param1, in_Param2, in_Param3, in_Param4));
 }

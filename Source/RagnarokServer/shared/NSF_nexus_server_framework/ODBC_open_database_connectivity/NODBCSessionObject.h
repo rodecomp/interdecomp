@@ -36,4 +36,4 @@ private:
 
 static_assert(sizeof(NODBCSessionObject) == 0x40, "");
 
-std::string fn_02419(std::string in_ConnectStr);
+std::string MaskODBCConnectionPassword(std::string in_ConnectStr);

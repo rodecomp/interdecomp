@@ -26,7 +26,7 @@ public:
   CPacketSizeMgr();
   ~CPacketSizeMgr();
 
-  Info fn_02605(int header);
+  Info IsFixedPacket(int header);
 
 private:
   void Add(int header, int size, int minSize, int unknown);

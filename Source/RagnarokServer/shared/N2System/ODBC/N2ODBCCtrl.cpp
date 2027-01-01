@@ -25,7 +25,7 @@ N2ODBCCtrl::~N2ODBCCtrl() {
 
 // OFFSET: 0x00456131
 // FUNCTION: fn_02796
-bool N2ODBCCtrl::fn_02796(std::string in_ConnectStr) {
+bool N2ODBCCtrl::Connect(std::string in_ConnectStr) {
   if (m_bConnect == true)
     return false;
 

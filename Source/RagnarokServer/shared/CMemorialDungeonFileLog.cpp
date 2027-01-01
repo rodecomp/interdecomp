@@ -46,7 +46,7 @@ void CMemorialDungeonFileLog::DestroyInstance() {
 
 // OFFSET: 0x00450BE1
 // FUNCTION: fn_02615
-void CMemorialDungeonFileLog::fn_02615(const char* in_pSourceFileName, int in_SourceLineNum, int in_Type, unsigned long in_hPartyID, const char* in_pFmt, ...) {
+void CMemorialDungeonFileLog::WriteLog(const char* in_pSourceFileName, int in_SourceLineNum, int in_Type, unsigned long in_hPartyID, const char* in_pFmt, ...) {
   if (this != NULL && this->GetOutput()) {
     char buffer[2048] = {0};
     va_list ap;

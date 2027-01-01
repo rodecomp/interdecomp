@@ -37,7 +37,7 @@ CPartyMgr::~CPartyMgr() {
 
 // OFFSET: 0x0040AE3E
 // FUNCTION: fn_00492
-BOOL CPartyMgr::fn_00492(unsigned long partyID) {
+BOOL CPartyMgr::DeleteParty(unsigned long partyID) {
   std::map<unsigned long, CParty*>::iterator it = m_parties.find(partyID);
   if (it != m_parties.end()) {
     m_partyPool.Free(it->second);
@@ -56,7 +56,7 @@ BOOL CPartyMgr::fn_00492(unsigned long partyID) {
 
 // OFFSET: 0x0040AEF5
 // FUNCTION: fn_00493
-bool CPartyMgr::fn_00493(unsigned long partyID, CUserData* user, int result) {
+bool CPartyMgr::DeleteMember(unsigned long partyID, CUserData* user, int result) {
   if (user == NULL) {
     return false;
   }
@@ -73,11 +73,11 @@ bool CPartyMgr::fn_00493(unsigned long partyID, CUserData* user, int result) {
   }
 
   bool isLastOnline = false;
-  if (user->m_AID == party->fn_00436()) {
+  if (user->m_AID == party->GetMasterAID()) {
     if (result == 1) {
       return false;
     }
-    if (CMemorialDungeonMgr::GetObj()->fn_01637(partyID) == true) {
+    if (CMemorialDungeonMgr::GetObj()->IsReserved(partyID) == true) {
       return false;
     }
     if (party->GetOnlineMemberCount() == 1) {
@@ -90,13 +90,13 @@ bool CPartyMgr::fn_00493(unsigned long partyID, CUserData* user, int result) {
   if (work != NULL) {
     work->Set(user->m_groupID, user->m_GID, NULL);
     CAsyncWorkMgr::GetObj()->Request(workPtr);
-    party->fn_00456(0, 1);
-    party->fn_00429(user->m_AID, user->m_GID, result);
-    CMemorialDungeonMgr::GetObj()->fn_01610(partyID, user->m_AID, user->m_GID);
+    party->SetExpOption(0, 1);
+    party->DeleteMember(user->m_AID, user->m_GID, result);
+    CMemorialDungeonMgr::GetObj()->PlayerKick(partyID, user->m_AID, user->m_GID);
     user->m_groupID = 0;
     if (party->GetMemberCount() <= 0 || isLastOnline == true) {
-      fn_00492(partyID);
-      CMemorialDungeonMgr::GetObj()->fn_01609(partyID);
+      DeleteParty(partyID);
+      CMemorialDungeonMgr::GetObj()->RequestDestroy(partyID);
     }
     return true;
   }
@@ -105,7 +105,7 @@ bool CPartyMgr::fn_00493(unsigned long partyID, CUserData* user, int result) {
 
 // OFFSET: 0x0040B03A
 // FUNCTION: fn_00494
-void CPartyMgr::fn_00494(unsigned long AID, unsigned long partyID, const char* characterName) {
+void CPartyMgr::ExpelMember(unsigned long AID, unsigned long partyID, const char* characterName) {
   CParty* party = SearchParty(partyID);
   if (party == NULL) {
     return;
@@ -118,7 +118,7 @@ void CPartyMgr::fn_00494(unsigned long AID, unsigned long partyID, const char* c
 
   CUserData* user = g_userMgr.SearchUser(AID, GID);
   if (user != NULL) {
-    fn_00493(user->m_groupID, user, 1);
+    DeleteMember(user->m_groupID, user, 1);
     return;
   }
 
@@ -127,7 +127,7 @@ void CPartyMgr::fn_00494(unsigned long AID, unsigned long partyID, const char* c
   if (work != NULL) {
     work->Set(partyID, 0, characterName);
     CAsyncWorkMgr::GetObj()->Request(workPtr);
-    party->fn_00429(AID, GID, 1);
+    party->DeleteMember(AID, GID, 1);
   }
 }
 
@@ -146,19 +146,19 @@ BOOL CPartyMgr::FreeParty(unsigned long partyID) {
 
 // OFFSET: 0x0040B153
 // FUNCTION: fn_00496
-void CPartyMgr::fn_00496(unsigned long partyID, char* partyName) {
+void CPartyMgr::GetPartyName(unsigned long partyID, char* partyName) {
   CPartyDB::GetObj()->GetGroupName(partyID, partyName);
 }
 
 // OFFSET: 0x0040B162
 // FUNCTION: fn_00497
-unsigned long CPartyMgr::fn_00497(unsigned long partyID) {
+unsigned long CPartyMgr::GetMasterAID(unsigned long partyID) {
   CParty* party = SearchParty(partyID);
   if (party == NULL) {
     return 0;
   }
 
-  return party->fn_00436();
+  return party->GetMasterAID();
 }
 
 // OFFSET: 0x0040B28C
@@ -169,7 +169,7 @@ bool CPartyMgr::Init(int partyCount) {
 
 // OFFSET: 0x0040B298
 // FUNCTION: fn_00500
-int CPartyMgr::fn_00500(unsigned long AID, unsigned long partyID) {
+int CPartyMgr::JoinParty(unsigned long AID, unsigned long partyID) {
   CParty* party = SearchParty(partyID);
   if (party != NULL) {
     if (party->GetMemberCount() >= GetMaxMemberCount()) {
@@ -207,14 +207,14 @@ int CPartyMgr::fn_00500(unsigned long AID, unsigned long partyID) {
 
 // OFFSET: 0x0040B3C0
 // FUNCTION: fn_00501
-int CPartyMgr::fn_00501(CParty* party, CUserData* user) {
+int CPartyMgr::JoinParty(CParty* party, CUserData* user) {
   if (party == NULL) {
     return 3;
   }
   if (user == NULL) {
     return 3;
   }
-  if (CMemorialDungeonMgr::GetObj()->Exist(party->fn_00433())) {
+  if (CMemorialDungeonMgr::GetObj()->Exist(party->GetPartyID())) {
     return 5;
   }
   if (party->GetMemberCount() >= GetMaxMemberCount()) {
@@ -239,27 +239,27 @@ int CPartyMgr::fn_00501(CParty* party, CUserData* user) {
   NAsyncWorkPtr workPtr(CAsyncWorkMgr::GetObj()->GetRecycleObjectPoolMgr(), CAsyncWorkInsertMember::m_cpWorkName);
   CAsyncWorkInsertMember* work = static_cast<CAsyncWorkInsertMember*>(workPtr.Get());
   if (work != NULL) {
-    work->Set(user->m_GID, user->m_AID, party->fn_00433(), member.m_job, member.m_level, user->m_characterName, member.m_role);
+    work->Set(user->m_GID, user->m_AID, party->GetPartyID(), member.m_job, member.m_level, user->m_characterName, member.m_role);
     CAsyncWorkMgr::GetObj()->Request(workPtr);
   }
-  user->m_groupID = party->fn_00433();
+  user->m_groupID = party->GetPartyID();
   return 4;
 }
 
 // OFFSET: 0x0040B516
 // FUNCTION: fn_00502
-bool CPartyMgr::fn_00502(unsigned long AID, unsigned long GID) {
+bool CPartyMgr::LeaveParty(unsigned long AID, unsigned long GID) {
   CUserData* user = g_userMgr.SearchUser(AID, GID);
   if (user == NULL) {
     return false;
   }
 
-  return fn_00493(user->m_groupID, user, 0);
+  return DeleteMember(user->m_groupID, user, 0);
 }
 
 // OFFSET: 0x0040B546
 // FUNCTION: fn_00503
-void CPartyMgr::fn_00503(unsigned long AID, unsigned long partyID) {
+void CPartyMgr::LoadParty(unsigned long AID, unsigned long partyID) {
   PartyMemberRecord members[30];
   int count = CPartyDB::GetObj()->GetGroupMembers(partyID, members, 30);
 
@@ -279,7 +279,7 @@ void CPartyMgr::fn_00503(unsigned long AID, unsigned long partyID) {
   party->SetPartyName(partyName);
   m_parties[partyID] = party;
   party->SetItemRule(itemPickupRule, itemDivideRule);
-  party->fn_00456(expOption, 0);
+  party->SetExpOption(expOption, 0);
   for (int i = 0; i < count; i++) {
     const PartyMemberRecord& record = members[i];
     CHARINFO_IN_GROUP member;
@@ -299,21 +299,21 @@ void CPartyMgr::fn_00503(unsigned long AID, unsigned long partyID) {
 
 // OFFSET: 0x0040B6D7
 // FUNCTION: fn_00504
-void CPartyMgr::fn_00504(unsigned long AID, unsigned long partyID) {
+void CPartyMgr::LoginMember(unsigned long AID, unsigned long partyID) {
   CParty* party = SearchParty(partyID);
   if (party != NULL) {
-    fn_00507(AID, partyID);
-    party->fn_00458(AID, 0);
-    party->fn_00427();
+    SendGroupList(AID, partyID);
+    party->UpdateMemberState(AID, 0);
+    party->CheckExpOption();
   } else {
-    fn_00503(AID, partyID);
-    fn_00507(AID, partyID);
+    LoadParty(AID, partyID);
+    SendGroupList(AID, partyID);
   }
 }
 
 // OFFSET: 0x0040B726
 // FUNCTION: fn_00505
-int CPartyMgr::fn_00505(unsigned long AID, unsigned long GID, unsigned long* partyID, const char* partyName, unsigned char itemPickupRule,
+int CPartyMgr::MakeParty(unsigned long AID, unsigned long GID, unsigned long* partyID, const char* partyName, unsigned char itemPickupRule,
                         unsigned char itemDivideRule) {
   int result = CPartyDB::GetObj()->InsertGroup(AID, GID, partyName, itemPickupRule, itemDivideRule);
   CParty* party = m_partyPool.Alloc();
@@ -360,7 +360,7 @@ int CPartyMgr::fn_00505(unsigned long AID, unsigned long GID, unsigned long* par
         CAsyncWorkMgr::GetObj()->Request(workPtr);
       }
     } else {
-      fn_00492(*partyID);
+      DeleteParty(*partyID);
       return 1;
     }
   } else {
@@ -371,19 +371,19 @@ int CPartyMgr::fn_00505(unsigned long AID, unsigned long GID, unsigned long* par
 
 // OFFSET: 0x0040B93A
 // FUNCTION: fn_00506
-void CPartyMgr::fn_00506(unsigned long partyID, unsigned long AID, const char* mapName) {
+void CPartyMgr::SendMemberMapName(unsigned long partyID, unsigned long AID, const char* mapName) {
   CParty* party = SearchParty(partyID);
   if (party != NULL) {
-    party->fn_00457(AID, mapName);
+    party->SendMemberMapName(AID, mapName);
   }
 }
 
 // OFFSET: 0x0040B95A
 // FUNCTION: fn_00507
-void CPartyMgr::fn_00507(unsigned long AID, unsigned long partyID) {
+void CPartyMgr::SendGroupList(unsigned long AID, unsigned long partyID) {
   CParty* party = SearchParty(partyID);
   if (party != NULL) {
-    party->fn_00445(AID);
+    party->SendGroupList(AID);
   }
 }
 
@@ -403,7 +403,7 @@ CParty* CPartyMgr::SearchParty(unsigned long partyID) {
 CParty* CPartyMgr::SearchPartyByName(const char* partyName) {
   for (std::map<unsigned long, CParty*>::iterator it = m_parties.begin(); it != m_parties.end(); ++it) {
     CParty* party = it->second;
-    if (strcmp(partyName, party->fn_00435()) == 0) {
+    if (strcmp(partyName, party->GetPartyName()) == 0) {
       return party;
     }
   }
@@ -413,7 +413,7 @@ CParty* CPartyMgr::SearchPartyByName(const char* partyName) {
 
 // OFFSET: 0x0040B9F2
 // FUNCTION: fn_00510
-int CPartyMgr::fn_00510(unsigned long GID) {
+int CPartyMgr::SearchPartyID(unsigned long GID) {
   return CPartyDB::GetObj()->GetMember(GID);
 }
 
@@ -424,32 +424,32 @@ int CPartyMgr::GetPartyCount() {
 
 // OFFSET: 0x0040BA01
 // FUNCTION: fn_00511
-void CPartyMgr::fn_00511(int serverType, unsigned long partyID, int length, void* data) {
+void CPartyMgr::Broadcast(int serverType, unsigned long partyID, int length, void* data) {
   CParty* party = SearchParty(partyID);
   if (party != NULL) {
-    party->fn_00450(serverType, length, data);
+    party->SendFixedPacket(serverType, length, data);
   }
 }
 
 // OFFSET: 0x0040BA24
 // FUNCTION: fn_00512
-void CPartyMgr::fn_00512(int serverType, unsigned long partyID, int length, void* data) {
+void CPartyMgr::BroadcastVar(int serverType, unsigned long partyID, int length, void* data) {
   CParty* party = SearchParty(partyID);
   if (party != NULL) {
-    party->fn_00451(serverType, length, data);
+    party->SendVariablePacket(serverType, length, data);
   }
 }
 
 // OFFSET: 0x0040BA47
 // FUNCTION: fn_00513
-void CPartyMgr::fn_00513(unsigned long AID, unsigned long partyID) {
+void CPartyMgr::LogoutMember(unsigned long AID, unsigned long partyID) {
   CParty* party = SearchParty(partyID);
   if (party == NULL) {
     return;
   }
 
-  party->fn_00458(AID, 1);
-  party->fn_00427();
+  party->UpdateMemberState(AID, 1);
+  party->CheckExpOption();
   if (party->GetOnlineMemberCount() > 0) {
     return;
   }

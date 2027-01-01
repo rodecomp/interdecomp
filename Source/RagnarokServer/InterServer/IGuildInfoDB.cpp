@@ -954,7 +954,7 @@ int CIGuildInfoDB::UpdateGuildInfo(CIGuildInfo* guild) {
   int emblemVersion = guild->m_emblemVersion;
   int masterGID = guild->m_masterGID;
   TimeValue time(guild->m_lastMasterChangeTime);
-  SQL_TIMESTAMP_STRUCT timestamp = time.fn_02625();
+  SQL_TIMESTAMP_STRUCT timestamp = time;
   handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &GDID, 0, &indicator);
   handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &level, 0, &indicator);
   handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(guild->m_guildName), 0, guild->m_guildName, 0, &textIndicator);

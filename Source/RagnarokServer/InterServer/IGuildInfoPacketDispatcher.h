@@ -9,7 +9,7 @@ public:
   CIGuildInfoPacketDispatcher();
   virtual ~CIGuildInfoPacketDispatcher();
 
-  int fn_00925(int zsid, unsigned long GDID, short packetType, unsigned short length, char* buffer);
+  int DispatchPacket(int zsid, unsigned long GDID, short packetType, unsigned short length, char* buffer);
 
 private:
   void OnGuildExp(unsigned long GDID, short packetType, unsigned short length, char* buffer);

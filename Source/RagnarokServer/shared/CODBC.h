@@ -16,7 +16,7 @@ public:
   CODBC();
   virtual ~CODBC();
 
-  void fn_02631();
+  void Reset();
 };
 #pragma pack(pop)
 

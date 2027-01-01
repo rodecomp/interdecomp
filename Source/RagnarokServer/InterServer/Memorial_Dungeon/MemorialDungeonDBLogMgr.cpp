@@ -14,7 +14,7 @@ CMemorialDungeonDBLogMgr* CMemorialDungeonDBLogMgr::m_cpSelf = NULL;
 // FUNCTION: fn_01540
 CMemorialDungeonDBLogMgr::CMemorialDungeonDBLogMgr() {
   m_bOK = false;
-  if (this->fn_01052())
+  if (this->Create())
     m_bOK = true;
 }
 
@@ -25,7 +25,7 @@ CMemorialDungeonDBLogMgr::~CMemorialDungeonDBLogMgr() {
 
 // OFFSET: 0x0042E1F6
 // FUNCTION: fn_01543
-void CMemorialDungeonDBLogMgr::fn_01543(const int in_Type, const std::string in_MemorialDungeonName, const std::string in_Name,
+void CMemorialDungeonDBLogMgr::Add(const int in_Type, const std::string in_MemorialDungeonName, const std::string in_Name,
                                         const unsigned long in_hPartyID, const int in_Value) {
   if (CMemorialDungeonConfig::GetObj()->unknown_0034 == 0)
     return;

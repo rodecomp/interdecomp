@@ -530,8 +530,8 @@ _Tree<MDMapTraits>::~_Tree() noexcept {
 }
 }
 
-void fn_01481(const int in_ZSID, const unsigned long in_hPartyID, const int in_Code, const std::string in_Name);
-void fn_01488(const int in_RequestZSID, const int in_TargetZSID, const unsigned long in_ID, const std::string in_MemorialDungeonName,
+void SendPacket_IZ_MEMORIALDUNGEON_MSG2(const int in_ZSID, const unsigned long in_hPartyID, const int in_Code, const std::string in_Name);
+void SendPacket_IZ_MEMORIALDUNGEON_SYNC2(const int in_RequestZSID, const int in_TargetZSID, const unsigned long in_ID, const std::string in_MemorialDungeonName,
               const unsigned long in_hPartyID, const std::string in_PartyName, const int in_ZSID, const int in_MemorialDungeonID,
               const int in_Code);
 void SendMemorialDungeonCommand(int in_ServerType, unsigned long in_AID, int in_unknown_0002, int in_unknown_000A);
@@ -545,12 +545,12 @@ CMemorialDungeon::CMemorialDungeon(const std::string in_MemorialDungeonName, con
       m_Name(in_Name),
       m_hPartyID(in_hPartyID),
       m_PartyName(in_PartyName),
-      m_MemorialDungeonID(CMemorialDungeonFactorGenerator::GetObj()->fn_02785()),
+      m_MemorialDungeonID(CMemorialDungeonFactorGenerator::GetObj()->Alloc()),
       m_ZSID(in_ZSID),
       m_DestroyTime(0),
       m_RequestZSID(in_RequestZSID),
       m_State(STATE_CREATE),
-      m_MessageHandler(&CMemorialDungeon::fn_01520) {
+      m_MessageHandler(&CMemorialDungeon::ProcessCreate) {
   m_bOK = false;
   N3MessageMgr::GetObj()->Insert(GetMyID(), this);
   if (m_MemorialDungeonID < 0)
@@ -558,11 +558,11 @@ CMemorialDungeon::CMemorialDungeon(const std::string in_MemorialDungeonName, con
 
   CParty* party = g_partyMgr.SearchParty(m_hPartyID);
   if (party == NULL) {
-    fn_01481(in_RequestZSID, in_hPartyID, 0, in_MemorialDungeonName);
+    SendPacket_IZ_MEMORIALDUNGEON_MSG2(in_RequestZSID, in_hPartyID, 0, in_MemorialDungeonName);
     return;
   }
   if (party->GetOnlineMemberCount() != party->GetMemberCount()) {
-    fn_01481(in_RequestZSID, in_hPartyID, 8, in_MemorialDungeonName);
+    SendPacket_IZ_MEMORIALDUNGEON_MSG2(in_RequestZSID, in_hPartyID, 8, in_MemorialDungeonName);
     return;
   }
 
@@ -571,12 +571,12 @@ CMemorialDungeon::CMemorialDungeon(const std::string in_MemorialDungeonName, con
     return;
 
   for (std::list<CMemorialDungeonConfig::CMap>::iterator itor = info.second.m_MapList.begin(); itor != info.second.m_MapList.end(); ++itor) {
-    if (!m_Maps.insert(MAPCONTAINER::value_type(fn_02777(m_MemorialDungeonID, itor->m_MapName), CMapInfo(itor->m_Count))).second)
+    if (!m_Maps.insert(MAPCONTAINER::value_type(GetInstantMapName(m_MemorialDungeonID, itor->m_MapName), CMapInfo(itor->m_Count))).second)
       return;
   }
 
   m_LiveTimeMinute = info.second.m_LiveTimeMinute;
-  m_MapName = fn_02777(m_MemorialDungeonID, info.second.m_EnterMap.m_MapName);
+  m_MapName = GetInstantMapName(m_MemorialDungeonID, info.second.m_EnterMap.m_MapName);
   m_EnterX = info.second.m_EnterMap.m_X;
   m_EnterY = info.second.m_EnterMap.m_Y;
   m_MaxPlayer = info.second.m_LimitNumber;
@@ -587,24 +587,24 @@ CMemorialDungeon::CMemorialDungeon(const std::string in_MemorialDungeonName, con
 // OFFSET: 0x0042D10F
 // FUNCTION: fn_01509
 CMemorialDungeon::~CMemorialDungeon() {
-  CMemorialDungeonFactorGenerator::GetObj()->fn_02786(m_MemorialDungeonID);
+  CMemorialDungeonFactorGenerator::GetObj()->Free(m_MemorialDungeonID);
   N3MessageMgr::GetObj()->Remove(GetMyID(), this);
 }
 
 // FOLDED: fn_01280
-std::string CMemorialDungeon::fn_01280() {
+std::string CMemorialDungeon::GetMemorialDungeonName() {
   return m_MemorialDungeonName;
 }
 
 // OFFSET: 0x0042D2BF
 // FUNCTION: fn_01515
-std::string CMemorialDungeon::fn_01515() {
+std::string CMemorialDungeon::GetPartyName() {
   return m_PartyName;
 }
 
 // OFFSET: 0x0042D3B0
 // FUNCTION: fn_01517
-void CMemorialDungeon::fn_01517(const unsigned long in_AID, const unsigned long in_GID) {
+void CMemorialDungeon::PlayerLeave(const unsigned long in_AID, const unsigned long in_GID) {
   PLAYERCONTAINERITOR itor = m_Players.find(in_AID);
   if (itor != m_Players.end())
     m_Players.erase(itor);
@@ -619,7 +619,7 @@ void CMemorialDungeon::fn_01517(const unsigned long in_AID, const unsigned long 
 
 // OFFSET: 0x0042D42A
 // FUNCTION: fn_01518
-void CMemorialDungeon::fn_01518(const unsigned long in_GID, const unsigned long in_AID) {
+void CMemorialDungeon::PlayerKick(const unsigned long in_GID, const unsigned long in_AID) {
   PLAYERCONTAINERITOR itor = m_Players.find(in_AID);
   if (itor != m_Players.end())
     SendMemorialDungeonCommand(m_RequestZSID, itor->second.m_GID, itor->second.m_AID, 0);
@@ -627,7 +627,7 @@ void CMemorialDungeon::fn_01518(const unsigned long in_GID, const unsigned long 
 
 // OFFSET: 0x0042D470
 // FUNCTION: fn_01519
-void CMemorialDungeon::fn_01519() {
+void CMemorialDungeon::Process() {
   std::tr1::tuple<bool, const unsigned int, const unsigned int, const unsigned int> message = m_MessageQueue.Get();
   if (std::tr1::get<0>(message) == true)
     (this->*m_MessageHandler)(std::tr1::get<1>(message), std::tr1::get<2>(message), std::tr1::get<3>(message));
@@ -637,19 +637,19 @@ void CMemorialDungeon::fn_01519() {
 
 // OFFSET: 0x0042D4AC
 // FUNCTION: fn_01520
-void CMemorialDungeon::fn_01520(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+void CMemorialDungeon::ProcessCreate(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
   switch (in_Msg) {
     case N3MSGID(N3Object::CMemorialDungeon, 4): {
       for (MAPCONTAINER::iterator itor = m_Maps.begin(); itor != m_Maps.end(); ++itor) {
         if (itor->second.m_bCreated == true)
           continue;
-        CMemorialDungeonFileLog::GetObj()->fn_02615(
+        CMemorialDungeonFileLog::GetObj()->WriteLog(
             "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 181, GetMyID(),
             m_hPartyID, "request instant map create TargetZSID(%d) [%s]", m_ZSID, itor->first.c_str());
         std::pair<bool, std::string> result =
             CInstantMapMgr::GetObj()->RequestCreate(GetMyID(), m_ZSID, itor->first, itor->second.m_MapType, m_hPartyID);
         if (!result.first) {
-          CMemorialDungeonFileLog::GetObj()->fn_02615(
+          CMemorialDungeonFileLog::GetObj()->WriteLog(
               "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 189, GetMyID(),
               m_hPartyID, "faile instant map create TargetZSID(%d) [%s]", m_ZSID, itor->first.c_str());
           NCriticalErrorLog::GetObj()->WriteFmt(
@@ -659,15 +659,15 @@ void CMemorialDungeon::fn_01520(const unsigned int in_Msg, const unsigned int in
               "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 191,
               "[MD] fail %s", result.second.c_str());
           m_State = STATE_DESTROY;
-          CMemorialDungeonMgr::GetObj()->fn_01598(m_hPartyID, false);
-          m_MessageHandler = &CMemorialDungeon::fn_01521;
+          CMemorialDungeonMgr::GetObj()->CreateResult(m_hPartyID, false);
+          m_MessageHandler = &CMemorialDungeon::ProcessDestroy;
           N3MessageMgr::GetObj()->Post(GetMyID(), N3MSGID(N3Object::CMemorialDungeon, 5), 0, 0);
           return;
         }
         itor->second.m_bCreated = true;
         return;
       }
-      CMemorialDungeonFileLog::GetObj()->fn_02615(
+      CMemorialDungeonFileLog::GetObj()->WriteLog(
           "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 206, GetMyID(),
           m_hPartyID, "complete create all instant map");
       unsigned int currentTime = _time32(NULL);
@@ -676,16 +676,16 @@ void CMemorialDungeon::fn_01520(const unsigned int in_Msg, const unsigned int in
       currentTime = _time32(NULL);
       InsertTimer(currentTime + CMemorialDungeonConfig::GetObj()->GetNoPlayerMinute() * 60, TIMER_NO_PLAYER);
 
-      fn_01488(m_RequestZSID, -1, GetMyID(), m_MemorialDungeonName, m_hPartyID, m_PartyName, m_ZSID, m_MemorialDungeonID, 0);
+      SendPacket_IZ_MEMORIALDUNGEON_SYNC2(m_RequestZSID, -1, GetMyID(), m_MemorialDungeonName, m_hPartyID, m_PartyName, m_ZSID, m_MemorialDungeonID, 0);
       m_DestroyTime = ++g_memorialDungeonSeq;
-      CMemorialDungeonMgr::GetObj()->fn_01598(m_hPartyID, true);
-      m_MessageHandler = &CMemorialDungeon::fn_01522;
+      CMemorialDungeonMgr::GetObj()->CreateResult(m_hPartyID, true);
+      m_MessageHandler = &CMemorialDungeon::ProcessRun;
       m_State = STATE_RUN;
       break;
     }
     case N3MSGID(N3Object::CMemorialDungeon, 3):
       m_State = STATE_DESTROY;
-      m_MessageHandler = &CMemorialDungeon::fn_01521;
+      m_MessageHandler = &CMemorialDungeon::ProcessDestroy;
       N3MessageMgr::GetObj()->Post(GetMyID(), N3MSGID(N3Object::CMemorialDungeon, 5), 0, 0);
       break;
     case N3MSGID(N3Object::CMemorialDungeon, 0):
@@ -706,8 +706,8 @@ void CMemorialDungeon::fn_01520(const unsigned int in_Msg, const unsigned int in
     case N3MSGID(N3Object::CInstantMap, 1):
     case N3MSGID(N3Object::CInstantMap, 6):
       m_State = STATE_DESTROY;
-      CMemorialDungeonMgr::GetObj()->fn_01598(m_hPartyID, false);
-      m_MessageHandler = &CMemorialDungeon::fn_01521;
+      CMemorialDungeonMgr::GetObj()->CreateResult(m_hPartyID, false);
+      m_MessageHandler = &CMemorialDungeon::ProcessDestroy;
       N3MessageMgr::GetObj()->Post(GetMyID(), N3MSGID(N3Object::CMemorialDungeon, 5), 0, 0);
       NCriticalErrorLog::GetObj()->WriteFmt(
           "d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\memorial dungeon\\memorialdungeon.cpp", 254,
@@ -723,7 +723,7 @@ void CMemorialDungeon::fn_01520(const unsigned int in_Msg, const unsigned int in
 
 // OFFSET: 0x0042D8E6
 // FUNCTION: fn_01521
-void CMemorialDungeon::fn_01521(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+void CMemorialDungeon::ProcessDestroy(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
   switch (static_cast<int>(in_Msg)) {
     case N3MSGID(N3Object::CInstantMap, 1):
     case N3MSGID(N3Object::CInstantMap, 2):
@@ -742,7 +742,7 @@ void CMemorialDungeon::fn_01521(const unsigned int in_Msg, const unsigned int in
       m_State = STATE_DESTROYED;
       if (m_DestroyTime == 0)
         return;
-      fn_01488(m_RequestZSID, -1, GetMyID(), m_MemorialDungeonName, m_hPartyID, m_PartyName, m_ZSID, m_MemorialDungeonID, 1);
+      SendPacket_IZ_MEMORIALDUNGEON_SYNC2(m_RequestZSID, -1, GetMyID(), m_MemorialDungeonName, m_hPartyID, m_PartyName, m_ZSID, m_MemorialDungeonID, 1);
       break;
     default:
       NCriticalErrorLog::GetObj()->WriteFmt(
@@ -754,11 +754,11 @@ void CMemorialDungeon::fn_01521(const unsigned int in_Msg, const unsigned int in
 
 // OFFSET: 0x0042DA30
 // FUNCTION: fn_01522
-void CMemorialDungeon::fn_01522(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
+void CMemorialDungeon::ProcessRun(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam) {
   switch (in_Msg) {
     case N3MSGID(N3Object::CMemorialDungeon, 3):
       m_State = STATE_DESTROY;
-      m_MessageHandler = &CMemorialDungeon::fn_01521;
+      m_MessageHandler = &CMemorialDungeon::ProcessDestroy;
       N3MessageMgr::GetObj()->Post(GetMyID(), N3MSGID(N3Object::CMemorialDungeon, 5), 0, 0);
       break;
     case N3MSGID(N3Object::CMemorialDungeon, 0):
@@ -780,7 +780,7 @@ void CMemorialDungeon::InsertTimer(const unsigned int in_Time, const int in_Type
 
 // OFFSET: 0x0042DAD1
 // FUNCTION: fn_01524
-unsigned long CMemorialDungeon::fn_01524(const int in_Type) {
+unsigned long CMemorialDungeon::GetTimerTime(const int in_Type) {
   for (TIMERCONTAINERITOR itor = m_Timers.begin(); itor != m_Timers.end(); ++itor) {
     if (in_Type == itor->second)
       return itor->first;
@@ -802,17 +802,17 @@ void CMemorialDungeon::ProcessTimer() {
 
     switch (itor->second) {
       case TIMER_LIVE_TIME:
-        CMemorialDungeonDBLogMgr::GetObj()->fn_01543(5, fn_01280(), fn_01515(), m_hPartyID, m_ZSID);
+        CMemorialDungeonDBLogMgr::GetObj()->Add(5, GetMemorialDungeonName(), GetPartyName(), m_hPartyID, m_ZSID);
         SendMemorialDungeonChange(m_RequestZSID, m_hPartyID, 1, 0);
         m_State = STATE_DESTROY;
-        m_MessageHandler = &CMemorialDungeon::fn_01521;
+        m_MessageHandler = &CMemorialDungeon::ProcessDestroy;
         N3MessageMgr::GetObj()->Post(GetMyID(), N3MSGID(N3Object::CMemorialDungeon, 5), 0, 0);
         break;
       case TIMER_NO_PLAYER:
-        CMemorialDungeonDBLogMgr::GetObj()->fn_01543(6, fn_01280(), fn_01515(), m_hPartyID, m_ZSID);
+        CMemorialDungeonDBLogMgr::GetObj()->Add(6, GetMemorialDungeonName(), GetPartyName(), m_hPartyID, m_ZSID);
         SendMemorialDungeonChange(m_RequestZSID, m_hPartyID, 2, 0);
         m_State = STATE_DESTROY;
-        m_MessageHandler = &CMemorialDungeon::fn_01521;
+        m_MessageHandler = &CMemorialDungeon::ProcessDestroy;
         N3MessageMgr::GetObj()->Post(GetMyID(), N3MSGID(N3Object::CMemorialDungeon, 5), 0, 0);
         break;
     }
@@ -822,7 +822,7 @@ void CMemorialDungeon::ProcessTimer() {
 
 // OFFSET: 0x0042D2FB
 // FUNCTION: fn_01516
-void CMemorialDungeon::fn_01516(const unsigned long in_AID, const unsigned long in_GID) {
+void CMemorialDungeon::PlayerEnter(const unsigned long in_AID, const unsigned long in_GID) {
   m_Players.insert(PLAYERCONTAINER::value_type(in_AID, CPlayer(in_AID, in_GID)));
 
   TIMERCONTAINERITOR itor = m_Timers.begin();

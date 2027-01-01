@@ -12,7 +12,7 @@
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/NOutputTextMgr.h"
 
-const char* fn_02420(const NIPAddr& in_IPAddr);
+const char* NIPAddapter(const NIPAddr& in_IPAddr);
 
 // GLOBAL: gl_00051
 CMsvrAcceptThread* CMsvrAcceptThread::m_cpSelf = NULL;
@@ -58,7 +58,7 @@ bool CMsvrAcceptThread::Listen() {
   if (::bind(m_ListenSocket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == SOCKET_ERROR) {
     char text[260];
     memset(text, 0, sizeof(text));
-    _snprintf_s(text, sizeof(text), _TRUNCATE, "bind fail %s(%d)", fn_02420(NIPAddr(m_IPAddr)), m_Port);
+    _snprintf_s(text, sizeof(text), _TRUNCATE, "bind fail %s(%d)", NIPAddapter(NIPAddr(m_IPAddr)), m_Port);
     ::MessageBoxA(NULL, text, "ServerManager", MB_OK);
     return false;
   }
@@ -68,9 +68,9 @@ bool CMsvrAcceptThread::Listen() {
     return false;
   }
 
-  NOutputTextMgr::GetObj()->InsertFmt("[listen] ServerManager %s:%d", fn_02420(NIPAddr(m_IPAddr)), m_Port);
+  NOutputTextMgr::GetObj()->InsertFmt("[listen] ServerManager %s:%d", NIPAddapter(NIPAddr(m_IPAddr)), m_Port);
   NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\servermanager\\cmsvracceptthread.cpp", 97,
-                                        "[listen] ServerManager %s:%d", fn_02420(NIPAddr(m_IPAddr)), m_Port);
+                                        "[listen] ServerManager %s:%d", NIPAddapter(NIPAddr(m_IPAddr)), m_Port);
   return true;
 }
 
@@ -109,7 +109,7 @@ void CMsvrAcceptThread::PostThreadQuitMessage() {
 // OFFSET: 0x00431C48
 // FUNCTION: fn_01663
 bool CMsvrAcceptThread::Begin() {
-  NOutputTextMgr::GetObj()->InsertFmt("MGR wait %s(%d)", fn_02420(NIPAddr(m_IPAddr)), m_Port);
+  NOutputTextMgr::GetObj()->InsertFmt("MGR wait %s(%d)", NIPAddapter(NIPAddr(m_IPAddr)), m_Port);
   return N3Thread::Begin();
 }
 

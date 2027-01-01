@@ -64,7 +64,7 @@ bool CServerExpInfoMgr::CreateInstance() {
 
 // OFFSET: 0x0041809B
 // FUNCTION: fn_00897
-void CServerExpInfoMgr::fn_00897(int expRate, int deathRate, int dropRate) {
+void CServerExpInfoMgr::CreateExpInfoFile(int expRate, int deathRate, int dropRate) {
   FILE* file;
   fopen_s(&file, g_serverExpInfoFile, "w");
   if (file != NULL) {
@@ -98,7 +98,7 @@ bool CServerExpInfoMgr::Init() {
 
 // OFFSET: 0x00418152
 // FUNCTION: fn_00900
-bool CServerExpInfoMgr::fn_00900(std::string id, std::string password) {
+bool CServerExpInfoMgr::IsAuthenticate(std::string id, std::string password) {
   if (strcmp(this->m_id.c_str(), id.c_str()) == 0 && strcmp(this->m_password.c_str(), password.c_str()) == 0) {
     return true;
   }
@@ -194,16 +194,16 @@ bool CServerExpInfoMgr::SetRestrictInfo(int minExpRate, int maxExpRate, int minD
 // FUNCTION: fn_00905
 bool CServerExpInfoMgr::SetExpInfo(int expRate, int deathRate, int dropRate) {
   if (expRate < this->m_expFactor.m_min || expRate > this->m_expFactor.m_max) {
-    CMServerLog::GetObj()->fn_00856("[EDD] exp restrict : min(%d), max(%d), cur(%d)", this->m_expFactor.m_min, this->m_expFactor.m_max, expRate);
+    CMServerLog::GetObj()->WriteFmt("[EDD] exp restrict : min(%d), max(%d), cur(%d)", this->m_expFactor.m_min, this->m_expFactor.m_max, expRate);
     return false;
   }
   if (deathRate < this->m_deathFactor.m_min || deathRate > this->m_deathFactor.m_max) {
-    CMServerLog::GetObj()->fn_00856("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\serverexpinfomgr.cpp", 294,
+    CMServerLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\serverexpinfomgr.cpp", 294,
              "[EDD] death restrict : min(%d), max(%d), cur(%d)", this->m_deathFactor.m_min, this->m_deathFactor.m_max, deathRate);
     return false;
   }
   if (dropRate < this->m_dropFactor.m_min || dropRate > this->m_dropFactor.m_max) {
-    CMServerLog::GetObj()->fn_00856("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\serverexpinfomgr.cpp", 300,
+    CMServerLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\serverexpinfomgr.cpp", 300,
              "[EDD] drop restrict : min(%d), max(%d), cur(%d)", this->m_dropFactor.m_min, this->m_dropFactor.m_max, dropRate);
     return false;
   }
