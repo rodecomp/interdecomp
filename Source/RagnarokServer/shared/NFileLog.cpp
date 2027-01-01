@@ -118,14 +118,20 @@ void NFileLog::DeleteLogFile(const char* in_pPath, const char* in_pName, unsigne
 }
 
 // INLINED
+static __forceinline int ResetLogIndex(int& fileIndex, int& fileSize) {
+  fileIndex = 0;
+  const int firstIndex = fileIndex;
+  fileSize = 0;
+  return firstIndex;
+}
+
+// INLINED
 __forceinline void NFileLog::GetFileName(char (&out_FileName)[1024], int in_Year, int in_Month, int in_Day, int in_FileIndex) {
   if (m_Year != in_Year || m_Month != in_Month || m_Day != in_Day) {
     m_Year = in_Year;
     m_Month = in_Month;
     m_Day = in_Day;
-    in_FileIndex = 0;
-    m_FileIndex = in_FileIndex;
-    m_FileSize = in_FileIndex;
+    in_FileIndex = ResetLogIndex(m_FileIndex, m_FileSize);
   }
 
   char baseName[1024] = {0};
