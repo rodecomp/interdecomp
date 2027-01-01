@@ -58,7 +58,7 @@ public:
   virtual ~CParty();
 
   BOOL AddMember(const CHARINFO_IN_GROUP* memberInfo, int unknown2);
-  void fn_00425(short length, char* data);
+  void fn_00425(int length, char* data);
   void fn_00426(PARTY_OPTION option);
   void fn_00427();
   void fn_00428();
@@ -78,7 +78,7 @@ public:
   void fn_00445(unsigned long AID);
   void SendExpOption(unsigned long AID, unsigned int expOption);
   void fn_00447(int unknown1, int unknown2);
-  void SendChat(unsigned long AID, short length, const char* text);
+  void SendChat(unsigned long AID, int length, const char* text);
   unsigned long SearchMemberGID(const char* characterName);
   void fn_00450(int serverType, int length, void* data);
   void fn_00451(int serverType, int length, void* data);

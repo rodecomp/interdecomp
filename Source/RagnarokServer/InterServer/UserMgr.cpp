@@ -557,7 +557,7 @@ void CUserMgr::SendToZoneServer(int serverID, unsigned long AID, int length, con
 
 // OFFSET: 0x00429580
 // FUNCTION: fn_01359
-void CUserMgr::SendToZoneServer(unsigned long AID, short length, const char* data) {
+void CUserMgr::SendToZoneServer(unsigned long AID, int length, const char* data) {
   int zoneServerID = SearchZoneServerID(AID);
   CZsvrMgr::GetObj()->Send(zoneServerID, length, data);
 }

@@ -1828,7 +1828,7 @@ void CZPacketHandler::fn_00726(char* packet) {
 // OFFSET: 0x00412C8B
 // FUNCTION: fn_00734
 void CZPacketHandler::fn_00734(const PACKET_ZS_00734* packet) {
-  const short textLength = packet->length - offsetof(PACKET_ZS_00734, text);
+  const int textLength = packet->length - offsetof(PACKET_ZS_00734, text);
   CParty* party = g_partyMgr.SearchParty(packet->partyID);
   if (party != NULL) {
     party->SendChat(packet->AID, textLength, packet->text);

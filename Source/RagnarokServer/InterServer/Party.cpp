@@ -218,7 +218,7 @@ BOOL CParty::AddMember(const CHARINFO_IN_GROUP* memberInfo, int unknown2) {
 
 // OFFSET: 0x0040910E
 // FUNCTION: fn_00425
-void CParty::fn_00425(short length, char* data) {
+void CParty::fn_00425(int length, char* data) {
   for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
     if ((*it)->m_state == 0) {
       memcpy(data + 2, &(*it)->m_AID, sizeof((*it)->m_AID));
@@ -501,7 +501,7 @@ void CParty::fn_00447(int masterAID, int newMasterAID) {
 
 // OFFSET: 0x00409923
 // FUNCTION: fn_00448
-void CParty::SendChat(unsigned long AID, short length, const char* text) {
+void CParty::SendChat(unsigned long AID, int length, const char* text) {
   PACKET_ZS_PARTY_CHAT packet;
   packet.header = 0x292E;
   packet.length = length + sizeof(packet);
