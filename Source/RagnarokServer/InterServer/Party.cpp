@@ -119,22 +119,6 @@ static_assert(sizeof(PACKET_ZS_PARTY_MASTER) == 0xE, "");
 static_assert(sizeof(PACKET_IZ_ENTRY_QUEUE_PARTY) == 0x26, "");
 static_assert(sizeof(PACKET_IZ_PARTY_OPTION) == 0x10, "");
 
-namespace std {
-// OFFSET: 0x00408C88
-// FUNCTION: fn_00412
-template <>
-vector<unsigned char>::vector(size_type _Count, const allocator<unsigned char>& _Al) : _Mybase(_Al) {
-  if (_Buy(_Count)) {
-    _TRY_BEGIN
-    this->_Mylast() = _Udefault(this->_Myfirst(), _Count);
-    _CATCH_ALL
-    _Tidy();
-    _RERAISE;
-    _CATCH_END
-  }
-}
-}
-
 struct lcPartyPacketBuffer {
   /* 0000 */ std::vector<unsigned char> m_buffer;
 

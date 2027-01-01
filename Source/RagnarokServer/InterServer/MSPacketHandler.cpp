@@ -4,27 +4,6 @@
 #include <string>
 #include <vector>
 
-namespace std {
-
-// OFFSET: 0x00409E0C
-// FUNCTION: fn_00460
-template <>
-void vector<char>::_Reallocate_exactly(const size_type _Newcapacity) {
-  const size_type _Size = size();
-  const pointer _Newvec = this->_Getal().allocate(_Newcapacity);
-  _TRY_BEGIN
-  _Umove_if_noexcept(this->_Myfirst(), this->_Mylast(), _Newvec);
-  _CATCH_ALL
-  this->_Getal().deallocate(_Newvec, _Newcapacity);
-  _RERAISE;
-  _CATCH_END
-  _Change_array(_Newvec, _Size, _Newcapacity);
-}
-
-template class vector<char>;
-
-}
-
 #include <malloc.h>
 
 #include "RagnarokServer/NetLib/AsyncStream.h"

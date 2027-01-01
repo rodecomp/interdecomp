@@ -5,26 +5,6 @@
 #include <string>
 #include <utility>
 
-namespace std {
-// OFFSET: 0x004255A2
-// FUNCTION: fn_01270
-template <>
-inline basic_string<char>& basic_string<char>::operator=(basic_string<char>&& _Right) noexcept {
-  if (this != _STD addressof(_Right)) {
-    _Tidy_deallocate();
-    this->_Move_alloc(_Right._Getal());
-    _Assign_rv_contents(_STD move(_Right), bool_constant<_Always_equal_after_move<allocator<char> > >{});
-  }
-  return (*this);
-}
-// OFFSET: 0x0042552E
-// FUNCTION: fn_01268
-template <>
-inline basic_string<char> operator+(basic_string<char>&& _Left, const char* const _Right) {
-  return (_STD move(_Left.append(_Right)));
-}
-}
-
 #include "RagnarokServer/InterServer/InterServer.h"
 #include "RagnarokServer/InterServer/CClanMgr.h"
 #include "RagnarokServer/InterServer/CCommandBroadcaster.h"
@@ -281,7 +261,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
   return DefWindowProcA(hWnd, message, wParam, lParam);
 }
 
-
 struct PairBoolString {
   /* 0000 */ bool first;
   /* 0004 */ std::string second;
@@ -304,8 +283,6 @@ PairBoolString::PairBoolString(std::pair<bool, const char*>&& in_Right) : first(
 PairBoolString MakePairBoolString(const bool& in_First, const std::string& in_Second) {
   return PairBoolString(in_First, in_Second);
 }
-
-
 
 // OFFSET: 0x00425617
 // FUNCTION: fn_01272
