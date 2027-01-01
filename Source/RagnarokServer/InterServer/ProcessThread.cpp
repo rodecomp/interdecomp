@@ -275,14 +275,14 @@ unsigned int CProcessThread::ThreadFunction() {
     if (g_maxProcessTime < elapsed)
       g_maxProcessTime = elapsed;
 
-    if (g_unknown4e2f20 == 1) {
+    if (g_broadcastTimeRequested == 1) {
       __time32_t timer;
       const __time32_t currentTime = _time32(&timer);
       PACKET_IZ_TIME packet;
       packet.PacketType = 0x29af;
       packet.time = currentTime;
       CZsvrMgr::GetObj()->SendAll(sizeof(packet), reinterpret_cast<const char*>(&packet));
-      g_unknown4e2f20 = 0;
+      g_broadcastTimeRequested = 0;
     }
 
     if (count++ > 100) {

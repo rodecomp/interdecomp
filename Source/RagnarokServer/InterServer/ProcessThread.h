@@ -23,6 +23,6 @@ public:
   void Process();
 };
 
-extern int g_unknown4e2f20;
+extern int g_broadcastTimeRequested;
 extern unsigned long g_sleepTime;
 

@@ -13,6 +13,8 @@ public:
   // FUNCTION: fn_00674
   virtual ~NMemoryHelper() {
   }
+
+  char* Alloc(const __int64 in_Size);
 };
 
 static_assert(sizeof(NMemoryHelper) == 0x20, "");

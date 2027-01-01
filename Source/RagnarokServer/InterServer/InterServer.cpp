@@ -103,10 +103,10 @@ CButton g_traceLogButton(21);
 int g_lastLineCnt = -1;
 
 // GLOBAL: gl_00188
-int g_unknown4e2f20;
+int g_broadcastTimeRequested;
 
 // GLOBAL: gl_00189
-int g_unknown4e2f3c;
+int g_charInputToggle;
 
 // GLOBAL: gl_00052
 int g_guildWarEnabled = 1;
@@ -225,9 +225,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
     }
     break;
   case WM_CHAR:
-    g_unknown4e2f3c++;
-    if (g_unknown4e2f3c > 1)
-      g_unknown4e2f3c = 0;
+    g_charInputToggle++;
+    if (g_charInputToggle > 1)
+      g_charInputToggle = 0;
     break;
   case WM_CLOSE:
     NCriticalErrorLog::GetObj()->WriteFmtAlways("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\interserver.cpp", 447, "WM_CLOSE found");
@@ -247,7 +247,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
     InvalidateRect(hWnd, NULL, TRUE);
     break;
   case WM_RBUTTONDBLCLK:
-    g_unknown4e2f20 = 1;
+    g_broadcastTimeRequested = 1;
     break;
   case WM_MBUTTONDOWN:
     if (CIGuildMgr::GetObj() != NULL) {
@@ -316,13 +316,13 @@ void DestroyManagers() {
 }
 
 // GLOBAL: gl_00217
-int g_unknown4e2ee0;
+int g_maxPartyCount;
 
 // GLOBAL: gl_00218
-int g_unknown4e2ee4;
+int g_maxGuildCount;
 
 // GLOBAL: gl_00228
-CExpParameter g_unknown4e3088;
+CExpParameter g_expParameter;
 
 // OFFSET: 0x004256A0
 // FUNCTION: fn_01273
@@ -331,7 +331,7 @@ BOOL DB_Init_FileDsn() {
     MessageBoxA(NULL, "CClanMgr error", "CClanMgr::CreateInstance()", MB_OK);
     return FALSE;
   }
-  g_unknown4e3088.Init();
+  g_expParameter.Init();
   if (!N2SystemMgr::CreateInstance()) {
     MessageBoxA(NULL, "Create Instance Error", "Nsystem", MB_OK);
     return FALSE;
@@ -340,14 +340,14 @@ BOOL DB_Init_FileDsn() {
     MessageBoxA(NULL, "Create Instance Error", "CIGuildMgr", MB_OK);
     return FALSE;
   }
-  CIGuildMgr::GetObj()->Init(g_unknown4e2ee4);
+  CIGuildMgr::GetObj()->Init(g_maxGuildCount);
   if (!CRankingMgr::CreateInstance()) {
     MessageBoxA(NULL, "CreateInstance()", "CRankingMgr", MB_OK);
     return FALSE;
   }
   if (GetGuildWarEnabled(0))
     CIGuildMgr::GetObj()->LoadAgitGuild();
-  g_partyMgr.Init(g_unknown4e2ee0);
+  g_partyMgr.Init(g_maxPartyCount);
   return TRUE;
 }
 
@@ -488,16 +488,16 @@ public:
 int g_usePrivateIP;
 
 // GLOBAL: gl_00245
-bool g_unknown4e2f4c;
+bool g_messageLoopStarted;
 
 // GLOBAL: gl_00246
-int g_unknown4e2f18;
+int g_closeWhenNoUsers;
 
 // GLOBAL: gl_00267
 int g_maxUserLimit;
 
 // GLOBAL: gl_00219
-int g_unknown4e2ef0;
+int g_allGuildSend;
 
 // GLOBAL: gl_00220
 int g_packetLog;
@@ -583,20 +583,20 @@ PairBoolString Startup() {
   if (g_maxUserLimit == 0 || g_maxUserLimit < 20000)
     g_maxUserLimit = 20000;
 
-  g_unknown4e2ee0 = GetPrivateProfileIntA("MAXVALUE", "MAXPARTY", 10000, g_interServerConfigFile);
-  if (g_unknown4e2ee0 == 0)
-    g_unknown4e2ee0 = 10000;
+  g_maxPartyCount = GetPrivateProfileIntA("MAXVALUE", "MAXPARTY", 10000, g_interServerConfigFile);
+  if (g_maxPartyCount == 0)
+    g_maxPartyCount = 10000;
 
-  g_unknown4e2ee4 = GetPrivateProfileIntA("MAXVALUE", "MAXGUILD", 0, g_interServerConfigFile);
-  if (g_unknown4e2ee4 == 0)
-    g_unknown4e2ee4 = 25000;
-  else if (g_unknown4e2ee4 < 25000)
-    g_unknown4e2ee4 = 25000;
-  g_unknown4e2ee4 += 5000;
+  g_maxGuildCount = GetPrivateProfileIntA("MAXVALUE", "MAXGUILD", 0, g_interServerConfigFile);
+  if (g_maxGuildCount == 0)
+    g_maxGuildCount = 25000;
+  else if (g_maxGuildCount < 25000)
+    g_maxGuildCount = 25000;
+  g_maxGuildCount += 5000;
 
   GetPrivateProfileIntA("ETC", "ALLGUILDSEND", 0, g_interServerConfigFile);
-  g_unknown4e2ef0 = 0;
-  g_unknown4e2ef4 = GetPrivateProfileIntA("ETC", "USERCOUNTER", 0, g_interServerConfigFile);
+  g_allGuildSend = 0;
+  g_userCounterEnabled = GetPrivateProfileIntA("ETC", "USERCOUNTER", 0, g_interServerConfigFile);
   int criticalLog = GetPrivateProfileIntA("ETC", "CRITICAL_LOG", 0, g_interServerConfigFile);
   NCriticalErrorLog::GetObj()->SetOutput(criticalLog != 0);
   g_packetLog = GetPrivateProfileIntA("ETC", "PACKET_LOG", 0, g_interServerConfigFile);
@@ -761,7 +761,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     return 0;
   }
 
-  g_unknown4e2f4c = true;
+  g_messageLoopStarted = true;
   while (msg.message != WM_QUIT) {
     if (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) {
       TranslateMessage(&msg);
@@ -771,7 +771,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         Sleep(1);
         idleCount = 0;
       }
-      if (g_unknown4e2f18 == 1 && g_userMgr.GetUserCount() == 0)
+      if (g_closeWhenNoUsers == 1 && g_userMgr.GetUserCount() == 0)
         DestroyWindow(g_mainWindow);
     }
   }

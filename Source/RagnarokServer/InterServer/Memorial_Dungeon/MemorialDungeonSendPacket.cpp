@@ -8,17 +8,6 @@
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/NMemoryHelper.h"
 
-class CZSUnknown681 {
-public:
-  /* 0000 */ char unknown_0000[8];
-  /* 0008 */ int m_unknown0008;
-  /* 000C */ char unknown_000C[4];
-  /* 0010 */ __int64 m_unknown0010;
-  /* 0018 */ __int64 m_unknown0018;
-
-  int Get(__int64 unknown1);
-};
-
 #pragma pack(push, 1)
 struct PACKET_IZ_MEMORIALDUNGEON_2A7A {
   /* 0000 */ short PacketType;
@@ -143,12 +132,12 @@ void SendPacket_IZ_MEMORIALDUNGEON_MSG2(const int in_ZSID, const unsigned long i
   }
   NMemoryHelper helper(buffer, length);
   PACKET_IZ_MEMORIALDUNGEON_2A7B* packet =
-      reinterpret_cast<PACKET_IZ_MEMORIALDUNGEON_2A7B*>(reinterpret_cast<CZSUnknown681*>(&helper)->Get(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7B)));
+      reinterpret_cast<PACKET_IZ_MEMORIALDUNGEON_2A7B*>(helper.Alloc(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7B)));
   packet->PacketType = 0x2A7B;
   packet->Code = in_Code;
   const int nameLength = in_Name.size();
   if (nameLength != 0) {
-    char* name = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->Get(nameLength));
+    char* name = helper.Alloc(nameLength);
     memcpy_s(name, nameLength, in_Name.c_str(), nameLength);
   }
   packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
@@ -171,13 +160,13 @@ void SendPacket_IZ_MEMORIALDUNGEON_INFO2(const int in_ZSID, const unsigned long 
   }
   NMemoryHelper helper(buffer, length);
   PACKET_IZ_MEMORIALDUNGEON_2A7D* packet =
-      reinterpret_cast<PACKET_IZ_MEMORIALDUNGEON_2A7D*>(reinterpret_cast<CZSUnknown681*>(&helper)->Get(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7D)));
+      reinterpret_cast<PACKET_IZ_MEMORIALDUNGEON_2A7D*>(helper.Alloc(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7D)));
   packet->PacketType = 0x2A7D;
   packet->unknown_000C = in_Value1;
   packet->unknown_0010 = in_Value2;
   const int nameLength = in_Name.size();
   if (nameLength != 0) {
-    char* name = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->Get(nameLength));
+    char* name = helper.Alloc(nameLength);
     memcpy_s(name, nameLength, in_Name.c_str(), nameLength);
   }
   packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
@@ -199,12 +188,12 @@ void SendPacket_IZ_MEMORIALDUNGEON_SUBSCRIPTION_INFO2(const int in_ZSID, const u
   }
   NMemoryHelper helper(buffer, length);
   PACKET_IZ_MEMORIALDUNGEON_2A7C* packet =
-      reinterpret_cast<PACKET_IZ_MEMORIALDUNGEON_2A7C*>(reinterpret_cast<CZSUnknown681*>(&helper)->Get(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7C)));
+      reinterpret_cast<PACKET_IZ_MEMORIALDUNGEON_2A7C*>(helper.Alloc(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7C)));
   packet->PacketType = 0x2A7C;
   packet->Queue = in_Queue;
   const int nameLength = in_Name.size();
   if (nameLength != 0) {
-    char* name = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->Get(nameLength));
+    char* name = helper.Alloc(nameLength);
     memcpy_s(name, nameLength, in_Name.c_str(), nameLength);
   }
   packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
@@ -228,7 +217,7 @@ void SendPacket_IZ_MEMORIALDUNGEON_SYNC2(const int in_RequestZSID, const int in_
   }
   NMemoryHelper helper(buffer, length);
   PACKET_IZ_MEMORIALDUNGEON_2A7A* packet =
-      reinterpret_cast<PACKET_IZ_MEMORIALDUNGEON_2A7A*>(reinterpret_cast<CZSUnknown681*>(&helper)->Get(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7A)));
+      reinterpret_cast<PACKET_IZ_MEMORIALDUNGEON_2A7A*>(helper.Alloc(sizeof(PACKET_IZ_MEMORIALDUNGEON_2A7A)));
   packet->PacketType = 0x2A7A;
   packet->PartyID = in_hPartyID;
   if (!in_PartyName.empty()) {
@@ -240,7 +229,7 @@ void SendPacket_IZ_MEMORIALDUNGEON_SYNC2(const int in_RequestZSID, const int in_
   packet->unknown_002C = in_Value;
   const int nameLength = in_MemorialDungeonName.size();
   if (nameLength != 0) {
-    char* name = reinterpret_cast<char*>(reinterpret_cast<CZSUnknown681*>(&helper)->Get(nameLength));
+    char* name = helper.Alloc(nameLength);
     memcpy_s(name, nameLength, in_MemorialDungeonName.c_str(), nameLength);
   }
   packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);

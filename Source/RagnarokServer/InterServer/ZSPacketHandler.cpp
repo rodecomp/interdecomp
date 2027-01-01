@@ -23,6 +23,7 @@
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/N3DataTransferMgr.h"
+#include "RagnarokServer/InterServer/Instant_Map/InstantMapCreateResult.h"
 #include "RagnarokServer/shared/NMemoryHelper.h"
 #include "RagnarokServer/InterServer/CIsvrSchedulerIdentity.h"
 #include "RagnarokServer/InterServer/MClient.h"
@@ -1127,43 +1128,16 @@ public:
 };
 
 // GLOBAL: gl_00144
-int g_unknown4e2f24;
+int g_maxDelayZSID;
 
 // GLOBAL: gl_00145
-double g_unknown4e2f28;
+double g_maxZoneReplyDelay;
 
 // GLOBAL: gl_00146
-double g_unknown4e2f30;
+double g_maxInterReceiveDelay;
 
 // GLOBAL: gl_00133
-int g_unknown4e2ef4;
-
-class CZSUnknown681 {
-public:
-  /* 0000 */ char unknown_0000[8];
-  /* 0008 */ int m_unknown0008;
-  /* 000C */ char unknown_000C[4];
-  /* 0010 */ __int64 m_unknown0010;
-  /* 0018 */ __int64 m_unknown0018;
-
-  int Get(__int64 unknown1);
-};
-
-class CZSUnknown724 {
-public:
-  /* 0000 */ char unknown_0000[4];
-  /* 0004 */ std::string m_unknown0004;
-  /* 001C */ char unknown_001C[16];
-};
-
-class CZSUnknown748 {
-public:
-  /* 0000 */ std::string m_unknown0000;
-  /* 0018 */ int m_unknown0018;
-  /* 001C */ unsigned char m_unknown001C;
-
-  CZSUnknown748(std::string unknown1, int unknown2, unsigned char unknown3);
-};
+int g_userCounterEnabled;
 
 std::string GetErrorString(DWORD unknown1);
 
@@ -1444,8 +1418,8 @@ template <class HEADER, class ENTRY, int MAX_ENTRIES> CVariablePacket<HEADER, EN
 
 // OFFSET: 0x0040F3D7
 // FUNCTION: fn_00665
-CZSUnknown748::CZSUnknown748(std::string unknown1, int unknown2, unsigned char unknown3)
-    : m_unknown0000(unknown1), m_unknown0018(unknown2), m_unknown001C(unknown3) {
+CInstantMapCreateResult::CInstantMapCreateResult(std::string in_MapName, int in_MapID, unsigned char in_bSuccess)
+    : m_MapName(in_MapName), m_MapID(in_MapID), m_bSuccess(in_bSuccess) {
 }
 
 // OFFSET: 0x00410FA8
@@ -1632,13 +1606,13 @@ void CZSPacketHandler::RelayToAllZServer(const PACKET_ZS_00737* packet) {
 
 // OFFSET: 0x00410DFA
 // FUNCTION: fn_00681
-int CZSUnknown681::Get(__int64 unknown1) {
-  __int64 unknown2 = m_unknown0018 + unknown1;
-  if (unknown2 > m_unknown0010) {
-    return 0;
+char* NMemoryHelper::Alloc(const __int64 in_Size) {
+  __int64 allocatedSize = m_AllocatedSize + in_Size;
+  if (allocatedSize > m_BufferSize) {
+    return NULL;
   }
-  int result = m_unknown0008 + static_cast<int>(m_unknown0018);
-  m_unknown0018 = unknown2;
+  char* result = m_pBuffer + m_AllocatedSize;
+  m_AllocatedSize = allocatedSize;
   return result;
 }
 
@@ -1710,7 +1684,7 @@ void CZSPacketHandler::OnReqHostileGuild(int length) {
 void CZSPacketHandler::OnReqUserCount(int length) {
   PACKET_ZS_00713 packet;
   m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
-  if (g_unknown4e2ef4 == 1) {
+  if (g_userCounterEnabled == 1) {
     PACKET_ZS_SEND_00713 sendPacket;
     sendPacket.header = 0x291D;
     sendPacket.unknown_0002 = packet.unknown_0002;
@@ -1833,9 +1807,9 @@ void CZSPacketHandler::OnZI_ENTRY_QUEUE_NAME(const PACKET_ZS_00744* packet) {
 // OFFSET: 0x0041334D
 // FUNCTION: fn_00748
 void CZSPacketHandler::OnZI_INSTANTMAP_CREATE_RES(const PACKET_ZS_00748* packet) {
-  CZSUnknown748* unknown = new (std::nothrow) CZSUnknown748(std::string(packet->unknown_0006), packet->unknown_0016, packet->unknown_001A);
-  if (unknown != NULL) {
-    N3MessageMgr::GetObj()->Post(packet->unknown_0002, 0x90004, reinterpret_cast<unsigned int>(unknown), 0);
+  CInstantMapCreateResult* result = new (std::nothrow) CInstantMapCreateResult(std::string(packet->unknown_0006), packet->unknown_0016, packet->unknown_001A);
+  if (result != NULL) {
+    N3MessageMgr::GetObj()->Post(packet->unknown_0002, 0x90004, reinterpret_cast<unsigned int>(result), 0);
   }
 }
 
@@ -3229,13 +3203,13 @@ void CZSPacketHandler::OnAckChkProcessTime(int length) {
   m_recvQueue->GetData(sizeof(packet), reinterpret_cast<char*>(&packet));
   double unknown1 = _difftime32(packet.unknown_0006, packet.unknown_0002);
   double unknown2 = _difftime32(currentTime, packet.unknown_0006);
-  if (unknown1 > g_unknown4e2f28) {
-    g_unknown4e2f28 = unknown1;
-    g_unknown4e2f24 = m_client->GetZSID();
+  if (unknown1 > g_maxZoneReplyDelay) {
+    g_maxZoneReplyDelay = unknown1;
+    g_maxDelayZSID = m_client->GetZSID();
   }
-  if (unknown2 > g_unknown4e2f30) {
-    g_unknown4e2f30 = unknown2;
-    g_unknown4e2f24 = m_client->GetZSID();
+  if (unknown2 > g_maxInterReceiveDelay) {
+    g_maxInterReceiveDelay = unknown2;
+    g_maxDelayZSID = m_client->GetZSID();
   }
 }
 
@@ -4047,13 +4021,13 @@ void CZSPacketHandler::OnZI_MEMORIALDUNGEON_SUBSCRIPTION2(int length) {
     }
     NMemoryHelper helper(sendBuffer, sendLength);
     PACKET_ZS_SEND_00758* sendPacket =
-        reinterpret_cast<PACKET_ZS_SEND_00758*>(reinterpret_cast<CZSUnknown681*>(&helper)->Get(sizeof(PACKET_ZS_SEND_00758)));
+        reinterpret_cast<PACKET_ZS_SEND_00758*>(helper.Alloc(sizeof(PACKET_ZS_SEND_00758)));
     sendPacket->header = 0x2A7B;
     sendPacket->result = 0;
     sendPacket->masterGID = packet->masterGID;
     sendPacket->unknown_0004 = packet->unknown_0049;
     if (dungeonNameLength > 0) {
-      reinterpret_cast<CZSUnknown681*>(&helper)->Get(dungeonNameLength);
+      helper.Alloc(dungeonNameLength);
     }
     short sendPacketLength = static_cast<short>(helper.m_AllocatedSize);
     sendPacket->length = sendPacketLength;

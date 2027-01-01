@@ -990,7 +990,7 @@ void CIGuildInfo::OnAddExp(PACKET_ZI_GUILD_EXP* packet) {
   }
 
   int exp = AddGuildExp(packet->GID, packet->Exp);
-  int nextExp = g_unknown4e3088.GetGuildNextExp(level);
+  int nextExp = g_expParameter.GetGuildNextExp(level);
   if (exp >= nextExp) {
     m_level = level + 1;
     ++m_skillPoint;

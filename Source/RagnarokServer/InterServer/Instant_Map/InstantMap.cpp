@@ -7,19 +7,13 @@
 #include <tuple>
 
 #include "RagnarokServer/InterServer/Instant_Map/InstantMapConfiguration.h"
+#include "RagnarokServer/InterServer/Instant_Map/InstantMapCreateResult.h"
 #include "RagnarokServer/InterServer/Instant_Map/InstantMapIDGenerator.h"
 #include "RagnarokServer/InterServer/Instant_Map/InstantMapPacket.h"
 #include "RagnarokServer/InterServer/Memorial_Dungeon/MemorialDungeonMgr.h"
 #include "RagnarokServer/shared/CMemorialDungeonFileLog.h"
 #include "RagnarokServer/shared/N3MessageMgr.h"
 #include "RagnarokServer/shared/NCriticalErrorLog.h"
-
-class CInstantMapCreateResult {
-public:
-  /* 0000 */ std::string m_MapName;
-  /* 0018 */ int m_MapID;
-  /* 001C */ unsigned char m_bSuccess;
-};
 
 // OFFSET: 0x00433935
 // FUNCTION: fn_01727
