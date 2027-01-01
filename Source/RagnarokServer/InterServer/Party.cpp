@@ -566,6 +566,12 @@ void CParty::EnterQueue(int zsid, unsigned long AID, unsigned long GID, std::str
   }
 }
 
+// OFFSET: 0x00409BD2
+// FUNCTION: fn_00453
+void CParty::SetPartyID(unsigned long partyID) {
+  m_partyID = partyID;
+}
+
 // OFFSET: 0x00409BDF
 // FUNCTION: fn_00454
 void CParty::SetPartyName(const char* partyName) {

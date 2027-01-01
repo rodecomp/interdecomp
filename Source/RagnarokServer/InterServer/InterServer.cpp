@@ -219,7 +219,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
       InvalidateRect(hWnd, NULL, FALSE);
       break;
     case 21:
-      Trace = Trace != TraceF ? TraceF : fn_00038;
+      Trace = Trace != TraceF ? TraceF : TraceN;
       InvalidateRect(hWnd, NULL, FALSE);
       break;
     }

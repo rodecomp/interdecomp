@@ -30,5 +30,5 @@ extern void (*Trace)(const char* in_pFmt, ...);
 
 void TraceO(const char* in_pFmt, ...);
 void TraceF(const char* in_pFmt, ...);
-void fn_00038(const char* in_pFmt, ...);
+void TraceN(const char* in_pFmt, ...);
 void InitializeSharedLib(int in_Unused, int in_TraceMode);

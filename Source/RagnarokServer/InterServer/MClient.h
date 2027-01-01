@@ -29,7 +29,7 @@ public:
   int GetState();
   void SetLastPacketTime(unsigned long time);
   void SetClientID(int clientId);
-  void fn_00850(int state);
+  void SetState(int state);
 };
 
 static_assert(sizeof(CMClient) == 0x78, "");

@@ -516,7 +516,7 @@ void CIGuildMgr::MakeGuild(int zsid, int AID, int GID, char* guildName) {
 
   guild->Init();
   guild->m_GDID = GDID;
-  guild->fn_02225(GID);
+  guild->SetMasterGID(GID);
   guild->SetGuildName(guildName);
   g_guildInfoDB.UpdateGuildInfo(guild);
   if (!CGuildMgr::AddGuild(guild)) {

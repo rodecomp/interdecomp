@@ -291,7 +291,7 @@ void CMCPacketHandler::OnEnter(int length) {
   this->m_recvQueue->GetData(sizeof(request), reinterpret_cast<char*>(&request));
 
   if (this->m_client->Authenticate(request.id, request.password)) {
-    this->m_client->fn_00850(1);
+    this->m_client->SetState(1);
 
     std::vector<int> SIDs = CServerInfoMgr::GetObj()->GetZoneServerSIDs(CServerInfoMgr::GetObj()->m_LocalServerInfo.m_SID);
     int packetLength = sizeof(int) * SIDs.size() + offsetof(PACKET_IM_ZONE_SERVERS, SIDs);

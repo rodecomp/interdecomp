@@ -27,7 +27,7 @@ void TraceO(const char* in_pFmt, ...) {
 void InitializeSharedLib(int in_Unused, int in_TraceMode) {
   switch (in_TraceMode) {
   case 0:
-    Trace = fn_00038;
+    Trace = TraceN;
     break;
   case 1:
     Trace = TraceF;
@@ -36,7 +36,7 @@ void InitializeSharedLib(int in_Unused, int in_TraceMode) {
     Trace = TraceO;
     break;
   default:
-    Trace = fn_00038;
+    Trace = TraceN;
     break;
   }
 }
@@ -50,6 +50,10 @@ void TraceF(const char* in_pFmt, ...) {
   _vsnprintf_s(buffer, sizeof(buffer), _TRUNCATE, in_pFmt, ap);
   va_end(ap);
   NTraceLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\shared\\shared.cpp", 212, buffer);
+}
+
+// FOLDED: fn_00038
+void TraceN(const char* in_pFmt, ...) {
 }
 
 // OFFSET: 0x0045127C

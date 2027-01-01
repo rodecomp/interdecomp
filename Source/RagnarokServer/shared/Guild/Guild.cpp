@@ -502,6 +502,12 @@ int CGuild::GetMemberLevel(DWORD GID) {
   return 0;
 }
 
+// OFFSET: 0x0043E2FE
+// FUNCTION: fn_02225
+void CGuild::SetMasterGID(int masterGID) {
+  m_masterGID = masterGID;
+}
+
 // OFFSET: 0x0043DA77
 // FUNCTION: fn_02205
 void CGuild::GetMemberInfo(DWORD GID, GUILD_MEMBER_INFO* Info) {

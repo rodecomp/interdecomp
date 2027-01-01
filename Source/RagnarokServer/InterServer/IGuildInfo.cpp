@@ -708,7 +708,7 @@ BOOL CIGuildInfo::LoadMemberInfo(int GDID) {
       NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\iguildinfo.cpp", 323,
                                "Guild : [%d] SetMasterGID [%d] -> [%d]", GDID, m_masterGID, masterGID);
     }
-    fn_02225(masterGID);
+    SetMasterGID(masterGID);
     g_guildInfoDB.UpdateGuildInfo(this);
   }
 
@@ -1117,7 +1117,7 @@ void CIGuildInfo::ChangeMemberPosition(PACKET_ZI_REQ_CHANGE_MEMBERPOS* packet, u
       SendPacket(-1, ack->PacketLength, buffer);
 
       m_lastMasterChangeTime = _time32(NULL);
-      fn_02225(member.GID);
+      SetMasterGID(member.GID);
       g_guildInfoDB.UpdateGuildInfo(this);
       SendGuildInfo(-1);
       return;

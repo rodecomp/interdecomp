@@ -83,7 +83,7 @@ public:
   void SendFixedPacket(int serverType, int length, void* data);
   void SendVariablePacket(int serverType, int length, void* data);
   void EnterQueue(int zsid, unsigned long AID, unsigned long GID, std::string queueName, short entryType);
-  void fn_00453(unsigned long partyID);
+  void SetPartyID(unsigned long partyID);
   void SetPartyName(const char* partyName);
   void SetItemRule(unsigned char itemPickupRule, unsigned char itemDivideRule);
   void SetExpOption(int unknown1, char unknown2);

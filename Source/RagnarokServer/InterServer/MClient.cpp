@@ -47,7 +47,7 @@ int CMClient::GetClientID() {
 // OFFSET: 0x004169F7
 // FUNCTION: fn_00845
 void CMClient::Init(CAsyncStream* stream, unsigned long ipAddr) {
-  this->fn_00850(0);
+  this->SetState(0);
   m_packetHandler.SetMyOwner(this);
   m_count = 0;
   m_time = 0;
@@ -81,4 +81,10 @@ void CMClient::SetLastPacketTime(unsigned long time) {
 // FUNCTION: fn_00849
 void CMClient::SetClientID(int clientId) {
   m_clientId = clientId;
+}
+
+// OFFSET: 0x00416A74
+// FUNCTION: fn_00850
+void CMClient::SetState(int state) {
+  m_state = state;
 }

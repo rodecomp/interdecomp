@@ -263,7 +263,7 @@ void CPartyMgr::LoadParty(unsigned long AID, unsigned long partyID) {
   }
 
   party->Init();
-  party->fn_00453(partyID);
+  party->SetPartyID(partyID);
   party->SetPartyName(partyName);
   m_parties[partyID] = party;
   party->SetItemRule(itemPickupRule, itemDivideRule);
@@ -323,7 +323,7 @@ int CPartyMgr::MakeParty(unsigned long AID, unsigned long GID, unsigned long* pa
     }
 
     party->Init();
-    party->fn_00453(*partyID);
+    party->SetPartyID(*partyID);
     party->SetPartyName(partyName);
     party->SetItemRule(itemPickupRule, itemDivideRule);
     m_parties[*partyID] = party;

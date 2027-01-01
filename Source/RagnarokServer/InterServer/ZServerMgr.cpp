@@ -39,7 +39,7 @@ void CZServerMgr::AddInstantMap(int zsid, const int mapID, const std::string map
 void CZServerMgr::Add(int zsid, CZServer* zsvr, unsigned long ipAddr) {
   EnterCriticalSection(&m_cs);
   m_zsvrs[zsid] = zsvr;
-  zsvr->fn_00596(zsid, ipAddr);
+  zsvr->SetServerInfo(zsid, ipAddr);
   zsvr->SetConnectSeq();
   LeaveCriticalSection(&m_cs);
 }

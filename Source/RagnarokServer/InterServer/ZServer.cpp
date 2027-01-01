@@ -300,6 +300,13 @@ void CZServer::SendInstantMapResult(const int in_MapID, const unsigned char in_R
   Send(sizeof(packet), reinterpret_cast<const char*>(&packet));
 }
 
+// OFFSET: 0x0040DE14
+// FUNCTION: fn_00596
+void CZServer::SetServerInfo(const int in_ZSID, const unsigned long in_IPAddr) {
+  m_ZSID = in_ZSID;
+  m_IPAddr = in_IPAddr;
+}
+
 // OFFSET: 0x0040F3BC
 // FUNCTION: fn_00664
 CZSPacketHandler::CZSPacketHandler() {
