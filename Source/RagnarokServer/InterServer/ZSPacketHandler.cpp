@@ -1230,6 +1230,21 @@ public:
 static_assert(sizeof(lcConnectStep) == 0x18, "");
 }
 
+namespace std {
+// OFFSET: 0x0040EFAD
+// FUNCTION: fn_00650
+template <>
+template <>
+inline void shared_ptr<N3SchedulerTask<CZServer> >::_Setp(lcConnectStep* _Px, false_type) {
+  _TRY_BEGIN
+  _Set_ptr_rep_and_enable_shared(_Px, new _Ref_count<lcConnectStep>(_Px));
+  _CATCH_ALL
+  delete _Px;
+  _RERAISE;
+  _CATCH_END
+}
+}
+
 class CZSPacketHandler : public CPacketHandler {
 public:
   /* 0008 */ CZServer* m_client;
