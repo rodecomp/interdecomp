@@ -7,6 +7,11 @@
 
 #include "RagnarokServer/shared/NLuaState.h"
 
+// OFFSET: 0x00406AA7
+// FUNCTION: fn_00325
+CMemorialDungeonConfig::CMap::CMap(const CMap& _Right) : m_MapName(_Right.m_MapName), m_Count(_Right.m_Count) {
+}
+
 // OFFSET: 0x00420711
 // FUNCTION: fn_01104
 CMemorialDungeonConfig::CEnterMap::CEnterMap(const CEnterMap& _Right)

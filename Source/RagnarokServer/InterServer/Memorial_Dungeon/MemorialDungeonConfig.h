@@ -16,6 +16,7 @@ public:
     /* 0018 */ int m_Count;
 
     CMap(std::string in_MapName, int in_Count);
+    CMap(const CMap& _Right);
   };
 
   class CEnterMap {
