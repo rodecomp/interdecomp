@@ -22,11 +22,14 @@
 const char* NIPAddapter(const NIPAddr& in_IPAddr);
 
 
+#pragma pack(push, 1)
 struct ZsvrAuthPacket {
   /* 0000 */ short m_PacketType;
-  /* 0004 */ int unknown_0004;
+  /* 0002 */ unsigned long m_IPAddr;
+  /* 0006 */ short m_Port;
   /* 0008 */ int m_ZSID;
 };
+#pragma pack(pop)
 
 class CZsvrAcceptThread : public N3Thread, public N3Inter, public N3Object {
 public:

@@ -41,7 +41,7 @@ struct PACKET_ZI_ACTOR_INIT {
 struct PACKET_ZI_CHANGE_EXPOPTION2 {
   /* 0000 */ short header;
   /* 0002 */ unsigned long partyID;
-  /* 0006 */ int unknown_0006;
+  /* 0006 */ int AID;
   /* 000A */ int expOption;
 };
 
@@ -464,7 +464,7 @@ struct PACKET_ZI_BUY_BARGAIN_SALE_ITEM {
 struct RELAY_BARGAIN_SALE_SOLD {
   /* 0000 */ unsigned long itemID;
   /* 0004 */ unsigned long count;
-  /* 0008 */ short unknown_0008;
+  /* 0008 */ short tab;
 };
 
 struct PACKET_ZI_ENTRY_QUEUE_ADMISSION_REFUSE {
@@ -990,7 +990,7 @@ struct PACKET_ZS_HEADER {
 
 class CIGuildInfo {
 public:
-  /* 0000 */ char unknown_0000[0x178];
+  /* 0000 */ char hiddenMembers_0000[0x178];
   /* 0178 */ int m_emblemVersion;
 
   void ChangeGroupMaster(int masterAID, int newMasterAID);
@@ -1006,7 +1006,7 @@ class CIGuildMgr {
   static CIGuildMgr* m_cpSelf;
 
 public:
-  /* 0000 */ char unknown_0000[0x4C];
+  /* 0000 */ char hiddenMembers_0000[0x4C];
 
   // INLINED
   static CIGuildMgr* GetObj() {
@@ -1084,12 +1084,12 @@ public:
     return m_hsid;
   }
 
-  /* 0004 */ char unknown_0004[0x34];
+  /* 0004 */ char hiddenMembers_0004[0x34];
   /* 0038 */ int m_zsid;
-  /* 003C */ char unknown_003C[0x18];
+  /* 003C */ char hiddenMembers_003C[0x18];
   /* 0054 */ int m_hsid;
   /* 0058 */ CZSScheduler m_scheduler;
-  /* 005C */ char unknown_005C[0x24];
+  /* 005C */ char hiddenMembers_005C[0x24];
   /* 0080 */ int m_bRefuseCreateInstantMap;
   /* 0084 */ unsigned long m_connectSeq;
 };
@@ -1112,7 +1112,7 @@ class CMemorialDungeonMgr {
   static CMemorialDungeonMgr* m_cpSelf;
 
 public:
-  /* 0000 */ char unknown_0000[5];
+  /* 0000 */ char hiddenMembers_0000[5];
   /* 0005 */ unsigned char m_bConfig;
 
   // INLINED

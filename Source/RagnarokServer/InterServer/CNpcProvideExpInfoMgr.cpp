@@ -26,9 +26,9 @@ class CGlobalDBManager {
 private:
   static CGlobalDBManager* m_cpSelf;
 
-  /* 0000 */ char unknown_0000[0x70];
+  /* 0000 */ char hiddenMembers_0000[0x70];
   /* 0070 */ CRequestDBWorkMessage m_Request;
-  /* 00A8 */ char unknown_00A8[0x3C];
+  /* 00A8 */ char hiddenMembers_00A8[0x3C];
   /* 00E4 */ CRecycleGlobalDBMgr m_RecycleMgr;
 
 public:

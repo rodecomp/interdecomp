@@ -43,7 +43,7 @@ static_assert(sizeof(PACKET_IZ_INSTANTMAP_RESULT) == 0x1F, "");
 
 class CAsyncStream {
 public:
-  /* 0004 */ char unknown_0004[0x34];
+  /* 0004 */ char hiddenMembers_0004[0x34];
   /* 0038 */ CPacketQueue m_receiveQueue;
 
   virtual ~CAsyncStream();

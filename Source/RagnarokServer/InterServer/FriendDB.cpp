@@ -12,7 +12,7 @@
 struct FriendRecord {
   /* 0000 */ unsigned long AID;
   /* 0004 */ unsigned long GID;
-  /* 0008 */ char unknown_0008[24];
+  /* 0008 */ char Name[24];
 };
 
 static_assert(sizeof(FriendRecord) == 0x20, "");
