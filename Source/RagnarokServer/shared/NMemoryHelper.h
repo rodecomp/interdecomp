@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+
 class NMemoryHelper {
 public:
   /* 0008 */ char* m_pBuffer;
@@ -14,7 +16,21 @@ public:
   virtual ~NMemoryHelper() {
   }
 
-  char* Alloc(const __int64 in_Size);
+  // OFFSET: 0x00410DFA
+  // FUNCTION: fn_00681
+  char* Alloc(const __int64 in_Size) {
+    __int64 allocatedSize = m_AllocatedSize + in_Size;
+    if (allocatedSize > m_BufferSize) {
+      return NULL;
+    }
+    char* result = m_pBuffer + m_AllocatedSize;
+    m_AllocatedSize = allocatedSize;
+    return result;
+  }
+  // INLINED
+  __int64 GetUsedBytes() const {
+    return m_AllocatedSize;
+  }
 };
 
 static_assert(sizeof(NMemoryHelper) == 0x20, "");

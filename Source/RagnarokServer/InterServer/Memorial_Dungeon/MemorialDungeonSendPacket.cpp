@@ -140,9 +140,8 @@ void SendPacket_IZ_MEMORIALDUNGEON_MSG2(const int in_ZSID, const unsigned long i
     char* name = helper.Alloc(nameLength);
     memcpy_s(name, nameLength, in_Name.c_str(), nameLength);
   }
-  packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
-  const short& sendLength = packet->PacketLength;
-  g_partyMgr.BroadcastVar(in_ZSID, in_hPartyID, sendLength, packet);
+  packet->PacketLength = static_cast<short>(helper.GetUsedBytes());
+  g_partyMgr.BroadcastVar(in_ZSID, in_hPartyID, packet->PacketLength, packet);
   _freea(buffer);
 }
 
@@ -169,9 +168,8 @@ void SendPacket_IZ_MEMORIALDUNGEON_INFO2(const int in_ZSID, const unsigned long 
     char* name = helper.Alloc(nameLength);
     memcpy_s(name, nameLength, in_Name.c_str(), nameLength);
   }
-  packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
-  const short& sendLength = packet->PacketLength;
-  g_partyMgr.BroadcastVar(in_ZSID, in_hPartyID, sendLength, packet);
+  packet->PacketLength = static_cast<short>(helper.GetUsedBytes());
+  g_partyMgr.BroadcastVar(in_ZSID, in_hPartyID, packet->PacketLength, packet);
   _freea(buffer);
 }
 
@@ -196,9 +194,8 @@ void SendPacket_IZ_MEMORIALDUNGEON_SUBSCRIPTION_INFO2(const int in_ZSID, const u
     char* name = helper.Alloc(nameLength);
     memcpy_s(name, nameLength, in_Name.c_str(), nameLength);
   }
-  packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
-  const short& sendLength = packet->PacketLength;
-  g_partyMgr.BroadcastVar(in_ZSID, in_hPartyID, sendLength, packet);
+  packet->PacketLength = static_cast<short>(helper.GetUsedBytes());
+  g_partyMgr.BroadcastVar(in_ZSID, in_hPartyID, packet->PacketLength, packet);
   _freea(buffer);
 }
 
@@ -232,12 +229,11 @@ void SendPacket_IZ_MEMORIALDUNGEON_SYNC2(const int in_RequestZSID, const int in_
     char* name = helper.Alloc(nameLength);
     memcpy_s(name, nameLength, in_MemorialDungeonName.c_str(), nameLength);
   }
-  packet->PacketLength = static_cast<short>(helper.m_AllocatedSize);
-  const short& sendLength = packet->PacketLength;
+  packet->PacketLength = static_cast<short>(helper.GetUsedBytes());
   if (in_TargetZSID == -1) {
-    CZsvrMgr::GetObj()->SendAll(in_RequestZSID, sendLength, reinterpret_cast<const char*>(packet));
+    CZsvrMgr::GetObj()->SendAll(in_RequestZSID, packet->PacketLength, reinterpret_cast<const char*>(packet));
   } else {
-    CZsvrMgr::GetObj()->Send(in_RequestZSID, in_TargetZSID, sendLength, reinterpret_cast<const char*>(packet));
+    CZsvrMgr::GetObj()->Send(in_RequestZSID, in_TargetZSID, packet->PacketLength, reinterpret_cast<const char*>(packet));
   }
   _freea(buffer);
 }

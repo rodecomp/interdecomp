@@ -1604,18 +1604,6 @@ void CZSPacketHandler::RelayToAllZServer(const PACKET_ZS_00737* packet) {
   CZsvrMgr::GetObj()->SendAll(sizeof(sendPacket), &sendPacket);
 }
 
-// OFFSET: 0x00410DFA
-// FUNCTION: fn_00681
-char* NMemoryHelper::Alloc(const __int64 in_Size) {
-  __int64 allocatedSize = m_AllocatedSize + in_Size;
-  if (allocatedSize > m_BufferSize) {
-    return NULL;
-  }
-  char* result = m_pBuffer + m_AllocatedSize;
-  m_AllocatedSize = allocatedSize;
-  return result;
-}
-
 // OFFSET: 0x00410FD4
 // FUNCTION: fn_00685
 void CZSPacketHandler::OnAllyGuild(int length) {
