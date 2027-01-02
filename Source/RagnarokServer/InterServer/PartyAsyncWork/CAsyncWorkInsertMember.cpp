@@ -17,9 +17,9 @@ CAsyncWorkInsertMember::CAsyncWorkInsertMember() : NAsyncWork(m_cpWorkName) {
   m_characterId = 0;
   m_accountId = 0;
   m_groupId = 0;
-  unknown_0034 = 0;
-  unknown_0036 = 0;
-  unknown_0050 = 0;
+  m_job = 0;
+  m_level = 0;
+  m_role = 0;
   SecureZeroMemory(m_characterName, sizeof(m_characterName));
 }
 
@@ -30,16 +30,16 @@ CAsyncWorkInsertMember::~CAsyncWorkInsertMember() {
 
 // OFFSET: 0x00429C80
 // FUNCTION: fn_01382
-void CAsyncWorkInsertMember::Set(unsigned long characterId, unsigned long accountId, unsigned long groupId, short value0034, short value0036,
-                                 const char* characterName, int value0050) {
+void CAsyncWorkInsertMember::Set(unsigned long characterId, unsigned long accountId, unsigned long groupId, short job, short level,
+                                 const char* characterName, int role) {
   this->m_Key = groupId;
   this->m_characterId = characterId;
   this->m_accountId = accountId;
   this->m_groupId = groupId;
-  this->unknown_0034 = value0034;
-  this->unknown_0036 = value0036;
+  this->m_job = job;
+  this->m_level = level;
   lstrcpynA(this->m_characterName, characterName, sizeof(this->m_characterName));
-  this->unknown_0050 = value0050;
+  this->m_role = role;
 }
 
 // OFFSET: 0x00429CC9
@@ -48,9 +48,9 @@ void CAsyncWorkInsertMember::Reset() {
   this->m_characterId = 0;
   this->m_accountId = 0;
   this->m_groupId = 0;
-  this->unknown_0034 = 0;
-  this->unknown_0036 = 0;
-  this->unknown_0050 = 0;
+  this->m_job = 0;
+  this->m_level = 0;
+  this->m_role = 0;
   SecureZeroMemory(this->m_characterName, sizeof(this->m_characterName));
 }
 
@@ -64,9 +64,9 @@ bool CAsyncWorkInsertMember::Process() {
   session.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &this->m_accountId, 0, &indicator);
   session.BindParameter(3, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(this->m_characterName), 0, this->m_characterName, 0, &nameIndicator);
   session.BindParameter(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &this->m_groupId, 0, &indicator);
-  session.BindParameter(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &this->unknown_0050, 0, &indicator);
-  session.BindParameter(6, SQL_PARAM_INPUT, SQL_C_SSHORT, SQL_SMALLINT, 0, 0, &this->unknown_0034, 0, &indicator);
-  session.BindParameter(7, SQL_PARAM_INPUT, SQL_C_SSHORT, SQL_SMALLINT, 0, 0, &this->unknown_0036, 0, &indicator);
+  session.BindParameter(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &this->m_role, 0, &indicator);
+  session.BindParameter(6, SQL_PARAM_INPUT, SQL_C_SSHORT, SQL_SMALLINT, 0, 0, &this->m_job, 0, &indicator);
+  session.BindParameter(7, SQL_PARAM_INPUT, SQL_C_SSHORT, SQL_SMALLINT, 0, 0, &this->m_level, 0, &indicator);
 
   SQLRETURN result = session.ExecDirect("{call InsertMember2(?,?,?,?,?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {

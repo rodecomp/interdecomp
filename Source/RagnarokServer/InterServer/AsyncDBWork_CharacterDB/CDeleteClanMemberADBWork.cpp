@@ -22,7 +22,7 @@ void CDeleteClanMemberADBWork::OnComplete() {
 // OFFSET: 0x004060E4
 // FUNCTION: fn_00297
 void CDeleteClanMemberADBWork::Set(int AID, int GID, int clanID) {
-  m_nUnknown001C = AID;
+  m_Key = AID;
   m_AID = AID;
   m_GID = GID;
   m_clanID = clanID;

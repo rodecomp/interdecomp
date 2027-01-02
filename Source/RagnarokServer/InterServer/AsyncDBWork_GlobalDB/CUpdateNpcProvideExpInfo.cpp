@@ -23,7 +23,7 @@ CUpdateNpcProvideExpInfo::~CUpdateNpcProvideExpInfo() {
 void CUpdateNpcProvideExpInfo::Set(int index, int expireTime) {
   m_index = index;
   m_expireTime = expireTime;
-  m_nUnknown001C = 1;
+  m_Key = 1;
 }
 
 // OFFSET: 0x00437533

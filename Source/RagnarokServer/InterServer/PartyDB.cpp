@@ -156,7 +156,7 @@ int CPartyDB::GetGroupMembers(unsigned long groupId, PartyMemberRecord* members,
   handler.BindCol(1, SQL_C_SLONG, &record.GID, 0, &indicator);
   handler.BindCol(2, SQL_C_SLONG, &record.AID, 0, &indicator);
   handler.BindCol(3, SQL_C_CHAR, record.name, sizeof(record.name), &nameIndicator);
-  handler.BindCol(4, SQL_C_SLONG, &record.field_0008, 0, &indicator);
+  handler.BindCol(4, SQL_C_SLONG, &record.GRID, 0, &indicator);
   handler.BindCol(5, SQL_C_SLONG, &record.role, 0, &indicator);
   handler.BindCol(6, SQL_C_SSHORT, &record.job, 0, &indicator);
   handler.BindCol(7, SQL_C_SSHORT, &record.level, 0, &indicator);

@@ -26,11 +26,11 @@ CMAPStatisticLogMgr::~CMAPStatisticLogMgr() {
 
 // OFFSET: 0x00435189
 // FUNCTION: fn_01785
-void CMAPStatisticLogMgr::Add(long time, int value000C, const std::map<std::string, int>& value0010) {
+void CMAPStatisticLogMgr::Add(long time, int zsid, const std::map<std::string, int>& mapPlayerCounts) {
   if (!m_bReport)
     return;
 
-  CMAPStatisticLog* log = new (std::nothrow) CMAPStatisticLog(time, value000C, value0010);
+  CMAPStatisticLog* log = new (std::nothrow) CMAPStatisticLog(time, zsid, mapPlayerCounts);
   if (log == NULL)
     return;
   if (!N2DBLogMgr::GetObj()->Push(log))

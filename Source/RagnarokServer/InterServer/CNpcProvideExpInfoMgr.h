@@ -22,33 +22,33 @@ public:
 
   struct lcInfo {
     // INLINED
-    lcInfo(int index, int value1, int value2, int value3, DWORD expireTime)
-        : index(index), field_0004(value1), field_0008(value2), field_000C(value3), expireTime(expireTime) {}
+    lcInfo(int index, int exp, int death, int drop, DWORD expireTime)
+        : index(index), exp(exp), death(death), drop(drop), expireTime(expireTime) {}
     // OFFSET: 0x00415C99
     // FUNCTION: fn_00812
     lcInfo(const lcInfo& other)
-        : index(other.index), field_0004(other.field_0004), field_0008(other.field_0008), field_000C(other.field_000C), expireTime(other.expireTime) {}
+        : index(other.index), exp(other.exp), death(other.death), drop(other.drop), expireTime(other.expireTime) {}
 
     // INLINED
     bool operator<(const lcInfo& other) const { return this->expireTime < other.expireTime; }
 
     /* 0000 */ int index;
-    /* 0004 */ int field_0004;
-    /* 0008 */ int field_0008;
-    /* 000C */ int field_000C;
+    /* 0004 */ int exp;
+    /* 0008 */ int death;
+    /* 000C */ int drop;
     /* 0010 */ DWORD expireTime;
   };
 
   struct lcExpData {
-    /* 0000 */ int field_0000;
-    /* 0004 */ int field_0004;
-    /* 0008 */ int field_0008;
+    /* 0000 */ int exp;
+    /* 0004 */ int death;
+    /* 0008 */ int drop;
   };
 
   /* 000C */ std::multiset<lcInfo> m_infos;
   /* 0014 */ int m_lastIndex;
   /* 0018 */ N3MessageQueue m_messageQueue;
-  /* 0050 */ bool field_0050;
+  /* 0050 */ bool m_isProcessStopped;
   /* 0051 */ bool m_isInitialized;
 
   // INLINED
@@ -59,10 +59,10 @@ public:
   CNpcProvideExpInfoMgr();
   virtual void Receive(const unsigned int in_Msg, const unsigned int in_wParam, const unsigned int in_lParam);
   virtual ~CNpcProvideExpInfoMgr();
-  virtual void SetField50();
+  virtual void StopProcess();
 
-  void Insert(int index, int value1, int value2, int value3, int time);
-  void AddToDB(int value1, int value2, int value3, int time);
+  void Insert(int index, int exp, int death, int drop, int time);
+  void AddToDB(int exp, int death, int drop, int time);
   void DeleteFromDB(int index);
   std::tuple<int, int, int> GetTotal();
   bool LoadFromDB();

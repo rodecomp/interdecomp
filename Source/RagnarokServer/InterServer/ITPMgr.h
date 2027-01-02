@@ -12,12 +12,12 @@ static_assert(sizeof(ITPInfo) == 0x48, "");
 
 class CITPMgr {
 public:
-  /* 0004 */ std::map<int, ITPInfo*> unknown_0004;
-  /* 000C */ std::map<std::string, int> unknown_000C;
-  /* 0014 */ std::map<std::string, int> unknown_0014;
-  /* 001C */ std::map<int, std::vector<int>> unknown_001C;
-  /* 0024 */ std::map<int, int> unknown_0024;
-  /* 002C */ std::map<int, std::string> unknown_002C;
+  /* 0004 */ std::map<int, ITPInfo*> m_itp;
+  /* 000C */ std::map<std::string, int> m_itemName;
+  /* 0014 */ std::map<std::string, int> m_effect;
+  /* 001C */ std::map<int, std::vector<int>> m_combiItem;
+  /* 0024 */ std::map<int, int> m_scrollItem;
+  /* 002C */ std::map<int, std::string> m_combiItemName;
 
   CITPMgr();
   virtual ~CITPMgr();

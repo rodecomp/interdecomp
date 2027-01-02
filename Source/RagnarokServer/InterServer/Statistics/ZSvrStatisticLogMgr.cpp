@@ -26,11 +26,11 @@ CZSVRStatisticLogMgr::~CZSVRStatisticLogMgr() {
 
 // OFFSET: 0x00435723
 // FUNCTION: fn_01802
-void CZSVRStatisticLogMgr::Add(long time, int value000C, int value0010, int value0014, int value0018, int value001C, int value0020) {
+void CZSVRStatisticLogMgr::Add(long time, int zsid, int playerCount, int npcCount, int usedMemoryKBytes, int mapCount, int instantMapCount) {
   if (!m_bReport)
     return;
 
-  CZSVRStatisticLog* log = new (std::nothrow) CZSVRStatisticLog(time, value000C, value0010, value0014, value0018, value001C, value0020);
+  CZSVRStatisticLog* log = new (std::nothrow) CZSVRStatisticLog(time, zsid, playerCount, npcCount, usedMemoryKBytes, mapCount, instantMapCount);
   if (log == NULL)
     return;
   if (!N2DBLogMgr::GetObj()->Push(log))

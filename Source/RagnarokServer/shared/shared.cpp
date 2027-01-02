@@ -24,7 +24,7 @@ void TraceO(const char* in_pFmt, ...) {
 
 // OFFSET: 0x004511F3
 // FUNCTION: fn_02637
-void InitializeSharedLib(int in_Unused, int in_TraceMode) {
+void InitializeSharedLib(int in_InstallFilter, int in_TraceMode) {
   switch (in_TraceMode) {
   case 0:
     Trace = TraceN;

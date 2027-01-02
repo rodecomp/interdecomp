@@ -30,11 +30,11 @@ class CMemorialDungeon : public N3Object, public N3Inter {
 public:
   class CPlayer {
   public:
-    /* 0004 */ unsigned long m_GID;
-    /* 0008 */ unsigned long m_AID;
+    /* 0004 */ unsigned long m_AID;
+    /* 0008 */ unsigned long m_GID;
 
     // INLINED
-    CPlayer(const unsigned long in_AID, const unsigned long in_GID) : m_GID(in_GID), m_AID(in_AID) {
+    CPlayer(const unsigned long in_GID, const unsigned long in_AID) : m_AID(in_AID), m_GID(in_GID) {
     }
     // OFFSET: 0x0042D215
     // FUNCTION: fn_01510
@@ -114,9 +114,9 @@ public:
   std::string GetMemorialDungeonName();
   std::string GetPartyName();
   unsigned long GetTimerTime(const int in_Type);
-  void PlayerEnter(const unsigned long in_AID, const unsigned long in_GID);
-  void PlayerLeave(const unsigned long in_AID, const unsigned long in_GID);
-  void PlayerKick(const unsigned long in_GID, const unsigned long in_AID);
+  void PlayerEnter(const unsigned long in_GID, const unsigned long in_AID);
+  void PlayerLeave(const unsigned long in_GID, const unsigned long in_AID);
+  void PlayerKick(const unsigned long in_AID, const unsigned long in_GID);
   void Process();
 
 private:

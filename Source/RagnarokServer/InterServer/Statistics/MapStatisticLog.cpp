@@ -6,8 +6,8 @@
 
 // OFFSET: 0x00434EDD
 // FUNCTION: fn_01777
-CMAPStatisticLog::CMAPStatisticLog(long time, int value000C, const std::map<std::string, int>& value0010)
-    : m_time(time), unknown_000C(value000C), unknown_0010(value0010) {
+CMAPStatisticLog::CMAPStatisticLog(long time, int zsid, const std::map<std::string, int>& mapPlayerCounts)
+    : m_time(time), m_zsid(zsid), m_mapPlayerCounts(mapPlayerCounts) {
 }
 
 // OFFSET: 0x00434F29
@@ -27,10 +27,10 @@ bool CMAPStatisticLog::Process(N2ODBCCtrl& in_ODBCCtrl) {
   SQLLEN timeIndicator = sizeof(timestamp);
   handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_TYPE_TIMESTAMP, SQL_TYPE_TIMESTAMP, 22, 0, &timestamp, sizeof(timestamp), &timeIndicator);
   handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(mapName), 0, mapName, 0, &mapNameIndicator);
-  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &unknown_000C, 0, &indicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &m_zsid, 0, &indicator);
   handler.BindParameter(4, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &count, 0, &indicator);
 
-  for (std::map<std::string, int>::iterator iter = unknown_0010.begin(); iter != unknown_0010.end(); ++iter) {
+  for (std::map<std::string, int>::iterator iter = m_mapPlayerCounts.begin(); iter != m_mapPlayerCounts.end(); ++iter) {
     memcpy(mapName, iter->first.c_str(), sizeof(mapName) - 1);
     count = iter->second;
     SQLRETURN result = handler.ExecDirect("{call usp_mapstatistic_add_r2( ?,?, ?, ?)}");

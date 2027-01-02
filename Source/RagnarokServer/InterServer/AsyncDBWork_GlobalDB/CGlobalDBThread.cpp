@@ -82,7 +82,7 @@ unsigned int CGlobalDBThread::ThreadFunction() {
             N3MessageMgr::GetObj()->Post(CGlobalDBManager::GetObj()->GetMyID(), N3MSGID(N3Object::GlobalDBMgr, 1), this->GetMyID(), 0);
             m_cpRequest->Push(work);
           }
-          m_cpRequest->Complete(work.Get()->m_nUnknown001C);
+          m_cpRequest->Complete(work.Get()->m_Key);
           m_cpResponse->Push(work);
         }
       }

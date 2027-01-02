@@ -7,15 +7,15 @@ public:
   static const char* m_cpWorkName;
 
   /* 0028 */ unsigned long m_characterId;
-  /* 002C */ short unknown_002C;
-  /* 002E */ short unknown_002E;
+  /* 002C */ short m_level;
+  /* 002E */ short m_job;
 
   CAsyncWorkUpdatePartyMemberInfo();
   virtual void Reset();
   virtual ~CAsyncWorkUpdatePartyMemberInfo();
   virtual bool Process();
 
-  void Set(unsigned long groupId, unsigned long characterId, int value002C, int value002E);
+  void Set(unsigned long groupId, unsigned long characterId, int level, int job);
 };
 
 static_assert(sizeof(CAsyncWorkUpdatePartyMemberInfo) == 0x30, "");

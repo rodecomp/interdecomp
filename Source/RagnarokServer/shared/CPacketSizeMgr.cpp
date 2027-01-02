@@ -28,8 +28,8 @@ CPacketSizeMgr::~CPacketSizeMgr() {
 
 // OFFSET: 0x0044770D
 // FUNCTION: fn_02601
-void CPacketSizeMgr::Add(int header, int size, int minSize, int unknown) {
-  m_packetSizes.insert(std::pair<int, PacketSize>(header, PacketSize(size, minSize, unknown)));
+void CPacketSizeMgr::Add(int header, int size, int minSize, int replayFactor) {
+  m_packetSizes.insert(std::pair<int, PacketSize>(header, PacketSize(size, minSize, replayFactor)));
 }
 
 // OFFSET: 0x0044775B

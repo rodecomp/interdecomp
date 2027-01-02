@@ -9,7 +9,7 @@ CDeleteNpcProvideExpInfo::CDeleteNpcProvideExpInfo() {
 
 // OFFSET: 0x00436FE7
 // FUNCTION: fn_01866
-CGlobalDBWork::CGlobalDBWork() : m_nUnknown001C(0) {
+CGlobalDBWork::CGlobalDBWork() : m_Key(0) {
 }
 
 // OFFSET: 0x00437017
@@ -26,7 +26,7 @@ CGlobalDBWork::~CGlobalDBWork() {
 // FUNCTION: fn_01871
 void CDeleteNpcProvideExpInfo::Set(int index) {
   m_index = index;
-  m_nUnknown001C = 1;
+  m_Key = 1;
 }
 
 // OFFSET: 0x00437100

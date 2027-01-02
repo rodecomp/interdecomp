@@ -34,7 +34,7 @@ public:
 
   /* 0374 */ CIGuildInfoPacketDispatcher m_packetHandler;
   /* 037C */ std::multimap<unsigned long, JoinRequest> m_joinRequests;
-  /* 0384 */ int unknown_0384;
+  /* 0384 */ int m_skillUpdateResult;
   /* 0388 */ std::map<unsigned long, ZServerInfo> m_zServers;
   /* 0390 */ int m_isBroadcastAll;
   /* 0394 */ unsigned long m_lastUpdateTime;

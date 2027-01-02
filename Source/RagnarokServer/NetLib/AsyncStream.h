@@ -26,7 +26,7 @@ struct AsyncIoData {
   /* 0014 */ WSABUF wsaBuffer;
   /* 001C */ char buffer[0x2800];
   /* 281C */ int operation;
-  /* 2820 */ int unknown_2820;
+  /* 2820 */ int socket;
   /* 2824 */ CAsyncStream* stream;
 };
 

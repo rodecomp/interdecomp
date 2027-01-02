@@ -9,10 +9,10 @@
 class CIGuildInfo;
 
 struct GuildPositionUpdate {
-  /* 0000 */ int field_0000;
-  /* 0004 */ int field_0004;
-  /* 0008 */ int field_0008;
-  /* 000C */ int field_000C;
+  /* 0000 */ int positionID;
+  /* 0004 */ int right;
+  /* 0008 */ int ranking;
+  /* 000C */ int service;
   /* 0010 */ char name[24];
 };
 
@@ -52,7 +52,7 @@ public:
   int UpdateGuildNotice(unsigned long guildId, const char* subject, const char* notice);
   bool UpdateGuildStorePermission(unsigned long guildId, unsigned long characterId, int permission);
   int UpdateGuildMInfoPosition(unsigned long guildId, unsigned long characterId, int positionId);
-  bool UpdateGuildMPosition(unsigned long guildId, GuildPositionUpdate* position, int value1, int value2, int value3);
+  bool UpdateGuildMPosition(unsigned long guildId, GuildPositionUpdate* position, int storageRight, int joinRight, int penaltyRight);
 };
 
 static_assert(sizeof(CIGuildInfoDB) == 4, "");

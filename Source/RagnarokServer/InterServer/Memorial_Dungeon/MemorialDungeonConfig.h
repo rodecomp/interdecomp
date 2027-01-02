@@ -53,11 +53,11 @@ private:
   /* 0004 */ INFOMAP m_InfoMap;
 
 public:
-  /* 0028 */ int unknown_0028;
-  /* 002C */ int unknown_002C;
+  /* 0028 */ int m_MaxZoneResourceMemory;
+  /* 002C */ int m_EnterLimitMinute;
   /* 0030 */ int m_Timeout;
-  /* 0034 */ int unknown_0034;
-  /* 0038 */ bool unknown_0038;
+  /* 0034 */ int m_DatabaseLogOutput;
+  /* 0038 */ bool m_bOpen;
 
   static bool CreateInstance();
   static void DestroyInstance();
@@ -72,7 +72,7 @@ public:
   }
   // INLINED
   int GetNoPlayerMinute() const {
-    return unknown_002C;
+    return m_EnterLimitMinute;
   }
   // INLINED
   int GetTimeout() const {
@@ -100,7 +100,7 @@ private:
   bool InsertPlaceWithMap(std::string in_Name, std::string in_MapName);
   bool LoadScript();
   bool Register(std::string in_Name);
-  bool SetBaseConfig(int in_unknown_0028, int in_unknown_002C, int in_Timeout, int in_unknown_0034, int in_unknown_0038);
+  bool SetBaseConfig(int in_MaxZoneResourceMemory, int in_EnterLimitMinute, int in_Timeout, int in_DatabaseLogOutput, int in_Open);
 };
 
 static_assert(sizeof(CMemorialDungeonConfig::CMap) == 0x1C, "");

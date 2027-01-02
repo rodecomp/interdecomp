@@ -20,9 +20,9 @@
 void SendPacket_IZ_MEMORIALDUNGEON_MSG2(const int in_ZSID, const unsigned long in_hPartyID, const int in_Code, const std::string in_Name);
 void SendPacket_IZ_MEMORIALDUNGEON_SYNC2(const int in_RequestZSID, const int in_TargetZSID, const unsigned long in_ID, const std::string in_MemorialDungeonName,
               const unsigned long in_hPartyID, const std::string in_PartyName, const int in_ZSID, const int in_MemorialDungeonID,
-              const int in_Code);
-void SendMemorialDungeonCommand(int in_ServerType, unsigned long in_AID, int in_unknown_0002, int in_unknown_000A);
-void SendMemorialDungeonChange(int in_ServerType, unsigned long in_PartyID, int in_unknown_000A, int in_unknown_000E);
+              const int in_Event);
+void SendMemorialDungeonCommand(int in_ServerType, unsigned long in_AID, int in_GID, int in_Command);
+void SendMemorialDungeonChange(int in_ServerType, unsigned long in_PartyID, int in_Type, int in_EnterLimitDate);
 
 // OFFSET: 0x0042CC19
 // FUNCTION: fn_01503
@@ -91,8 +91,8 @@ std::string CMemorialDungeon::GetPartyName() {
 
 // OFFSET: 0x0042D3B0
 // FUNCTION: fn_01517
-void CMemorialDungeon::PlayerLeave(const unsigned long in_AID, const unsigned long in_GID) {
-  PLAYERCONTAINERITOR itor = m_Players.find(in_AID);
+void CMemorialDungeon::PlayerLeave(const unsigned long in_GID, const unsigned long in_AID) {
+  PLAYERCONTAINERITOR itor = m_Players.find(in_GID);
   if (itor != m_Players.end())
     m_Players.erase(itor);
 
@@ -106,10 +106,10 @@ void CMemorialDungeon::PlayerLeave(const unsigned long in_AID, const unsigned lo
 
 // OFFSET: 0x0042D42A
 // FUNCTION: fn_01518
-void CMemorialDungeon::PlayerKick(const unsigned long in_GID, const unsigned long in_AID) {
-  PLAYERCONTAINERITOR itor = m_Players.find(in_AID);
+void CMemorialDungeon::PlayerKick(const unsigned long in_AID, const unsigned long in_GID) {
+  PLAYERCONTAINERITOR itor = m_Players.find(in_GID);
   if (itor != m_Players.end())
-    SendMemorialDungeonCommand(m_RequestZSID, itor->second.m_GID, itor->second.m_AID, 0);
+    SendMemorialDungeonCommand(m_RequestZSID, itor->second.m_AID, itor->second.m_GID, 0);
 }
 
 // OFFSET: 0x0042D470
@@ -309,8 +309,8 @@ void CMemorialDungeon::ProcessTimer() {
 
 // OFFSET: 0x0042D2FB
 // FUNCTION: fn_01516
-void CMemorialDungeon::PlayerEnter(const unsigned long in_AID, const unsigned long in_GID) {
-  m_Players.insert(PLAYERCONTAINER::value_type(in_AID, CPlayer(in_AID, in_GID)));
+void CMemorialDungeon::PlayerEnter(const unsigned long in_GID, const unsigned long in_AID) {
+  m_Players.insert(PLAYERCONTAINER::value_type(in_GID, CPlayer(in_GID, in_AID)));
 
   TIMERCONTAINERITOR itor = m_Timers.begin();
   while (itor != m_Timers.end()) {

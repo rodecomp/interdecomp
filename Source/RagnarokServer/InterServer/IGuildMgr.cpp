@@ -40,7 +40,7 @@ struct PACKET_IZ_DELETE_GUILD {
 struct PACKET_IZ_GUILD_ALLY {
   /* 0000 */ short PacketType;
   /* 0002 */ int GDID;
-  /* 0006 */ int unknown_0006;
+  /* 0006 */ int AID;
   /* 000A */ unsigned char result;
   /* 000B */ GUILDALLYINFO ally;
 };
@@ -49,9 +49,9 @@ struct PACKET_ZI_GUILD_RELATION {
   /* 0000 */ short PacketType;
   /* 0002 */ unsigned long GDID;
   /* 0006 */ unsigned long opponentGDID;
-  /* 000A */ int unknown_000A;
-  /* 000E */ int unknown_000E;
-  /* 0012 */ int unknown_0012;
+  /* 000A */ int AID;
+  /* 000E */ int GID;
+  /* 0012 */ int opponentAID;
 };
 
 struct PACKET_IZ_GUILD_NAME {
@@ -142,7 +142,7 @@ void CIGuildMgr::AllyGuild(int zsid, unsigned long GDID, void* packet) {
     PACKET_IZ_GUILD_ALLY failPacket;
     failPacket.GDID = request->opponentGDID;
     failPacket.PacketType = 0x2963;
-    failPacket.unknown_0006 = request->unknown_0012;
+    failPacket.AID = request->opponentAID;
     failPacket.result = 4;
     CZsvrMgr::GetObj()->Send(zsid, sizeof(failPacket), reinterpret_cast<const char*>(&failPacket));
     return;
@@ -152,7 +152,7 @@ void CIGuildMgr::AllyGuild(int zsid, unsigned long GDID, void* packet) {
     PACKET_IZ_GUILD_ALLY failPacket;
     failPacket.GDID = request->opponentGDID;
     failPacket.PacketType = 0x2963;
-    failPacket.unknown_0006 = request->unknown_0012;
+    failPacket.AID = request->opponentAID;
     failPacket.result = 3;
     CZsvrMgr::GetObj()->Send(zsid, sizeof(failPacket), reinterpret_cast<const char*>(&failPacket));
     return;
@@ -189,14 +189,14 @@ void CIGuildMgr::AllyGuild(int zsid, unsigned long GDID, void* packet) {
   allyPacket.GDID = GDID;
   allyPacket.PacketType = 0x2963;
   allyPacket.ally = *ally;
-  allyPacket.unknown_0006 = request->unknown_000A;
+  allyPacket.AID = request->AID;
   allyPacket.result = 2;
   guild->SendPacket(-1, sizeof(allyPacket), &allyPacket);
 
   allyPacket.GDID = request->opponentGDID;
   allyPacket.PacketType = 0x2963;
   allyPacket.ally = *opponentAlly;
-  allyPacket.unknown_0006 = request->unknown_0012;
+  allyPacket.AID = request->opponentAID;
   allyPacket.result = 2;
   opponentGuild->SendPacket(-1, sizeof(allyPacket), &allyPacket);
 }
@@ -402,7 +402,7 @@ void CIGuildMgr::HostileGuild(int GDID, void* packet) {
 
   PACKET_IZ_GUILD_ALLY hostilePacket;
   hostilePacket.GDID = GDID;
-  hostilePacket.unknown_0006 = request->unknown_000A;
+  hostilePacket.AID = request->AID;
   hostilePacket.PacketType = 0x2966;
   hostilePacket.ally = *hostile;
   hostilePacket.result = 0;

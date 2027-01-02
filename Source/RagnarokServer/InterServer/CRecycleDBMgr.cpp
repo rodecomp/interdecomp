@@ -10,7 +10,7 @@
 // OFFSET: 0x0040131B
 // FUNCTION: fn_00028
 CCharacterDBWork::CCharacterDBWork() {
-  m_nUnknown001C = 0;
+  m_Key = 0;
 }
 
 // OFFSET: 0x0040134B

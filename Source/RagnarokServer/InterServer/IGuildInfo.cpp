@@ -152,7 +152,7 @@ struct PACKET_ZI_CHANGE_GUILD_MONEY {
   /* 0002 */ int GDID;
   /* 0006 */ int AID;
   /* 000A */ int GID;
-  /* 000E */ char unknown_000E[16];
+  /* 000E */ char EchoedData[16];
   /* 001E */ unsigned char Type;
   /* 001F */ int Money;
 };
@@ -167,7 +167,7 @@ struct PACKET_IZ_GUILD_SKILL {
   /* 0000 */ short PacketType;
   /* 0002 */ short PacketLength;
   /* 0004 */ int GDID;
-  /* 0008 */ int unknown_0008;
+  /* 0008 */ int IsNotify;
   /* 000C */ int SkillPoint;
 };
 
@@ -181,9 +181,9 @@ struct PACKET_IZ_ACK_CHANGE_GUILD {
 
 struct PACKET_IZ_GUILD_STORAGE_PERMISSION {
   /* 0000 */ short PacketType;
-  /* 0002 */ short unknown_0002;
+  /* 0002 */ short Result;
   /* 0004 */ int GID;
-  /* 0008 */ char unknown_0008;
+  /* 0008 */ char IsTimeOver;
 };
 
 struct PACKET_IZ_GUILD_MONEY {
@@ -197,7 +197,7 @@ struct PACKET_IZ_ACK_CHANGE_GUILD_MONEY {
   /* 0002 */ int GDID;
   /* 0006 */ int AID;
   /* 000A */ int GID;
-  /* 000E */ char unknown_000E[16];
+  /* 000E */ char EchoedData[16];
   /* 001E */ unsigned char Type;
   /* 001F */ int Money;
   /* 0023 */ char Result;
@@ -208,7 +208,7 @@ struct PACKET_IZ_UPDATE_GDID {
   /* 0002 */ char Type;
   /* 0003 */ int GDID;
   /* 0007 */ int EmblemVersion;
-  /* 000B */ int unknown_000B;
+  /* 000B */ int InterSID;
   /* 000F */ int GID;
   /* 0013 */ int AID;
   /* 0017 */ int Right;
@@ -762,7 +762,7 @@ void CIGuildInfo::Init() {
   CGuild::Init();
   m_zServers.clear();
   m_isBroadcastAll = 0;
-  unknown_0384 = 1;
+  m_skillUpdateResult = 1;
   m_isActive = TRUE;
 }
 
@@ -968,7 +968,7 @@ void CIGuildInfo::SendSkillInfo(int zsid) {
   if (GetGuildWarEnabled(0)) {
     PACKET_IZ_GUILD_SKILL packet;
     packet.PacketLength = m_skillDataLength + sizeof(packet);
-    packet.unknown_0008 = 1;
+    packet.IsNotify = 1;
     packet.PacketType = 0x2984;
     packet.SkillPoint = m_skillPoint;
     packet.GDID = m_GDID;
@@ -1103,9 +1103,9 @@ void CIGuildInfo::ChangeMemberPosition(PACKET_ZI_REQ_CHANGE_MEMBERPOS* packet, u
       if (storageGID == member.GID || storageGID == m_masterGID) {
         PACKET_IZ_GUILD_STORAGE_PERMISSION permissionPacket;
         permissionPacket.PacketType = 0x2AC9;
-        permissionPacket.unknown_0002 = 2;
+        permissionPacket.Result = 2;
         permissionPacket.GID = storageGID;
-        permissionPacket.unknown_0008 = 0;
+        permissionPacket.IsTimeOver = 0;
         CZsvrMgr::GetObj()->Send(storageZsid, sizeof(permissionPacket), reinterpret_cast<const char*>(&permissionPacket));
       }
 
@@ -1130,9 +1130,9 @@ void CIGuildInfo::ChangeMemberPosition(PACKET_ZI_REQ_CHANGE_MEMBERPOS* packet, u
     if (storageGID == member.GID) {
       PACKET_IZ_GUILD_STORAGE_PERMISSION permissionPacket;
       permissionPacket.PacketType = 0x2AC9;
-      permissionPacket.unknown_0002 = 2;
+      permissionPacket.Result = 2;
       permissionPacket.GID = storageGID;
-      permissionPacket.unknown_0008 = 0;
+      permissionPacket.IsTimeOver = 0;
       CZsvrMgr::GetObj()->Send(storageZsid, sizeof(permissionPacket), reinterpret_cast<const char*>(&permissionPacket));
     }
 
@@ -1179,29 +1179,29 @@ void CIGuildInfo::ChangePositionInfo(PACKET_ZI_REQ_CHANGE_POSITIONINFO* packet, 
     GuildPositionUpdate position;
     memcpy(&position, &packet->Positions[i], sizeof(position));
 
-    int joinRight = position.field_0004 & 1;
-    int penaltyRight = (static_cast<unsigned int>(position.field_0004) >> 4) & 1;
+    int joinRight = position.right & 1;
+    int penaltyRight = (static_cast<unsigned int>(position.right) >> 4) & 1;
     int storageRight = 0;
-    if (position.field_0004 & 0x100) {
+    if (position.right & 0x100) {
       storageRight = 1;
-    } else if (storageGID != 0 && storageZsid != 0 && storagePositionID == position.field_0000) {
+    } else if (storageGID != 0 && storageZsid != 0 && storagePositionID == position.positionID) {
       PACKET_IZ_GUILD_STORAGE_PERMISSION permissionPacket;
       permissionPacket.PacketType = 0x2AC9;
-      permissionPacket.unknown_0002 = 2;
+      permissionPacket.Result = 2;
       permissionPacket.GID = storageGID;
-      permissionPacket.unknown_0008 = 0;
+      permissionPacket.IsTimeOver = 0;
       CZsvrMgr::GetObj()->Send(storageZsid, sizeof(permissionPacket), reinterpret_cast<const char*>(&permissionPacket));
     }
 
-    if (position.field_000C > 50) {
-      position.field_000C = 50;
+    if (position.service > 50) {
+      position.service = 50;
     }
 
     if (!g_guildInfoDB.UpdateGuildMPosition(m_GDID, &position, storageRight, joinRight, penaltyRight)) {
       return;
     }
 
-    UpdateMemberPosition(position.field_0000, position.name, position.field_000C, storageRight, joinRight, penaltyRight);
+    UpdateMemberPosition(position.positionID, position.name, position.service, storageRight, joinRight, penaltyRight);
   }
 
   PACKET_IZ_ACK_CHANGE_GUILD* ack = reinterpret_cast<PACKET_IZ_ACK_CHANGE_GUILD*>(buffer);
@@ -1234,7 +1234,7 @@ void CIGuildInfo::ChangeMoney(PACKET_ZI_CHANGE_GUILD_MONEY* packet) {
   ack.GDID = packet->GDID;
   ack.AID = packet->AID;
   ack.GID = packet->GID;
-  memcpy(ack.unknown_000E, packet->unknown_000E, sizeof(ack.unknown_000E));
+  memcpy(ack.EchoedData, packet->EchoedData, sizeof(ack.EchoedData));
   ack.Type = packet->Type;
   ack.Money = packet->Money;
   ack.Result = result;
@@ -1475,6 +1475,6 @@ BOOL CIGuildInfo::LoadSkillInfo(BOOL isBroadcast) {
 // FUNCTION: fn_00987
 void CIGuildInfo::SaveSkillInfo() {
   if (m_GDID > 0 && m_skillPoint < 100) {
-    unknown_0384 = g_guildSkillDB.UpdateGuildSkill(m_GDID, m_skillData, m_skillDataLength, m_skillPoint);
+    m_skillUpdateResult = g_guildSkillDB.UpdateGuildSkill(m_GDID, m_skillData, m_skillDataLength, m_skillPoint);
   }
 }

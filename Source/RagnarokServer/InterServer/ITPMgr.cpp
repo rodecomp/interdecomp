@@ -11,13 +11,13 @@ CITPMgr::CITPMgr() {
 // OFFSET: 0x0042B98C
 // FUNCTION: fn_01462
 CITPMgr::~CITPMgr() {
-  std::map<int, ITPInfo*>::iterator it = unknown_0004.begin();
-  while (it != unknown_0004.end()) {
+  std::map<int, ITPInfo*>::iterator it = m_itp.begin();
+  while (it != m_itp.end()) {
     delete it->second;
-    it = unknown_0004.erase(it);
+    it = m_itp.erase(it);
   }
 
-  unknown_0014.erase(unknown_0014.begin(), unknown_0014.end());
-  unknown_000C.erase(unknown_000C.begin(), unknown_000C.end());
+  m_effect.erase(m_effect.begin(), m_effect.end());
+  m_itemName.erase(m_itemName.begin(), m_itemName.end());
 }
 

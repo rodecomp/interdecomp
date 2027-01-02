@@ -14,8 +14,8 @@ const char* CAsyncWorkUpdatePartyMemberInfo::m_cpWorkName = "UpdatePartyMemberIn
 // FUNCTION: fn_01397
 CAsyncWorkUpdatePartyMemberInfo::CAsyncWorkUpdatePartyMemberInfo() : NAsyncWork(m_cpWorkName) {
   m_characterId = 0;
-  unknown_002C = 0;
-  unknown_002E = 0;
+  m_level = 0;
+  m_job = 0;
 }
 
 // OFFSET: 0x0042A2E3
@@ -25,19 +25,19 @@ CAsyncWorkUpdatePartyMemberInfo::~CAsyncWorkUpdatePartyMemberInfo() {
 
 // OFFSET: 0x0042A347
 // FUNCTION: fn_01400
-void CAsyncWorkUpdatePartyMemberInfo::Set(unsigned long groupId, unsigned long characterId, int value002C, int value002E) {
+void CAsyncWorkUpdatePartyMemberInfo::Set(unsigned long groupId, unsigned long characterId, int level, int job) {
   this->m_Key = groupId;
   this->m_characterId = characterId;
-  this->unknown_002C = value002C;
-  this->unknown_002E = value002E;
+  this->m_level = level;
+  this->m_job = job;
 }
 
 // OFFSET: 0x0042A36E
 // FUNCTION: fn_01401
 void CAsyncWorkUpdatePartyMemberInfo::Reset() {
   this->m_characterId = 0;
-  this->unknown_002C = 0;
-  this->unknown_002E = 0;
+  this->m_level = 0;
+  this->m_job = 0;
 }
 
 // OFFSET: 0x0042A378
@@ -46,8 +46,8 @@ bool CAsyncWorkUpdatePartyMemberInfo::Process() {
   NODBCSessionHandler session(g_characterDSN);
   SQLLEN indicator = 0;
   session.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &this->m_characterId, 0, &indicator);
-  session.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SSHORT, SQL_SMALLINT, 0, 0, &this->unknown_002E, 0, &indicator);
-  session.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SSHORT, SQL_SMALLINT, 0, 0, &this->unknown_002C, 0, &indicator);
+  session.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SSHORT, SQL_SMALLINT, 0, 0, &this->m_job, 0, &indicator);
+  session.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SSHORT, SQL_SMALLINT, 0, 0, &this->m_level, 0, &indicator);
 
   SQLRETURN result = session.ExecDirect("{call usp_UpdatePartyMemberInfo(?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result && SQL_NO_DATA != result) {

@@ -57,7 +57,7 @@ public:
   CParty();
   virtual ~CParty();
 
-  BOOL AddMember(const CHARINFO_IN_GROUP* memberInfo, int unknown2);
+  BOOL AddMember(const CHARINFO_IN_GROUP* memberInfo, int unused);
   void BroadCast(int length, char* data);
   void ChangeOption(PARTY_OPTION option);
   void CheckExpOption();
@@ -77,7 +77,7 @@ public:
   BOOL IsValidLevelRange();
   void SendGroupList(unsigned long AID);
   void SendExpOption(unsigned long AID, unsigned int expOption);
-  void ChangeGroupMaster(int unknown1, int unknown2);
+  void ChangeGroupMaster(int masterAID, int newMasterAID);
   void SendChat(unsigned long AID, int length, const char* text);
   unsigned long SearchMemberGID(const char* characterName);
   void SendFixedPacket(int serverType, int length, void* data);
@@ -86,7 +86,7 @@ public:
   void SetPartyID(unsigned long partyID);
   void SetPartyName(const char* partyName);
   void SetItemRule(unsigned char itemPickupRule, unsigned char itemDivideRule);
-  void SetExpOption(int unknown1, char unknown2);
+  void SetExpOption(int expOption, char isBroadcast);
   void SendMemberMapName(unsigned long AID, const char* mapName);
   BOOL UpdateMemberState(unsigned long AID, unsigned char state);
 };

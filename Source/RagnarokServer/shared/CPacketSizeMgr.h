@@ -16,10 +16,10 @@ public:
   struct PacketSize {
     /* 0000 */ int size;
     /* 0004 */ int minSize;
-    /* 0008 */ int unknown_0008;
+    /* 0008 */ int replayFactor;
 
     // INLINED
-    PacketSize(int in_Size, int in_MinSize, int in_Unknown0008) : size(in_Size), minSize(in_MinSize), unknown_0008(in_Unknown0008) {
+    PacketSize(int in_Size, int in_MinSize, int in_ReplayFactor) : size(in_Size), minSize(in_MinSize), replayFactor(in_ReplayFactor) {
     }
   };
 
@@ -29,7 +29,7 @@ public:
   Info IsFixedPacket(int header);
 
 private:
-  void Add(int header, int size, int minSize, int unknown);
+  void Add(int header, int size, int minSize, int replayFactor);
   void InitPacketLen();
   void InitPacketLenWithClient();
   void InitPacketLenWithClientSecure();

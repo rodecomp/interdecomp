@@ -980,17 +980,17 @@ int CIGuildInfoDB::UpdateGuildMInfoPosition(unsigned long guildId, unsigned long
 
 // OFFSET: 0x0041E653
 // FUNCTION: fn_01038
-bool CIGuildInfoDB::UpdateGuildMPosition(unsigned long guildId, GuildPositionUpdate* position, int value1, int value2, int value3) {
+bool CIGuildInfoDB::UpdateGuildMPosition(unsigned long guildId, GuildPositionUpdate* position, int storageRight, int joinRight, int penaltyRight) {
   NODBCSessionHandler handler(g_characterDSN);
   SQLLEN indicator = 0;
   SQLLEN textIndicator = SQL_NTS;
   handler.BindParameter(1, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &guildId, 0, &indicator);
-  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->field_0000, 0, &indicator);
-  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->field_000C, 0, &indicator);
+  handler.BindParameter(2, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->positionID, 0, &indicator);
+  handler.BindParameter(3, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &position->service, 0, &indicator);
   handler.BindParameter(4, SQL_PARAM_INPUT, SQL_C_CHAR, SQL_VARCHAR, sizeof(position->name), 0, position->name, 0, &textIndicator);
-  handler.BindParameter(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value1, 0, &indicator);
-  handler.BindParameter(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value2, 0, &indicator);
-  handler.BindParameter(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &value3, 0, &indicator);
+  handler.BindParameter(5, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &storageRight, 0, &indicator);
+  handler.BindParameter(6, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &joinRight, 0, &indicator);
+  handler.BindParameter(7, SQL_PARAM_INPUT, SQL_C_SLONG, SQL_INTEGER, 0, 0, &penaltyRight, 0, &indicator);
 
   SQLRETURN result = handler.ExecDirect("{call usp_UpdateGuildMPos(?,?,?,?,?,?,?)}");
   if (SQL_SUCCESS != result && SQL_SUCCESS_WITH_INFO != result) {

@@ -55,9 +55,9 @@ public:
   /* 0058 */ N3Scheduler<CZServer> m_Scheduler;
   /* 0064 */ unsigned long m_LastSendTime;
   /* 0068 */ std::map<std::string, int> m_Maps;
-  /* 0070 */ int unknown_0070;
+  /* 0070 */ int m_PlayerCnt;
   /* 0074 */ int m_UsedMemoryKBytes;
-  /* 0078 */ int unknown_0078;
+  /* 0078 */ int m_NPCCnt;
   /* 007C */ int m_InstantMapCnt;
   /* 0080 */ int m_bRefuseCreateInstantMap;
   /* 0084 */ unsigned long m_ConnectSeq;
@@ -76,12 +76,12 @@ public:
     return m_HSID;
   }
   // INLINED
-  int GetUnknown0070() const {
-    return unknown_0070;
+  int GetPlayerCnt() const {
+    return m_PlayerCnt;
   }
   // INLINED
-  int GetUnknown0078() const {
-    return unknown_0078;
+  int GetNPCCnt() const {
+    return m_NPCCnt;
   }
   // INLINED
   int GetInstantMapCnt() const {

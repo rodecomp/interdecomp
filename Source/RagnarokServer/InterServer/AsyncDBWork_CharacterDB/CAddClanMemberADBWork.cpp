@@ -21,7 +21,7 @@ void CAddClanMemberADBWork::OnComplete() {
 // OFFSET: 0x00405F25
 // FUNCTION: fn_00291
 void CAddClanMemberADBWork::Set(int AID, int GID, int clanID) {
-  m_nUnknown001C = AID;
+  m_Key = AID;
   m_AID = AID;
   m_GID = GID;
   m_clanID = clanID;

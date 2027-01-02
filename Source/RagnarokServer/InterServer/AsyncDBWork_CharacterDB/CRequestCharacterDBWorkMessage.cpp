@@ -63,8 +63,8 @@ CCharacterDBWorkPtr CRequestCharacterDBWorkMessage::Pop() {
   int cnt = 1;
   for (std::list<CCharacterDBWorkPtr>::iterator itor = m_WorkList.begin(); itor != m_WorkList.end() && cnt <= 40; ++itor, ++cnt) {
     CCharacterDBWorkPtr work(*itor);
-    if (work.Get()->m_nUnknown001C == 0 || !this->isProcessing(work.Get()->m_nUnknown001C)) {
-      this->InsertProcessingKey(work.Get()->m_nUnknown001C);
+    if (work.Get()->m_Key == 0 || !this->isProcessing(work.Get()->m_Key)) {
+      this->InsertProcessingKey(work.Get()->m_Key);
       m_WorkList.erase(itor);
       return work;
     }

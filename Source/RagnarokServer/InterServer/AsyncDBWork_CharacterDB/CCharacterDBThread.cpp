@@ -87,7 +87,7 @@ unsigned int CCharacterDBThread::ThreadFunction() {
             m_ConnectState = CONNECT_STATE_DISCONNECTED;
             N3MessageMgr::GetObj()->Post(CCharacterDBManager::GetObj()->GetMyID(), N3MSGID(N3Object::CharacterDBMgr, 1), this->GetMyID(), 0);
           }
-          m_cpRequest->Complete(work.Get()->m_nUnknown001C);
+          m_cpRequest->Complete(work.Get()->m_Key);
           m_cpResponse->Push(work);
         }
       }

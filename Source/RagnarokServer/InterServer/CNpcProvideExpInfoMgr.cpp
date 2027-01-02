@@ -57,7 +57,7 @@ CNpcProvideExpInfoMgr* CNpcProvideExpInfoMgr::m_cpSelf = NULL;
 
 // OFFSET: 0x00415C26
 // FUNCTION: fn_00811
-CNpcProvideExpInfoMgr::CNpcProvideExpInfoMgr() : m_lastIndex(0), field_0050(false), m_isInitialized(false) {
+CNpcProvideExpInfoMgr::CNpcProvideExpInfoMgr() : m_lastIndex(0), m_isProcessStopped(false), m_isInitialized(false) {
   N3MessageMgr::GetObj()->Insert(this->GetMyID(), this);
   this->m_isInitialized = true;
 }
@@ -69,11 +69,11 @@ CNpcProvideExpInfoMgr::~CNpcProvideExpInfoMgr() {
 
 // OFFSET: 0x00415DFF
 // FUNCTION: fn_00817
-void CNpcProvideExpInfoMgr::AddToDB(int value1, int value2, int value3, int time) {
+void CNpcProvideExpInfoMgr::AddToDB(int exp, int death, int drop, int time) {
   CGlobalDBWorkPtr work = CGlobalDBManager::GetObj()->AllocWork("CInsertNpcProvideExpInfo");
   if (work.Get() != NULL) {
     ++m_lastIndex;
-    static_cast<CInsertNpcProvideExpInfo*>(work.Get())->Set(m_lastIndex, value1, value2, value3, time);
+    static_cast<CInsertNpcProvideExpInfo*>(work.Get())->Set(m_lastIndex, exp, death, drop, time);
     CGlobalDBManager::GetObj()->RequestWork(work);
   }
 }
@@ -86,8 +86,8 @@ void CGlobalDBManager::RequestWork(CGlobalDBWorkPtr in_Work) {
 
 // OFFSET: 0x00415EED
 // FUNCTION: fn_00819
-void CNpcProvideExpInfoMgr::Insert(int index, int value1, int value2, int value3, int time) {
-  this->m_infos.insert(lcInfo(index, value1, value2, value3, timeGetTime() + time));
+void CNpcProvideExpInfoMgr::Insert(int index, int exp, int death, int drop, int time) {
+  this->m_infos.insert(lcInfo(index, exp, death, drop, timeGetTime() + time));
   this->SendTotalToZone();
 }
 
@@ -134,15 +134,15 @@ void CNpcProvideExpInfoMgr::DestroyInstance() {
 // OFFSET: 0x00416055
 // FUNCTION: fn_00823
 std::tuple<int, int, int> CNpcProvideExpInfoMgr::GetTotal() {
-  int value1 = 0;
-  int value2 = 0;
-  int value3 = 0;
+  int exp = 0;
+  int death = 0;
+  int drop = 0;
   for (std::multiset<lcInfo>::iterator it = this->m_infos.begin(); it != this->m_infos.end(); ++it) {
-    value1 += it->field_0004;
-    value2 += it->field_0008;
-    value3 += it->field_000C;
+    exp += it->exp;
+    death += it->death;
+    drop += it->drop;
   }
-  return std::tuple<int, int, int>(value1, value2, value3);
+  return std::tuple<int, int, int>(exp, death, drop);
 }
 
 // OFFSET: 0x004160A2
@@ -164,14 +164,14 @@ bool CNpcProvideExpInfoMgr::LoadFromDB() {
   }
 
   int index = 0;
-  int value1 = 0;
-  int value2 = 0;
-  int value3 = 0;
+  int exp = 0;
+  int death = 0;
+  int drop = 0;
   int time = 0;
   handler.BindCol(1, SQL_C_SLONG, &index, 0, &indicator);
-  handler.BindCol(2, SQL_C_SLONG, &value1, 0, &indicator);
-  handler.BindCol(3, SQL_C_SLONG, &value2, 0, &indicator);
-  handler.BindCol(4, SQL_C_SLONG, &value3, 0, &indicator);
+  handler.BindCol(2, SQL_C_SLONG, &exp, 0, &indicator);
+  handler.BindCol(3, SQL_C_SLONG, &death, 0, &indicator);
+  handler.BindCol(4, SQL_C_SLONG, &drop, 0, &indicator);
   handler.BindCol(5, SQL_C_SLONG, &time, 0, &indicator);
 
   while (SQL_NO_DATA != (result = handler.Fetch())) {
@@ -181,7 +181,7 @@ bool CNpcProvideExpInfoMgr::LoadFromDB() {
       return false;
     }
 
-    this->m_infos.insert(lcInfo(index, value1, value2, value3, timeGetTime() + time));
+    this->m_infos.insert(lcInfo(index, exp, death, drop, timeGetTime() + time));
   }
 
   this->m_lastIndex = index;
@@ -190,14 +190,14 @@ bool CNpcProvideExpInfoMgr::LoadFromDB() {
 
 // OFFSET: 0x00416287
 // FUNCTION: fn_00825
-void CNpcProvideExpInfoMgr::SetField50() {
-  this->field_0050 = true;
+void CNpcProvideExpInfoMgr::StopProcess() {
+  this->m_isProcessStopped = true;
 }
 
 // OFFSET: 0x0041628C
 // FUNCTION: fn_00826
 void CNpcProvideExpInfoMgr::Process() {
-  if (this->field_0050) {
+  if (this->m_isProcessStopped) {
     return;
   }
 
@@ -242,7 +242,7 @@ void CNpcProvideExpInfoMgr::ProcessMessage() {
     std::vector<unsigned char> data = N3DataTransferMgr::GetObj()->Get(std::get<3>(message));
     if (data.size() >= sizeof(lcExpData)) {
       const lcExpData* expData = reinterpret_cast<const lcExpData*>(data.data());
-      this->AddToDB(expData->field_0000, expData->field_0004, expData->field_0008, param);
+      this->AddToDB(expData->exp, expData->death, expData->drop, param);
     }
     break;
   }
@@ -264,10 +264,10 @@ void CNpcProvideExpInfoMgr::Receive(const unsigned int in_Msg, const unsigned in
 void CNpcProvideExpInfoMgr::SendTotalToZone() {
   std::tuple<int, int, int> total = this->GetTotal();
   std::vector<unsigned char> data;
-  int value2 = std::get<1>(total);
-  int value3 = std::get<2>(total);
-  data.insert(data.end(), reinterpret_cast<unsigned char*>(&value2), reinterpret_cast<unsigned char*>(&value2) + sizeof(value2));
-  data.insert(data.end(), reinterpret_cast<unsigned char*>(&value3), reinterpret_cast<unsigned char*>(&value3) + sizeof(value3));
+  int death = std::get<1>(total);
+  int drop = std::get<2>(total);
+  data.insert(data.end(), reinterpret_cast<unsigned char*>(&death), reinterpret_cast<unsigned char*>(&death) + sizeof(death));
+  data.insert(data.end(), reinterpret_cast<unsigned char*>(&drop), reinterpret_cast<unsigned char*>(&drop) + sizeof(drop));
   N3MessageMgr::GetObj()->Post(CZsvrMgr::GetObj()->GetMyID(), N3MSGID(N3Object::CZsvrMgr, 1), std::get<0>(total),
                                N3DataTransferMgr::GetObj()->Put(data));
 }

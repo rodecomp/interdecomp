@@ -305,15 +305,15 @@ bool CMemorialDungeonConfig::Register(std::string in_Name) {
 
 // OFFSET: 0x00421307
 // FUNCTION: fn_01131
-bool CMemorialDungeonConfig::SetBaseConfig(int in_unknown_0028, int in_unknown_002C, int in_Timeout, int in_unknown_0034, int in_unknown_0038) {
-  if (in_unknown_0028 <= 0 || in_unknown_002C <= 0 || in_Timeout <= 0 || in_unknown_0034 <= 0 || in_unknown_0038 <= 0)
+bool CMemorialDungeonConfig::SetBaseConfig(int in_MaxZoneResourceMemory, int in_EnterLimitMinute, int in_Timeout, int in_DatabaseLogOutput, int in_Open) {
+  if (in_MaxZoneResourceMemory <= 0 || in_EnterLimitMinute <= 0 || in_Timeout <= 0 || in_DatabaseLogOutput <= 0 || in_Open <= 0)
     return false;
 
-  unknown_0028 = in_unknown_0028;
-  unknown_002C = in_unknown_002C;
+  m_MaxZoneResourceMemory = in_MaxZoneResourceMemory;
+  m_EnterLimitMinute = in_EnterLimitMinute;
   m_Timeout = in_Timeout;
-  unknown_0034 = in_unknown_0034;
-  unknown_0038 = 0 < in_unknown_0038;
+  m_DatabaseLogOutput = in_DatabaseLogOutput;
+  m_bOpen = 0 < in_Open;
   return true;
 }
 
@@ -514,12 +514,12 @@ int CMemorialDungeonConfig::LuaSetBaseConfig(lua_State* L) {
     return 2;
   }
 
-  int unknown_0028 = static_cast<int>(lua_tonumber(L, -5));
-  int unknown_002C = static_cast<int>(lua_tonumber(L, -4));
+  int maxZoneResourceMemory = static_cast<int>(lua_tonumber(L, -5));
+  int enterLimitMinute = static_cast<int>(lua_tonumber(L, -4));
   int timeout = static_cast<int>(lua_tonumber(L, -3));
-  int unknown_0034 = static_cast<int>(lua_tonumber(L, -2));
-  int unknown_0038 = static_cast<int>(lua_tonumber(L, -1));
-  if (GetObj()->SetBaseConfig(unknown_0028, unknown_002C, timeout, unknown_0034, unknown_0038) == true) {
+  int databaseLogOutput = static_cast<int>(lua_tonumber(L, -2));
+  int open = static_cast<int>(lua_tonumber(L, -1));
+  if (GetObj()->SetBaseConfig(maxZoneResourceMemory, enterLimitMinute, timeout, databaseLogOutput, open) == true) {
     lua_pushboolean(L, true);
     lua_pushstring(L, FormatString("good").c_str());
   } else {

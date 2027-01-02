@@ -29,13 +29,13 @@ struct PACKET_IZ_RANK_LIST {
   /* 0004 */ MAKER_RANK_DATA data;
 };
 
-struct PACKET_IZ_RANK_2AB6 {
+struct PACKET_IZ_SET_EFFECT_HIGH_RANKER {
   /* 0000 */ short header;
   /* 0002 */ int charId;
   /* 0006 */ int type;
 };
 
-struct PACKET_IZ_RANK_2AB7 {
+struct PACKET_IZ_RESET_EFFECT_HIGH_RANKER {
   /* 0000 */ short header;
   /* 0002 */ int charId;
 };
@@ -43,8 +43,8 @@ struct PACKET_IZ_RANK_2AB7 {
 
 static_assert(sizeof(MAKER_RANK_DATA) == 0x140, "");
 static_assert(sizeof(PACKET_IZ_RANK_LIST) == 0x144, "");
-static_assert(sizeof(PACKET_IZ_RANK_2AB6) == 0xA, "");
-static_assert(sizeof(PACKET_IZ_RANK_2AB7) == 0x6, "");
+static_assert(sizeof(PACKET_IZ_SET_EFFECT_HIGH_RANKER) == 0xA, "");
+static_assert(sizeof(PACKET_IZ_RESET_EFFECT_HIGH_RANKER) == 0x6, "");
 
 // GLOBAL: gl_00132
 CRankingMgr* CRankingMgr::m_cpSelf = NULL;
@@ -164,7 +164,7 @@ void CRankingMgr::ResetEffectHighRanker(const MakerRankInfo& in_Info) {
   unsigned long AID = 0;
   int zsid = g_userMgr.SearchZoneServerID(in_Info.charName.c_str(), &AID);
   if (zsid != -1) {
-    PACKET_IZ_RANK_2AB7 packet;
+    PACKET_IZ_RESET_EFFECT_HIGH_RANKER packet;
     packet.header = 0x2AB7;
     packet.charId = in_Info.charId;
     CZsvrMgr::GetObj()->Send(zsid, sizeof(packet), reinterpret_cast<const char*>(&packet));
@@ -180,7 +180,7 @@ void CRankingMgr::SetEffectHighRanker(const int in_Type, const MakerRankInfo& in
   unsigned long AID = 0;
   int zsid = g_userMgr.SearchZoneServerID(in_Info.charName.c_str(), &AID);
   if (zsid != -1) {
-    PACKET_IZ_RANK_2AB6 packet;
+    PACKET_IZ_SET_EFFECT_HIGH_RANKER packet;
     packet.header = 0x2AB6;
     packet.charId = in_Info.charId;
     packet.type = in_Type;

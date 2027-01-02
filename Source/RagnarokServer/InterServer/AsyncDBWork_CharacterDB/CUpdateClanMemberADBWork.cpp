@@ -29,7 +29,7 @@ void CUpdateClanMemberADBWork::OnComplete() {
 // OFFSET: 0x004015C3
 // FUNCTION: fn_00040
 void CUpdateClanMemberADBWork::Set(int AID, int GID, int clanID, int type) {
-  m_nUnknown001C = AID;
+  m_Key = AID;
   m_GID = GID;
   m_clanID = clanID;
   m_type = type;

@@ -21,7 +21,7 @@ public:
   bool isOK() const {
     return m_bOK;
   }
-  void Add(long time, int value000C, const std::map<std::string, int>& value0010);
+  void Add(long time, int zsid, const std::map<std::string, int>& mapPlayerCounts);
 
 private:
   CMAPStatisticLogMgr();

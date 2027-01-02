@@ -14,7 +14,7 @@ struct PACKET_IZ_ACK_JOIN_GUILD {
 struct PACKET_IZ_GUILDINFO {
   /* 0000 */ short PacketType;
   /* 0002 */ int GDID;
-  /* 0006 */ int unknown_0006;
+  /* 0006 */ int AID;
   /* 000A */ GUILDINFO info;
 };
 

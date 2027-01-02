@@ -7,17 +7,17 @@ public:
   static const char* m_cpWorkName;
 
   /* 0028 */ unsigned long m_groupId;
-  /* 002C */ unsigned long unknown_002C;
-  /* 0030 */ int unknown_0030;
-  /* 0034 */ unsigned long unknown_0034;
-  /* 0038 */ int unknown_0038;
+  /* 002C */ unsigned long m_firstCharacterId;
+  /* 0030 */ int m_secondCharacterId;
+  /* 0034 */ unsigned long m_firstRole;
+  /* 0038 */ int m_secondRole;
 
   CAsyncWorkUpdateMemberRole();
   virtual void Reset();
   virtual ~CAsyncWorkUpdateMemberRole();
   virtual bool Process();
 
-  void Set(unsigned long groupId, unsigned long value002C, unsigned long value0034, int value0030, int value0038);
+  void Set(unsigned long groupId, unsigned long firstCharacterId, unsigned long firstRole, int secondCharacterId, int secondRole);
 };
 
 static_assert(sizeof(CAsyncWorkUpdateMemberRole) == 0x40, "");

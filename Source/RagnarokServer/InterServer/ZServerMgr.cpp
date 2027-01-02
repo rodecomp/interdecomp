@@ -167,7 +167,7 @@ int CZServerMgr::SearchInstantMapZSID(int hsid, int zsid) {
       return -1;
     }
     const int usedMemoryKBytes = server->m_UsedMemoryKBytes;
-    if (usedMemoryKBytes > CMemorialDungeonConfig::GetObj()->unknown_0028 * 1024) {
+    if (usedMemoryKBytes > CMemorialDungeonConfig::GetObj()->m_MaxZoneResourceMemory * 1024) {
       NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zservermgr.cpp", 506,
                                             "GetUsedMemoryKBytes : %d [ZSID : %d]", usedMemoryKBytes, server->GetZSID());
       return -1;
@@ -181,13 +181,13 @@ int CZServerMgr::SearchInstantMapZSID(int hsid, int zsid) {
     CZServer* server = it->second;
     if (hsid == server->m_HSID && server->m_bRefuseCreateInstantMap == 0) {
       int usedMemoryKBytes = server->m_UsedMemoryKBytes;
-      int maxZoneResourceMemory = CMemorialDungeonConfig::GetObj()->unknown_0028 * 1024;
+      int maxZoneResourceMemory = CMemorialDungeonConfig::GetObj()->m_MaxZoneResourceMemory * 1024;
       if (usedMemoryKBytes > maxZoneResourceMemory) {
         NCriticalErrorLog::GetObj()->WriteFmt("d:\\taiwan\\20200323(episode171)\\ragnarokserver\\interserver\\zservermgr.cpp", 533,
                                               "GetUsedMemoryKBytes(%d) > MaxZoneResourceMemory(%d) [ZSID : %d]", usedMemoryKBytes,
                                               maxZoneResourceMemory, server->GetZSID());
       } else {
-        int load = usedMemoryKBytes / 2048 + server->GetInstantMapCnt() + server->GetUnknown0078() + server->GetUnknown0070() +
+        int load = usedMemoryKBytes / 2048 + server->GetInstantMapCnt() + server->GetNPCCnt() + server->GetPlayerCnt() +
                    static_cast<int>(server->m_Maps.size());
         if (load < minLoad) {
           minLoad = load;

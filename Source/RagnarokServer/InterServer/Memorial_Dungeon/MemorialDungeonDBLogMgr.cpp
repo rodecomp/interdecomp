@@ -27,7 +27,7 @@ CMemorialDungeonDBLogMgr::~CMemorialDungeonDBLogMgr() {
 // FUNCTION: fn_01543
 void CMemorialDungeonDBLogMgr::Add(const int in_Type, const std::string in_MemorialDungeonName, const std::string in_Name,
                                         const unsigned long in_hPartyID, const int in_Value) {
-  if (CMemorialDungeonConfig::GetObj()->unknown_0034 == 0)
+  if (CMemorialDungeonConfig::GetObj()->m_DatabaseLogOutput == 0)
     return;
 
   CMemorialDungeonDBLog* log = new (std::nothrow) CMemorialDungeonDBLog(in_Type, in_MemorialDungeonName, in_Name, in_hPartyID, in_Value);

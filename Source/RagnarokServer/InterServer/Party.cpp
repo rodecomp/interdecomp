@@ -169,7 +169,7 @@ CParty::~CParty() {
 
 // OFFSET: 0x00408FA0
 // FUNCTION: fn_00423
-BOOL CParty::AddMember(const CHARINFO_IN_GROUP* memberInfo, int unknown2) {
+BOOL CParty::AddMember(const CHARINFO_IN_GROUP* memberInfo, int unused) {
   CHARINFO_IN_GROUP* member = m_memberPool.Alloc();
   if (SearchMember(memberInfo->m_AID) != NULL)
     DeleteMember(memberInfo->m_AID, memberInfo->m_GID, 0);
@@ -587,12 +587,12 @@ void CParty::SetItemRule(unsigned char itemPickupRule, unsigned char itemDivideR
 
 // OFFSET: 0x00409C0A
 // FUNCTION: fn_00456
-void CParty::SetExpOption(int unknown1, char unknown2) {
-  m_expOption = unknown1;
-  if (unknown2) {
+void CParty::SetExpOption(int expOption, char isBroadcast) {
+  m_expOption = expOption;
+  if (isBroadcast) {
     for (std::vector<CHARINFO_IN_GROUP*>::iterator it = m_members.begin(); it != m_members.end(); ++it) {
       if ((*it)->m_state == 0)
-        SendExpOption((*it)->m_AID, unknown1);
+        SendExpOption((*it)->m_AID, expOption);
     }
   }
 }

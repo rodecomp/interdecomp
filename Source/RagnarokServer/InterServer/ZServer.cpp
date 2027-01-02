@@ -131,7 +131,7 @@ void CZServer::EnterMap(const std::string in_MapName) {
   std::map<std::string, int>::iterator iter = m_Maps.find(in_MapName);
   if (iter != m_Maps.end()) {
     ++iter->second;
-    ++unknown_0070;
+    ++m_PlayerCnt;
   }
 }
 
@@ -190,9 +190,9 @@ void CZServer::Init(const int in_SID, CAsyncStream* in_pStream) {
     m_Maps.insert(std::make_pair(std::string(result.second.Name), 0));
   }
 
-  unknown_0070 = 0;
+  m_PlayerCnt = 0;
   m_UsedMemoryKBytes = 0;
-  unknown_0078 = 0;
+  m_NPCCnt = 0;
   m_InstantMapCnt = 0;
   m_ConnectSeq = 0;
   m_bRefuseCreateInstantMap = 1;
@@ -253,7 +253,7 @@ void CZServer::WriteMapStatistic(const long in_Time) {
 // OFFSET: 0x0040DCB7
 // FUNCTION: fn_00590
 void CZServer::WriteZSvrStatistic(const long in_Time) {
-  CZSVRStatisticLogMgr::GetObj()->Add(in_Time, m_ZSID, unknown_0070, unknown_0078, m_UsedMemoryKBytes, m_Maps.size(), m_InstantMapCnt);
+  CZSVRStatisticLogMgr::GetObj()->Add(in_Time, m_ZSID, m_PlayerCnt, m_NPCCnt, m_UsedMemoryKBytes, m_Maps.size(), m_InstantMapCnt);
 }
 
 // OFFSET: 0x0040DCDE
@@ -272,7 +272,7 @@ void CZServer::LeaveMap(const std::string in_MapName) {
   std::map<std::string, int>::iterator iter = m_Maps.find(in_MapName);
   if (iter != m_Maps.end()) {
     --iter->second;
-    --unknown_0070;
+    --m_PlayerCnt;
   }
 }
 

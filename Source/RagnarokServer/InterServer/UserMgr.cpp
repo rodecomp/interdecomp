@@ -46,7 +46,7 @@ struct PACKET_IZ_FRIENDS_LIST {
 
 struct PACKET_IZ_ADD_USER {
   /* 0000 */ short header;
-  /* 0002 */ int unknown_0002;
+  /* 0002 */ int type;
   /* 0006 */ unsigned long AID;
   /* 000A */ unsigned long GID;
 };
@@ -159,7 +159,7 @@ BOOL CUserMgr::AddUser(int zoneServerID, const CUserData* user) {
 
     PACKET_IZ_ADD_USER packet;
     packet.header = 0x29B2;
-    packet.unknown_0002 = 0;
+    packet.type = 0;
     packet.AID = user->m_AID;
     packet.GID = user->m_GID;
     CZsvrMgr::GetObj()->Send(zoneServerID, sizeof(packet), reinterpret_cast<const char*>(&packet));

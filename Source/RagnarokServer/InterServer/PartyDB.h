@@ -3,7 +3,7 @@
 struct PartyMemberRecord {
   /* 0000 */ int AID;
   /* 0004 */ int GID;
-  /* 0008 */ int field_0008;
+  /* 0008 */ int GRID;
   /* 000C */ char name[24];
   /* 0024 */ int role;
   /* 0028 */ int job;

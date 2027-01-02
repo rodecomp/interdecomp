@@ -6,7 +6,7 @@ class N3ODBCCtrl;
 
 class CGlobalDBWork : public CRecycleObject {
 public:
-  /* 001C */ int m_nUnknown001C;
+  /* 001C */ int m_Key;
 
   CGlobalDBWork();
   // INLINED

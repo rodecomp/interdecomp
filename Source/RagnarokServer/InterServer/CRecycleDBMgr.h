@@ -36,7 +36,7 @@ public:
 
 class CCharacterDBWork : public CRecycleObject {
 public:
-  /* 001C */ int m_nUnknown001C;
+  /* 001C */ int m_Key;
 
   CCharacterDBWork();
   // INLINED

@@ -55,7 +55,7 @@ private:
   typedef std::map<int, CServerInfo*> SERVERINFOMAP;
 
   /* 0004 */ bool m_bOK;
-  /* 0008 */ int unknown_0008;
+  /* 0008 */ int m_LocalServerType;
   /* 000C */ SERVERINFOMAP m_ServerInfoMap;
 
 public:

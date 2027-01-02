@@ -51,21 +51,21 @@ enum ManagerPacketHeader {
 struct PACKET_MI_REQ_SERVERSTATE {
   /* 0000 */ short header;
   /* 0002 */ int zoneServerId;
-  /* 0006 */ int field_0006;
+  /* 0006 */ int packetNumber;
 };
 
 struct PACKET_IZ_REQ_SERVERSTATE {
   /* 0000 */ short header;
-  /* 0002 */ int field_0002;
+  /* 0002 */ int packetNumber;
   /* 0006 */ int managerId;
 };
 
 struct PACKET_IM_SERVERSTATE {
   /* 0000 */ short header;
   /* 0002 */ int zoneServerId;
-  /* 0006 */ int field_0006;
-  /* 000A */ int field_000A;
-  /* 000E */ int field_000E;
+  /* 0006 */ int packetNumber;
+  /* 000A */ int userCounter;
+  /* 000E */ int loopCountPerSec;
 };
 
 struct PACKET_IM_CONTROLFAIL {
@@ -358,7 +358,7 @@ void CMCPacketHandler::OnReqServerState(int length) {
 
   PACKET_IZ_REQ_SERVERSTATE zoneRequest;
   zoneRequest.header = HEADER_IZ_REQ_SERVERSTATE;
-  zoneRequest.field_0002 = request.field_0006;
+  zoneRequest.packetNumber = request.packetNumber;
   zoneRequest.managerId = this->m_client->GetClientID();
   if (CZsvrMgr::GetObj()->IsExist(request.zoneServerId)) {
     CZsvrMgr::GetObj()->Send(request.zoneServerId, sizeof(zoneRequest), reinterpret_cast<const char*>(&zoneRequest));
@@ -367,9 +367,9 @@ void CMCPacketHandler::OnReqServerState(int length) {
     SecureZeroMemory(&state, sizeof(state));
     state.header = HEADER_IM_SERVERSTATE;
     state.zoneServerId = request.zoneServerId;
-    state.field_0006 = request.field_0006;
-    state.field_000A = 0;
-    state.field_000E = -1;
+    state.packetNumber = request.packetNumber;
+    state.userCounter = 0;
+    state.loopCountPerSec = -1;
     this->m_client->Send(sizeof(state), reinterpret_cast<const char*>(&state));
   }
 }
